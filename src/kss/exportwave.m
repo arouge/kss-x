@@ -631,6 +631,11 @@ static OSStatus exportRenderCallback(void *inRefCon,
  
         }
 
+    // Contourné dans Effects : contourné ici aussi
+    UInt32 bypass = [defaults boolForKey:@"EQ_Bypass"] ? 1 : 0;
+    succeeded(AudioUnitSetProperty(m_EQUnit, kAudioUnitProperty_BypassEffect, kAudioUnitScope_Global, 0,
+                                   &bypass, sizeof(bypass)), "Set EQ Bypass failed"); // sans gravité
+
     // --- Reverb ---
     float reverbWetness = [defaults objectForKey:@"reverbWetness"] ? [defaults floatForKey:@"reverbWetness"] : 0.0f;
     AudioUnitSetParameter(m_ReverbUnit, kReverb2Param_DryWetMix,

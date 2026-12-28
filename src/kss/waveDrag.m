@@ -4,7 +4,6 @@
 #import <AudioUnit/AudioUnit.h>
 #include <math.h>
 #include <stdio.h>
-#include <unistd.h>
 
 NSString * const waveDragProgressed = @"waveDragProgressed";
 
@@ -447,9 +446,11 @@ static NSMutableArray *running;  // exports en cours, fil principal seulement
 
 // ---------------------------------------------------------------------------
 // Un WAV par voix. Les Preferences disent ce qu'elles gardent : volume, panoramique, égaliseur, réverbération, fondu.
-// Sans panoramique ni réverbération, les voix sont en mono (la MoonSound garde la stéréo de la musique).
+// Sans panoramique, elles sont toutes centrées, et en mono s'il n'y a pas non plus de réverbération.
 // Avec tout, elles redonnent le mélange complet une fois empilées dans un séquenceur.
 // ---------------------------------------------------------------------------
+
+static const int kLeastMoves = 16; // changements de valeur, sur tout le morceau, pour dire qu'une voix a joué
 
 // Les noms de la table de mixage
 static NSString *nameOfBus(int bus, BOOL sng)
@@ -469,37 +470,6 @@ static NSString *nameOfBus(int bus, BOOL sng)
     if (bus < DRAG_MONO) return [NSString stringWithFormat:@"DAC%d", bus - 39];
     int voice = bus - DRAG_MONO;
     return voice < 18 ? [NSString stringWithFormat:@"Moon FM%02d", voice] : [NSString stringWithFormat:@"Moon W%02d", voice - 18];
-}
-
-// Les périphériques, et leurs bus. On trie par périphérique, jamais voix par voix : dès qu'il joue une note,
-// même à la dernière seconde, toutes ses voix ont leur fichier.
-static const struct { int first, count; } kDevices[] = {
-    { 0, 4 },   // PSG ou SNG
-    { 4, 5 },   // SCC
-    { 9, 9 },   // OPLL
-    { 18, 5 },  // sa batterie
-    { 24, 9 },  // OPL
-    { 33, 5 },  // sa batterie
-    { 38, 1 },  // son ADPCM
-    { 39, 2 },  // DAC
-    { 41, 18 }, // MoonSound FM
-    { 59, 24 }, // MoonSound ondes
-};
-
-// Coupée dans la table de mixage : pas de fichier pour elle
-static BOOL isMuted(const DragSettings *s, int bus, BOOL sng)
-{
-    static const int drumBits[5] = { 13, 9, 12, 11, 10 }; // BD HH SD TOM CYM
-    if (bus == 3)  return !sng; // le bruit à part n'existe que sur le SNG
-    if (bus < 3)   return (s->psg >> bus) & 1;
-    if (bus < 9)   return (s->scc >> (bus - 4)) & 1;
-    if (bus < 18)  return (s->opll >> (bus - 9)) & 1;
-    if (bus < 23)  return (s->opll >> drumBits[bus - 18]) & 1;
-    if (bus < 33)  return bus >= 24 && ((s->opl >> (bus - 24)) & 1);
-    if (bus == 38) return (s->opl >> 14) & 1;
-    if (bus < DRAG_MONO) return NO;
-    int voice = bus - DRAG_MONO;
-    return voice < 18 ? (s->moonFm >> voice) & 1 : (s->moonWave >> (voice - 18)) & 1;
 }
 
 // Ce que le mixeur d'Apple fait de chaque bus, à gauche et à droite : on lui envoie un signal de 1 et on regarde ce qui sort
@@ -671,10 +641,16 @@ static BOOL renderUnit(AudioUnit unit, double sample, UInt32 frames, float *left
             if (gains[bus][0] == 0.0f && gains[bus][1] == 0.0f) continue; // muette, ou volume à zéro
             BOOL mono = bus < DRAG_MONO;
             int first = mono ? bus : DRAG_MONO + (bus - DRAG_MONO) * 2, second = mono ? first : first + 1;
-            uint32_t channels = mono && !pan && !reverb ? 1 : 2;
+            uint32_t channels = !pan && !reverb ? 1 : 2;
+            if (!mono && !pan)
+            {
+                // La MoonSound place elle-même ses voix : c'est le même son, baissé d'un côté. Le plus fort des deux est donc la voix entière.
+                float *l = graph.sound[first], *r = graph.sound[second];
+                for (uint32_t n = 0; n < frames; n++) l[n] = r[n] = fabsf(l[n]) >= fabsf(r[n]) ? l[n] : r[n];
+            }
             const float *left = graph.sound[first], *right = graph.sound[second];
             
-            // Son fichier est créé au premier son, même tardif ; le tri par périphérique se fait à la fin
+            // Son fichier est créé au premier son, même tardif ; une voix vide n'en a donc pas
             BOOL sounding = NO;
             for (uint32_t n = 0; n < frames; n++)
             {
@@ -729,36 +705,16 @@ static BOOL renderUnit(AudioUnit unit, double sample, UInt32 frames, float *left
         if (percent != shown) [self report:(shown = percent) / 100.0];
     }
     
-    // Le morceau est fini : on sait maintenant quels périphériques ont joué
-    for (size_t d = 0; d < sizeof(kDevices) / sizeof(kDevices[0]); d++)
-    {
-        int first = kDevices[d].first, end = first + kDevices[d].count;
-        BOOL played = NO;
-        // Le PSG peut rester bloqué sur une valeur fixe, qui ne s'entend pas : quelques changements ne sont pas une note
-        for (int bus = first; bus < end; bus++) if (moves[bus] >= 64) played = YES;
-        
-        for (int bus = first; bus < end; bus++)
-        {
-            NSString *path = [folder stringByAppendingPathComponent:[nameOfBus(bus, sng) stringByAppendingString:@".wav"]];
-            if (played && !problem && !files[bus] && (gains[bus][0] != 0.0f || gains[bus][1] != 0.0f) && !isMuted(&settings, bus, sng))
-            {
-                // Une voix restée silencieuse d'un périphérique qui joue : un fichier de silence, de la même longueur
-                uint32_t channels = bus < DRAG_MONO && !pan && !reverb ? 1 : 2;
-                files[bus] = fopen([path fileSystemRepresentation], "wb");
-                if (!files[bus] || !writeHeader(files[bus], total, channels) || fflush(files[bus]) != 0 ||
-                    ftruncate(fileno(files[bus]), 44 + (off_t)total * channels * 2) != 0) problem = @"There is not enough free space on the disk.";
-            }
-            if (!files[bus]) continue;
-            if (fclose(files[bus]) != 0 && !problem) problem = @"There is not enough free space on the disk.";
-            files[bus] = NULL;
-            if (played) used++;
-            else [[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
-        }
-    }
+    // Le morceau est fini : on garde toute voix qui a joué quelque chose, même une seule note à la fin
     for (int bus = 0; bus < DRAG_BUSES; bus++)
     {
-        if (files[bus]) fclose(files[bus]);
         closeEffects(effects[bus]);
+        if (!files[bus]) continue;
+        if (fclose(files[bus]) != 0 && !problem) problem = @"There is not enough free space on the disk.";
+        // Le PSG peut rester bloqué sur une valeur fixe, qui ne s'entend pas : quelques changements ne sont pas une note
+        if (moves[bus] >= kLeastMoves) used++;
+        else [[NSFileManager defaultManager] removeItemAtPath:[folder stringByAppendingPathComponent:
+                                                               [nameOfBus(bus, sng) stringByAppendingString:@".wav"]] error:NULL];
     }
     closeGraph(&graph);
     free(graph.sound);

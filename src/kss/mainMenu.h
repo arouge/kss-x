@@ -2,7 +2,6 @@
 
 #import <Cocoa/Cocoa.h>
 #import "libKss.h"
-#import "KSSDocument.h"
 
 @class preferencesController; // Forward declaration of our controller subclass
 //@class devicesController; // Forward declaration of our controller subclass
@@ -24,8 +23,8 @@
     /*
      #define mgsdrvKey @"loadMgs"
     #define kinrou5Key @"loadKinrou5"
-    #define mpkKey	@"loadMpk"
-    #define mpk103Key	@"loadMpk103"
+    #define mpkKey    @"loadMpk"
+    #define mpk103Key    @"loadMpk103"
     #define opxKey @"loadOpx"
      */
     //#define cpuKey @"cpuSpeed"
@@ -41,18 +40,18 @@
     //#define opllMask @"opllMask"
     #define playTimeKey @"playTime"
 
-	preferencesController		*_prefController; 	// This will point to our window controller subclass
-	exportwave					*_exportwave;
-	//devicesController			*_devController;
-	aboutWindow					*_aboutController;
-	kssPlayer					*_playerController;
-	psgMidi                     *_psgMidi;
+    preferencesController        *_prefController;     // This will point to our window controller subclass
+    exportwave                    *_exportwave;
+    //devicesController            *_devController;
+    aboutWindow                    *_aboutController;
+    kssPlayer                    *_playerController;
+    psgMidi                     *_psgMidi;
     sccMidi                     *_sccMidi;
     opllMidi                    *_opllMidi;
     equalizer                   *_equalizer;
    // mixer                       *_mixerController;
     
-	kssObject *myKSS;
+    kssObject *myKSS;
     NSUserDefaults *defaults;
     NSInteger defaultPlayTime;
     NSString *m_fileName;

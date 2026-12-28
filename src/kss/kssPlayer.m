@@ -62,7 +62,17 @@ static const CGFloat kRowH = 32;
 // ---------------------------------------------------------------------------
 // Le fond de la fenêtre et le cadre de la liste
 // ---------------------------------------------------------------------------
+// Tout ce que le lecteur sait ouvrir
+static NSArray *musicExtensions(void)
+{
+    return [NSArray arrayWithObjects:@"k3u", @"m3u", @"kss", @"mpk", @"opx", @"mgs", @"mbm", @"bgm", @"bgr", @"zip", nil];
+}
+
+// Toute la fenêtre accepte les fichiers du Finder : ce que ses vues ne prennent pas arrive ici
 @interface kssPlayerBack : NSView
+{
+    BOOL aimed; // un fichier est au-dessus
+}
 @end
 
 @implementation kssPlayerBack
@@ -76,6 +86,53 @@ static const CGFloat kRowH = 32;
     [rgb(kBack, 1) set];
     NSRectFill(b);
     fillRound(NSMakeRect(kMargin, kListY, b.size.width - kMargin * 2, b.size.height - kListY - kMargin), 8, rgb(kPanel, 1));
+    if (aimed)
+    {
+        NSBezierPath *frame = [NSBezierPath bezierPathWithRoundedRect:NSInsetRect(b, 5, 5) xRadius:9 yRadius:9];
+        [frame setLineWidth:3];
+        [rgb(kGreen, 1) set];
+        [frame stroke];
+    }
+}
+
+#pragma mark Fichiers lâchés sur la fenêtre
+
+- (NSArray *)filesOf:(id<NSDraggingInfo>)info
+{
+    NSMutableArray *files = [NSMutableArray array];
+    if ([info draggingSource]) return files; // un morceau de la liste, pas un fichier
+    NSArray *urls = [[info draggingPasteboard] readObjectsForClasses:[NSArray arrayWithObject:[NSURL class]]
+                                                             options:[NSDictionary dictionaryWithObject:[NSNumber numberWithBool:YES]
+                                                                                                 forKey:NSPasteboardURLReadingFileURLsOnlyKey]];
+    for (NSURL *url in urls)
+        if ([musicExtensions() containsObject:[[url pathExtension] lowercaseString]]) [files addObject:[url path]];
+    return files;
+}
+
+- (void)aim:(BOOL)on
+{
+    if (aimed == on) return;
+    aimed = on;
+    [self setNeedsDisplay:YES];
+}
+
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)info
+{
+    [self aim:[[self filesOf:info] count] > 0];
+    return aimed ? NSDragOperationCopy : NSDragOperationNone;
+}
+
+- (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)info { return aimed ? NSDragOperationCopy : NSDragOperationNone; }
+- (void)draggingExited:(id<NSDraggingInfo>)info { [self aim:NO]; }
+
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)info
+{
+    NSArray *files = [self filesOf:info];
+    [self aim:NO];
+    if ([files count] == 0) return NO;
+    // Au tour suivant : le Finder n'a pas à attendre la lecture du fichier
+    [[[self window] windowController] performSelector:@selector(openFiles:) withObject:files afterDelay:0];
+    return YES;
 }
 
 @end
@@ -745,6 +802,7 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
     CGFloat w = all.size.width;
     
     kssPlayerBack *back = [[[kssPlayerBack alloc] initWithFrame:all] autorelease];
+    [back registerForDraggedTypes:[NSArray arrayWithObject:NSPasteboardTypeFileURL]];
     [window setContentView:back];
     [window setTitle:@"KSS X"];
     [window setReleasedWhenClosed:NO];
@@ -1263,6 +1321,22 @@ static BOOL titleMatches(NSString *title, NSArray *words)
     [self openPath:filename];
 }
 
+// Fichiers venus du Finder, du Dock ou lâchés sur la fenêtre. On n'en joue qu'un : une liste d'abord,
+// puis un zip, puis une musique. Lâcher Jeu.k3u et Jeu.kss ensemble ouvre donc la liste.
+- (void)openFiles:(NSArray *)paths
+{
+    NSString *chosen = nil;
+    for (NSString *extension in [NSArray arrayWithObjects:@"k3u", @"m3u", @"zip", @"", nil])
+        for (NSString *path in paths)
+            if (chosen == nil && ([extension length] == 0 || [[path pathExtension] caseInsensitiveCompare:extension] == NSOrderedSame)) chosen = path;
+    if (chosen == nil) return;
+    
+    if ([[self window] isMiniaturized]) [[self window] deminiaturize:nil];
+    [self showWindow:nil]; // elle était peut-être fermée
+    if ([self openPath:chosen])
+        [[NSDocumentController sharedDocumentController] noteNewRecentDocumentURL:[NSURL fileURLWithPath:chosen]];
+}
+
 - (void)openFromButton:(id)sender
 {
     [self openFile];
@@ -1278,7 +1352,7 @@ static BOOL titleMatches(NSString *title, NSArray *words)
     }
     
     NSOpenPanel *op = [NSOpenPanel openPanel];
-    [op setAllowedFileTypes:[NSArray arrayWithObjects:@"m3u", @"k3u", @"kss", @"mpk", @"opx", @"mgs", @"mbm", @"bgm", @"bgr", @"zip", nil]];
+    [op setAllowedFileTypes:musicExtensions()];
     
     if ([op runModal] == NSModalResponseOK)
     {

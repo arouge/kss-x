@@ -40,6 +40,7 @@
 
 - (IBAction)openFile;
 - (void)openRecent:(NSString *)filename;
+- (void)openFiles:(NSArray *)paths; // du Finder, du Dock ou lâchés sur la fenêtre : on en joue un
 - (NSMutableArray *)openKss:(NSString *)fileLocation;
 
 - (IBAction)togglePause:(id)sender;

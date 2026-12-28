@@ -22,6 +22,8 @@
 
 - (void)awakeFromNib
 {
+    [NSApp setDelegate:(id)self]; // pour recevoir les fichiers du Finder et du Dock : application:openFiles:
+    
     defaults = [NSUserDefaults standardUserDefaults];
     
     // ... tes lectures existantes (VDP, PlayTime, Masks) ...
@@ -458,13 +460,23 @@
     [myKSS setReverbWetness:wetness];
 }
 
-- (void)application:(NSApplication *)sender openFiles:(NSArray<NSString *> *)filenames {
-    // macOS peut envoyer plusieurs fichiers d'un coup
-    for (NSString *path in filenames) {
-        [_playerController openRecent:path];
-        //NSLog(@"file = %@", filenames);
-      //  [self monSystemeDeLectureDeKSS:path];
-    }
+// Menu Open Recent
+- (BOOL)application:(NSApplication *)sender openFile:(NSString *)filename
+{
+    [_playerController openFiles:[NSArray arrayWithObject:filename]];
+    return YES;
+}
+
+// Double-clic dans le Finder, ou fichier lâché sur l'icône (Dock ou Finder)
+- (void)application:(NSApplication *)sender openFiles:(NSArray<NSString *> *)filenames
+{
+    NSArray *files = [[filenames copy] autorelease];
+    // Au tour suivant : au lancement, le lecteur n'existe pas encore
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (_playerController == nil) _playerController = [[kssPlayer alloc] initWithWindowNibName:@"kssPlayer" coordinator:self];
+        [_playerController openFiles:files];
+    });
+    [sender replyToOpenOrPrint:NSApplicationDelegateReplySuccess];
 }
 
 - (void)setBusVolume:(id)bus
