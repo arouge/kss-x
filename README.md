@@ -14,10 +14,14 @@ KSS-X plays the soundtracks of MSX games on macOS. Every voice is emulated, disp
 
 - **Sound chips:** PSG, SCC and SCC+, OPLL (FM-PAC, MSX-MUSIC), OPL (MSX-AUDIO), OPL4 (MoonSound), SN76489.
 - **Mixing desk:** volume, pan, mute, solo and peak meter for every voice. Drag a tab out to give it its own window.
-- **Live display:** waveforms, oscilloscopes and note names, voice by voice.
+- **Live display:** waveforms, oscilloscopes and note names, voice by voice, and the spectrum of the final sound.
+- **Drag songs out:** drop them in the Finder to get WAV files that sound like your mix.
+- **One WAV per voice:** hold Option while dragging. Choose in the Preferences what the voices keep: volume, pan, equalizer, reverb, fade out.
+- **Playlist:** search by title, multiple selection, and fade out at the end of songs.
 - **Studio Mode:** a dark background on every screen, with the windows neatly arranged.
 - **Effects:** nine-fader equalizer and reverb.
 - **Export:** a whole playlist to WAV files.
+- **Drop files in:** on the player, on the Dock icon, or with a double-click in the Finder.
 - **Files:** `kss`, `mgs`, `bgm`, `bgr`, `mbm`, `mpk`, `opx`, `m3u`, `k3u`, and `zip` archives without unpacking them.
 
 ## Requirements
@@ -35,6 +39,8 @@ Open the project in Xcode and build the KSS-X target.
 - Most files use manual reference counting, not ARC.
 
 The windows are drawn in code, in the same style: `kssPlayer`, `mixingDesk`, `equalizer`, `exportwave`, `preferencesController`, `aboutWindow`, `darkAlert` and `studioMode`.
+
+`waveDrag` turns dragged songs into WAV files, and `soundSpectrum` analyzes the sound at the end of the audio chain.
 
 ## MoonSound wave ROM
 
