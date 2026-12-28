@@ -1,0 +1,20 @@
+A AJOUTER A LA CIBLE XCODE
+  vm/opl4/opl4.cpp
+  vm/ymfm/ymfm_opl.cpp, ymfm_pcm.cpp, ymfm_adpcm.cpp
+  (pas ymfm_fm.ipp : il est inclus par les autres)
+  C++ Language Dialect : C++17 (ou GNU++17)
+  Puis Product > Clean Build Folder.
+
+ROM D'ONDES (facultative, YRW801, exactement 2 Mo, non fournie)
+  yrw801.rom dans les ressources de l'application, ou dans
+  ~/Library/Application Support/KSS-X/
+  (application en sandbox : dans son conteneur ; le chemin exact s'affiche dans la console)
+
+BUS DU MIXEUR
+  0-3 PSG/SNG, 4-8 SCC, 9-23 OPLL, 24-38 OPL, 39-40 DAC,
+  41-42 MoonSound FM gauche/droite, 43-44 MoonSound ondes gauche/droite
+
+FICHIERS RECONSTITUES depuis libkss de novembre 2017 (commit 2a0e126), puis completes
+  kssplay.c kssplay.h kss/kss.c kss/kss.h vm/vm.c vm/vm.h
+
+ymfm : Aaron Giles, licence BSD (vm/ymfm/LICENSE), a citer dans les credits.

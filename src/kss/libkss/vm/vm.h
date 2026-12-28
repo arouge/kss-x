@@ -1,15 +1,16 @@
 #ifndef _VM_H_
 #define _VM_H_
 
-#import "emu2149/emu2149.h"
-#import "emu2212/emu2212.h"
-#import "emu2413/emu2413.h"
-#import "emu8950/emu8950.h"
-#import "emu76489/emu76489.h"
-#import "kmz80/kmz80.h"
+#include "emu2149/emu2149.h"
+#include "emu2212/emu2212.h"
+#include "emu2413/emu2413.h"
+#include "emu8950/emu8950.h"
+#include "emu76489/emu76489.h"
+#include "kmz80/kmz80.h"
+#include "opl4/opl4.h"
 
-#import "mmap.h"
-#import "detect.h"
+#include "mmap.h"
+#include "detect.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -69,6 +70,9 @@ struct tagVM {
   void (*iowrite_handler)(void *context, uint32_t a, uint32_t d);
   void *memwrite_handler_context;
   void (*memwrite_handler)(void *context, uint32_t a, uint32_t d);
+
+  OPL4 *opl4;           /* MoonSound */
+  uint32_t opl4_enable; /* 7EH/7FH belong to the MoonSound in MSX mode, to the SN76489 in SEGA mode */
 };
 
 #define MSX_CLK (3579545)
@@ -80,7 +84,7 @@ enum { VM_SCC_AUTO = 0, VM_SCC_STANDARD, VM_SCC_ENHANCED };
 enum { VM_OPLL_2413 = 0, VM_OPLL_VRC7, VM_OPLL_281B };
 enum { VM_OPL_PANA = 0, VM_OPL_TOSH, VM_OPL_PHIL };
 
-VM *VM_new(int rate);
+VM *VM_new();
 void VM_delete(VM *vm);
 void VM_reset_device(VM *vm);
 void VM_reset(VM *vm, uint32_t cpu_clk, uint32_t pc, uint32_t play_adr, uint32_t vsync_freq, uint32_t song,

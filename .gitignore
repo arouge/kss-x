@@ -61,3 +61,30 @@ fastlane/test_output
 
 iOSInjectionProject/
 
+build_intel/
+
+.DS_Store
+._*
+__MACOSX/
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.mode1v3
+*.pbxuser
+DerivedData/
+build/
+build_intel/
+*.app
+*.dSYM
+*.xcarchive
+*.rom
+*.ROM
+*.kss
+*.KSS
+*.wav
+*.zip
+deploy.local.sh
+kssx_deploy*
+*.pem
+*.p12
+*.p8

@@ -3,42 +3,12 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 54;
+	objectVersion = 70;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		438F6D29218701FB008E0B94 /* dc_filter.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6CE1218701FB008E0B94 /* dc_filter.c */; };
-		438F6D2A218701FB008E0B94 /* filter.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6CE3218701FB008E0B94 /* filter.c */; };
-		438F6D2B218701FB008E0B94 /* rc_filter.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6CE6218701FB008E0B94 /* rc_filter.c */; };
-		438F6D2C218701FB008E0B94 /* AUDIOToolbox.m in Sources */ = {isa = PBXBuildFile; fileRef = 438F6CEB218701FB008E0B94 /* AUDIOToolbox.m */; };
-		438F6D2D218701FB008E0B94 /* emu8950.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6CEE218701FB008E0B94 /* emu8950.c */; };
-		438F6D2E218701FB008E0B94 /* emuadpcm.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6CEF218701FB008E0B94 /* emuadpcm.c */; };
-		438F6D2F218701FB008E0B94 /* emu76489.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6CF4218701FB008E0B94 /* emu76489.c */; };
-		438F6D30218701FB008E0B94 /* emu2149.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6CF7218701FB008E0B94 /* emu2149.c */; };
-		438F6D31218701FB008E0B94 /* mmap.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6CF8218701FB008E0B94 /* mmap.c */; };
-		438F6D32218701FB008E0B94 /* vm.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6CF9218701FB008E0B94 /* vm.c */; };
-		438F6D33218701FB008E0B94 /* emu2212.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6CFB218701FB008E0B94 /* emu2212.c */; };
-		438F6D34218701FB008E0B94 /* kmz80.txt in Resources */ = {isa = PBXBuildFile; fileRef = 438F6D01218701FB008E0B94 /* kmz80.txt */; };
-		438F6D35218701FB008E0B94 /* kmz80c.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6D02218701FB008E0B94 /* kmz80c.c */; };
-		438F6D36218701FB008E0B94 /* kmdmg.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6D04218701FB008E0B94 /* kmdmg.c */; };
-		438F6D37218701FB008E0B94 /* kmz80t.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6D05218701FB008E0B94 /* kmz80t.c */; };
-		438F6D38218701FB008E0B94 /* kmr800.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6D06218701FB008E0B94 /* kmr800.c */; };
-		438F6D39218701FB008E0B94 /* kmevent.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6D07218701FB008E0B94 /* kmevent.c */; };
-		438F6D3A218701FB008E0B94 /* kmz80.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6D08218701FB008E0B94 /* kmz80.c */; };
-		438F6D3B218701FB008E0B94 /* detect.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6D0C218701FB008E0B94 /* detect.c */; };
-		438F6D3C218701FB008E0B94 /* emu2413.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6D12218701FB008E0B94 /* emu2413.c */; };
-		438F6D3E218701FB008E0B94 /* kssplay.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6D14218701FB008E0B94 /* kssplay.c */; };
-		438F6D3F218701FB008E0B94 /* libKss.m in Sources */ = {isa = PBXBuildFile; fileRef = 438F6D15218701FB008E0B94 /* libKss.m */; };
-		438F6D40218701FB008E0B94 /* opx2kss.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6D17218701FB008E0B94 /* opx2kss.c */; };
-		438F6D41218701FB008E0B94 /* mgs2kss.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6D20218701FB008E0B94 /* mgs2kss.c */; };
-		438F6D42218701FB008E0B94 /* kss.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6D21218701FB008E0B94 /* kss.c */; };
-		438F6D43218701FB008E0B94 /* bgm2kss.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6D22218701FB008E0B94 /* bgm2kss.c */; };
-		438F6D44218701FB008E0B94 /* mpk2kss.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6D23218701FB008E0B94 /* mpk2kss.c */; };
-		438F6D45218701FB008E0B94 /* kssload.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6D24218701FB008E0B94 /* kssload.c */; };
-		438F6D46218701FB008E0B94 /* mbm2kss.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6D25218701FB008E0B94 /* mbm2kss.c */; };
-		438F6D47218701FB008E0B94 /* kss2kss.c in Sources */ = {isa = PBXBuildFile; fileRef = 438F6D26218701FB008E0B94 /* kss2kss.c */; };
-		438F6D48218701FB008E0B94 /* m3uObject.m in Sources */ = {isa = PBXBuildFile; fileRef = 438F6D27218701FB008E0B94 /* m3uObject.m */; };
 		6603B08509E9AB3F001A13F8 /* mainMenu.m in Sources */ = {isa = PBXBuildFile; fileRef = 665A8A3809E9175A007E842C /* mainMenu.m */; };
+		660817512F695964004B49A9 /* msx-music.png in Resources */ = {isa = PBXBuildFile; fileRef = 660817502F695964004B49A9 /* msx-music.png */; };
 		6608468D0A07FF3500A330DF /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6608468C0A07FF3500A330DF /* CoreFoundation.framework */; };
 		662317C809F7F41D00B8BB58 /* switzerland.icns in Resources */ = {isa = PBXBuildFile; fileRef = 662317C709F7F41D00B8BB58 /* switzerland.icns */; };
 		662317DA09F7F77E00B8BB58 /* skip_forward_active.png in Resources */ = {isa = PBXBuildFile; fileRef = 662317D609F7F77E00B8BB58 /* skip_forward_active.png */; };
@@ -61,18 +31,11 @@
 		6623180309F7FDD000B8BB58 /* playlistdrawer_blue.png in Resources */ = {isa = PBXBuildFile; fileRef = 6623180109F7FDD000B8BB58 /* playlistdrawer_blue.png */; };
 		6623180909F8061000B8BB58 /* kssPlayer.m in Sources */ = {isa = PBXBuildFile; fileRef = 6623180809F8061000B8BB58 /* kssPlayer.m */; };
 		6623196709F81C3000B8BB58 /* pause_blue.png in Resources */ = {isa = PBXBuildFile; fileRef = 6623196609F81C3000B8BB58 /* pause_blue.png */; };
-		662D39B61028F84000D774BF /* mbr143.001 in Resources */ = {isa = PBXBuildFile; fileRef = 662D39B51028F84000D774BF /* mbr143.001 */; };
-		662D39E11028FAFC00D774BF /* fmpac.rom in Resources */ = {isa = PBXBuildFile; fileRef = 662D39E01028FAFC00D774BF /* fmpac.rom */; };
-		662D48110AE272D100736CDF /* ym2413.icns in Resources */ = {isa = PBXBuildFile; fileRef = 662D48100AE272D100736CDF /* ym2413.icns */; };
 		6649788309ED91E600E59B09 /* preferences.nib in Resources */ = {isa = PBXBuildFile; fileRef = 6649788209ED91E600E59B09 /* preferences.nib */; };
 		6649788909ED939800E59B09 /* preferencesController.m in Sources */ = {isa = PBXBuildFile; fileRef = 6649788709ED939700E59B09 /* preferencesController.m */; };
 		664ADBBA10279D990069D8BA /* exportwave.m in Sources */ = {isa = PBXBuildFile; fileRef = 664D607D0C355EF7005456BC /* exportwave.m */; };
-		664D60F70C35652A005456BC /* export.nib in Resources */ = {isa = PBXBuildFile; fileRef = 664D607B0C355C7D005456BC /* export.nib */; };
 		664E88040AE368B10027A4A8 /* kss.icns in Resources */ = {isa = PBXBuildFile; fileRef = 664E88030AE368B10027A4A8 /* kss.icns */; };
-		664FF52A09F3FD2F00B34D72 /* aboutController.nib in Resources */ = {isa = PBXBuildFile; fileRef = 664FF52909F3FD2F00B34D72 /* aboutController.nib */; };
 		664FF52D09F3FD9F00B34D72 /* aboutWindow.m in Sources */ = {isa = PBXBuildFile; fileRef = 664FF52C09F3FD9F00B34D72 /* aboutWindow.m */; };
-		664FF57F09F400BC00B34D72 /* mixerController.nib in Resources */ = {isa = PBXBuildFile; fileRef = 664FF57E09F400BC00B34D72 /* mixerController.nib */; };
-		6651BFC209F6D3FF00BBDFD3 /* MainMenu.nib in Resources */ = {isa = PBXBuildFile; fileRef = 29B97319FDCFA39411CA2CEA /* MainMenu.nib */; };
 		665A76620A026C8000D8503D /* equalizerdrawer_active.png in Resources */ = {isa = PBXBuildFile; fileRef = 665A76600A026C8000D8503D /* equalizerdrawer_active.png */; };
 		665A76630A026C8000D8503D /* equalizerdrawer_blue.png in Resources */ = {isa = PBXBuildFile; fileRef = 665A76610A026C8000D8503D /* equalizerdrawer_blue.png */; };
 		665A76660A026D4E00D8503D /* volumeslider_blue.png in Resources */ = {isa = PBXBuildFile; fileRef = 665A76640A026D4E00D8503D /* volumeslider_blue.png */; };
@@ -81,25 +44,22 @@
 		6665D50009E7072100114586 /* AudioUnit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6665D4FF09E7072100114586 /* AudioUnit.framework */; };
 		6665D51209E7076300114586 /* CoreAudio.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6665D51009E7076300114586 /* CoreAudio.framework */; };
 		6665D51D09E7079A00114586 /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6665D51C09E7079A00114586 /* AudioToolbox.framework */; };
-		666E232709F422DE003F317E /* mixerController.m in Sources */ = {isa = PBXBuildFile; fileRef = 666E232609F422DE003F317E /* mixerController.m */; };
-		666E657E1027422900C18928 /* mgsdrv.com in Resources */ = {isa = PBXBuildFile; fileRef = 666E657D1027422900C18928 /* mgsdrv.com */; };
 		6680DE2E0FD53DFC0030BCB6 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 29B97316FDCFA39411CA2CEA /* main.m */; };
-		668929112D7B1CAA00087448 /* CAOutputUnit.m in Sources */ = {isa = PBXBuildFile; fileRef = 668929102D7B1CAA00087448 /* CAOutputUnit.m */; };
-		668929142D7B1CF100087448 /* libKss.m in Sources */ = {isa = PBXBuildFile; fileRef = 668929132D7B1CF100087448 /* libKss.m */; };
+		668E161C30E191D700B1411B /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 668E161B30E191D700B1411B /* libz.tbd */; };
+		668E161F30E1C6E000B1411B /* MediaPlayer.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 668E161E30E1C6E000B1411B /* MediaPlayer.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
+		668E162230E1D6A400B1411B /* mixingDesk.m in Sources */ = {isa = PBXBuildFile; fileRef = 668E162130E1D6A400B1411B /* mixingDesk.m */; };
+		668E162530E275FC00B1411B /* studioMode.m in Sources */ = {isa = PBXBuildFile; fileRef = 668E162430E275FC00B1411B /* studioMode.m */; };
+		668E162830E27C3400B1411B /* darkAlert.m in Sources */ = {isa = PBXBuildFile; fileRef = 668E162730E27C3400B1411B /* darkAlert.m */; };
 		669FEB7C114CEE4100918942 /* m3uParser.m in Sources */ = {isa = PBXBuildFile; fileRef = 669FEB7B114CEE4100918942 /* m3uParser.m */; };
+		66A8E2C82F6C02810042243D /* equalizer.m in Sources */ = {isa = PBXBuildFile; fileRef = 66A8E2C62F6C02810042243D /* equalizer.m */; };
+		66B2D45B2EB4F1CC0075FED8 /* icon.png in Resources */ = {isa = PBXBuildFile; fileRef = 66B2D45A2EB4F1CC0075FED8 /* icon.png */; };
 		66B7039D0ADC103B0005B78E /* credits.rtf in Resources */ = {isa = PBXBuildFile; fileRef = 66B7039C0ADC103B0005B78E /* credits.rtf */; };
 		66B93EA50AE3963A005A4622 /* kss-file.icns in Resources */ = {isa = PBXBuildFile; fileRef = 66B93EA40AE3963A005A4622 /* kss-file.icns */; };
 		66BB1B4D124BF8A400199B92 /* CoreMIDI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 66BB1B4C124BF8A400199B92 /* CoreMIDI.framework */; };
-		66C191C80EB91B2800B3821B /* KSSDocument.m in Sources */ = {isa = PBXBuildFile; fileRef = 66C191C70EB91B2800B3821B /* KSSDocument.m */; };
 		66DAB4F40EBB4CA60060298F /* k3u-file.icns in Resources */ = {isa = PBXBuildFile; fileRef = 66DAB4F30EBB4CA60060298F /* k3u-file.icns */; };
 		66DD8C4E103AB9F100D3C2A8 /* kssPlayer.xib in Resources */ = {isa = PBXBuildFile; fileRef = 66DD8C4D103AB9F100D3C2A8 /* kssPlayer.xib */; };
-		66E9089209F3099700BD1E8B /* devicesController.m in Sources */ = {isa = PBXBuildFile; fileRef = 66E9089109F3099700BD1E8B /* devicesController.m */; };
+		66DF0AE32F804C2C009852FD /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 66DF0AE22F804C2C009852FD /* MainMenu.xib */; };
 		66FA64210A2D6598003DED3B /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 29B97324FDCFA39411CA2CEA /* AppKit.framework */; };
-		66FA676509F1C1B600DAD6F1 /* devicesController.nib in Resources */ = {isa = PBXBuildFile; fileRef = 66FA676409F1C1B600DAD6F1 /* devicesController.nib */; };
-		66FF65470F5F3A58001BB11F /* kinrou5.drv in Resources */ = {isa = PBXBuildFile; fileRef = 66FF65420F5F3A58001BB11F /* kinrou5.drv */; };
-		66FF65490F5F3A58001BB11F /* mpk.bin in Resources */ = {isa = PBXBuildFile; fileRef = 66FF65440F5F3A58001BB11F /* mpk.bin */; };
-		66FF654A0F5F3A58001BB11F /* mpk103.bin in Resources */ = {isa = PBXBuildFile; fileRef = 66FF65450F5F3A58001BB11F /* mpk103.bin */; };
-		66FF654B0F5F3A58001BB11F /* opx4kss.bin in Resources */ = {isa = PBXBuildFile; fileRef = 66FF65460F5F3A58001BB11F /* opx4kss.bin */; };
 		786325AC1B868D47006412FC /* opllMidi.m in Sources */ = {isa = PBXBuildFile; fileRef = 786325AA1B868D47006412FC /* opllMidi.m */; };
 		786325AD1B868D47006412FC /* opllMidi.xib in Resources */ = {isa = PBXBuildFile; fileRef = 786325AB1B868D47006412FC /* opllMidi.xib */; };
 		7875C3AC1BB1BC940051D5EE /* psgMidi.xib in Resources */ = {isa = PBXBuildFile; fileRef = 7875C3AA1BB1BC940051D5EE /* psgMidi.xib */; };
@@ -113,71 +73,10 @@
 /* Begin PBXFileReference section */
 		1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = /System/Library/Frameworks/Cocoa.framework; sourceTree = "<absolute>"; };
 		29B97316FDCFA39411CA2CEA /* main.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
-		29B97319FDCFA39411CA2CEA /* MainMenu.nib */ = {isa = PBXFileReference; lastKnownFileType = wrapper.nib; path = MainMenu.nib; sourceTree = "<group>"; };
 		29B97324FDCFA39411CA2CEA /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = /System/Library/Frameworks/AppKit.framework; sourceTree = "<absolute>"; };
 		29B97325FDCFA39411CA2CEA /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = /System/Library/Frameworks/Foundation.framework; sourceTree = "<absolute>"; };
 		32CA4F630368D1EE00C91783 /* kss_Prefix.pch */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = kss_Prefix.pch; sourceTree = "<group>"; };
-		438F6CE1218701FB008E0B94 /* dc_filter.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = dc_filter.c; sourceTree = "<group>"; };
-		438F6CE2218701FB008E0B94 /* rc_filter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = rc_filter.h; sourceTree = "<group>"; };
-		438F6CE3218701FB008E0B94 /* filter.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = filter.c; sourceTree = "<group>"; };
-		438F6CE4218701FB008E0B94 /* dc_filter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = dc_filter.h; sourceTree = "<group>"; };
-		438F6CE5218701FB008E0B94 /* filter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = filter.h; sourceTree = "<group>"; };
-		438F6CE6218701FB008E0B94 /* rc_filter.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = rc_filter.c; sourceTree = "<group>"; };
-		438F6CE7218701FB008E0B94 /* kssplay.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = kssplay.h; sourceTree = "<group>"; };
-		438F6CE9218701FB008E0B94 /* m3uObject.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = m3uObject.h; sourceTree = "<group>"; };
-		438F6CEA218701FB008E0B94 /* libKss.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = libKss.h; sourceTree = "<group>"; };
-		438F6CEB218701FB008E0B94 /* AUDIOToolbox.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = AUDIOToolbox.m; sourceTree = "<group>"; };
-		438F6CEE218701FB008E0B94 /* emu8950.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = emu8950.c; sourceTree = "<group>"; };
-		438F6CEF218701FB008E0B94 /* emuadpcm.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = emuadpcm.c; sourceTree = "<group>"; };
-		438F6CF0218701FB008E0B94 /* emu8950.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = emu8950.h; sourceTree = "<group>"; };
-		438F6CF1218701FB008E0B94 /* emuadpcm.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = emuadpcm.h; sourceTree = "<group>"; };
-		438F6CF3218701FB008E0B94 /* emu76489.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = emu76489.h; sourceTree = "<group>"; };
-		438F6CF4218701FB008E0B94 /* emu76489.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = emu76489.c; sourceTree = "<group>"; };
-		438F6CF6218701FB008E0B94 /* emu2149.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = emu2149.h; sourceTree = "<group>"; };
-		438F6CF7218701FB008E0B94 /* emu2149.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = emu2149.c; sourceTree = "<group>"; };
-		438F6CF8218701FB008E0B94 /* mmap.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = mmap.c; sourceTree = "<group>"; };
-		438F6CF9218701FB008E0B94 /* vm.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = vm.c; sourceTree = "<group>"; };
-		438F6CFB218701FB008E0B94 /* emu2212.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = emu2212.c; sourceTree = "<group>"; };
-		438F6CFC218701FB008E0B94 /* emu2212.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = emu2212.h; sourceTree = "<group>"; };
-		438F6CFD218701FB008E0B94 /* detect.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = detect.h; sourceTree = "<group>"; };
-		438F6CFF218701FB008E0B94 /* kmtypes.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = kmtypes.h; sourceTree = "<group>"; };
-		438F6D00218701FB008E0B94 /* kmevent.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = kmevent.h; sourceTree = "<group>"; };
-		438F6D01218701FB008E0B94 /* kmz80.txt */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = kmz80.txt; sourceTree = "<group>"; };
-		438F6D02218701FB008E0B94 /* kmz80c.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = kmz80c.c; sourceTree = "<group>"; };
-		438F6D03218701FB008E0B94 /* kmz80.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = kmz80.h; sourceTree = "<group>"; };
-		438F6D04218701FB008E0B94 /* kmdmg.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = kmdmg.c; sourceTree = "<group>"; };
-		438F6D05218701FB008E0B94 /* kmz80t.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = kmz80t.c; sourceTree = "<group>"; };
-		438F6D06218701FB008E0B94 /* kmr800.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = kmr800.c; sourceTree = "<group>"; };
-		438F6D07218701FB008E0B94 /* kmevent.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = kmevent.c; sourceTree = "<group>"; };
-		438F6D08218701FB008E0B94 /* kmz80.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = kmz80.c; sourceTree = "<group>"; };
-		438F6D09218701FB008E0B94 /* kmz80i.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = kmz80i.h; sourceTree = "<group>"; };
-		438F6D0A218701FB008E0B94 /* vm.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = vm.h; sourceTree = "<group>"; };
-		438F6D0B218701FB008E0B94 /* mmap.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = mmap.h; sourceTree = "<group>"; };
-		438F6D0C218701FB008E0B94 /* detect.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = detect.c; sourceTree = "<group>"; };
-		438F6D0E218701FB008E0B94 /* vrc7tone.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = vrc7tone.h; sourceTree = "<group>"; };
-		438F6D0F218701FB008E0B94 /* emu2413.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = emu2413.h; sourceTree = "<group>"; };
-		438F6D10218701FB008E0B94 /* 2413tone.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = 2413tone.h; sourceTree = "<group>"; };
-		438F6D11218701FB008E0B94 /* 281btone.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = 281btone.h; sourceTree = "<group>"; };
-		438F6D12218701FB008E0B94 /* emu2413.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = emu2413.c; sourceTree = "<group>"; };
-		438F6D14218701FB008E0B94 /* kssplay.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = kssplay.c; sourceTree = "<group>"; };
-		438F6D15218701FB008E0B94 /* libKss.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = libKss.m; sourceTree = "<group>"; };
-		438F6D17218701FB008E0B94 /* opx2kss.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = opx2kss.c; sourceTree = "<group>"; };
-		438F6D18218701FB008E0B94 /* kss.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = kss.h; sourceTree = "<group>"; };
-		438F6D1A218701FB008E0B94 /* mpk106.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = mpk106.h; sourceTree = "<group>"; };
-		438F6D1B218701FB008E0B94 /* kinrou5.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = kinrou5.h; sourceTree = "<group>"; };
-		438F6D1C218701FB008E0B94 /* mbr143.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = mbr143.h; sourceTree = "<group>"; };
-		438F6D1D218701FB008E0B94 /* opx4kss.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = opx4kss.h; sourceTree = "<group>"; };
-		438F6D1E218701FB008E0B94 /* mgsdrv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = mgsdrv.h; sourceTree = "<group>"; };
-		438F6D1F218701FB008E0B94 /* mpk103.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = mpk103.h; sourceTree = "<group>"; };
-		438F6D20218701FB008E0B94 /* mgs2kss.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = mgs2kss.c; sourceTree = "<group>"; };
-		438F6D21218701FB008E0B94 /* kss.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = kss.c; sourceTree = "<group>"; };
-		438F6D22218701FB008E0B94 /* bgm2kss.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = bgm2kss.c; sourceTree = "<group>"; };
-		438F6D23218701FB008E0B94 /* mpk2kss.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = mpk2kss.c; sourceTree = "<group>"; };
-		438F6D24218701FB008E0B94 /* kssload.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = kssload.c; sourceTree = "<group>"; };
-		438F6D25218701FB008E0B94 /* mbm2kss.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = mbm2kss.c; sourceTree = "<group>"; };
-		438F6D26218701FB008E0B94 /* kss2kss.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = kss2kss.c; sourceTree = "<group>"; };
-		438F6D27218701FB008E0B94 /* m3uObject.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = m3uObject.m; sourceTree = "<group>"; };
-		438F6D28218701FB008E0B94 /* AUDIOToolbox.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AUDIOToolbox.h; sourceTree = "<group>"; };
+		660817502F695964004B49A9 /* msx-music.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "msx-music.png"; sourceTree = "<group>"; };
 		660846870A07FF1700A330DF /* Carbon.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Carbon.framework; path = /System/Library/Frameworks/Carbon.framework; sourceTree = "<absolute>"; };
 		6608468C0A07FF3500A330DF /* CoreFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreFoundation.framework; path = /System/Library/Frameworks/CoreFoundation.framework; sourceTree = "<absolute>"; };
 		662317C709F7F41D00B8BB58 /* switzerland.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = switzerland.icns; sourceTree = "<group>"; };
@@ -202,21 +101,15 @@
 		6623180709F8061000B8BB58 /* kssPlayer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = kssPlayer.h; sourceTree = "<group>"; };
 		6623180809F8061000B8BB58 /* kssPlayer.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = kssPlayer.m; sourceTree = "<group>"; xcLanguageSpecificationIdentifier = xcode.lang.objc; };
 		6623196609F81C3000B8BB58 /* pause_blue.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = pause_blue.png; sourceTree = "<group>"; };
-		662D39B51028F84000D774BF /* mbr143.001 */ = {isa = PBXFileReference; lastKnownFileType = file; path = mbr143.001; sourceTree = "<group>"; };
-		662D39E01028FAFC00D774BF /* fmpac.rom */ = {isa = PBXFileReference; lastKnownFileType = file; path = fmpac.rom; sourceTree = "<group>"; };
-		662D48100AE272D100736CDF /* ym2413.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = ym2413.icns; sourceTree = "<group>"; };
 		6649788209ED91E600E59B09 /* preferences.nib */ = {isa = PBXFileReference; lastKnownFileType = wrapper.nib; path = preferences.nib; sourceTree = "<group>"; };
 		6649788709ED939700E59B09 /* preferencesController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = preferencesController.m; sourceTree = "<group>"; };
 		6649788809ED939800E59B09 /* preferencesController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = preferencesController.h; sourceTree = "<group>"; };
-		664D607B0C355C7D005456BC /* export.nib */ = {isa = PBXFileReference; lastKnownFileType = wrapper.nib; path = export.nib; sourceTree = "<group>"; };
 		664D607D0C355EF7005456BC /* exportwave.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = exportwave.m; sourceTree = "<group>"; };
 		664D607E0C355EF7005456BC /* exportwave.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = exportwave.h; sourceTree = "<group>"; };
 		664DA7290DA3F1BE0092AF61 /* KSS-X.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "KSS-X.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		664E88030AE368B10027A4A8 /* kss.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = kss.icns; sourceTree = "<group>"; };
-		664FF52909F3FD2F00B34D72 /* aboutController.nib */ = {isa = PBXFileReference; lastKnownFileType = wrapper.nib; path = aboutController.nib; sourceTree = "<group>"; };
 		664FF52B09F3FD9F00B34D72 /* aboutWindow.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = aboutWindow.h; sourceTree = "<group>"; };
 		664FF52C09F3FD9F00B34D72 /* aboutWindow.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = aboutWindow.m; sourceTree = "<group>"; };
-		664FF57E09F400BC00B34D72 /* mixerController.nib */ = {isa = PBXFileReference; lastKnownFileType = wrapper.nib; path = mixerController.nib; sourceTree = "<group>"; };
 		665A76600A026C8000D8503D /* equalizerdrawer_active.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = equalizerdrawer_active.png; sourceTree = "<group>"; };
 		665A76610A026C8000D8503D /* equalizerdrawer_blue.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = equalizerdrawer_blue.png; sourceTree = "<group>"; };
 		665A76640A026D4E00D8503D /* volumeslider_blue.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = volumeslider_blue.png; sourceTree = "<group>"; };
@@ -227,31 +120,40 @@
 		6665D4FF09E7072100114586 /* AudioUnit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioUnit.framework; path = /System/Library/Frameworks/AudioUnit.framework; sourceTree = "<absolute>"; };
 		6665D51009E7076300114586 /* CoreAudio.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreAudio.framework; path = /System/Library/Frameworks/CoreAudio.framework; sourceTree = "<absolute>"; };
 		6665D51C09E7079A00114586 /* AudioToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = /System/Library/Frameworks/AudioToolbox.framework; sourceTree = "<absolute>"; };
-		666E232509F422DE003F317E /* mixerController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = mixerController.h; sourceTree = "<group>"; };
-		666E232609F422DE003F317E /* mixerController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = mixerController.m; sourceTree = "<group>"; };
-		666E657D1027422900C18928 /* mgsdrv.com */ = {isa = PBXFileReference; lastKnownFileType = file; path = mgsdrv.com; sourceTree = "<group>"; };
+		66694C192F6E9A0B0009892D /* AudioToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = System/Library/Frameworks/AudioToolbox.framework; sourceTree = SDKROOT; };
+		66694C1B2F6E9A110009892D /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = System/Library/Frameworks/Cocoa.framework; sourceTree = SDKROOT; };
+		66694C1D2F6E9A1C0009892D /* AudioUnit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioUnit.framework; path = System/Library/Frameworks/AudioUnit.framework; sourceTree = SDKROOT; };
+		66694C1F2F6E9A270009892D /* CoreAudio.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreAudio.framework; path = System/Library/Frameworks/CoreAudio.framework; sourceTree = SDKROOT; };
+		66694C212F6E9A340009892D /* CoreFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreFoundation.framework; path = System/Library/Frameworks/CoreFoundation.framework; sourceTree = SDKROOT; };
+		66694C232F6E9A3E0009892D /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = System/Library/Frameworks/AppKit.framework; sourceTree = SDKROOT; };
+		66694C252F6E9A460009892D /* CoreMIDI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMIDI.framework; path = System/Library/Frameworks/CoreMIDI.framework; sourceTree = SDKROOT; };
 		668789142AE8FA7E00752BB4 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		6689290F2D7B1CAA00087448 /* CAOutputUnit.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CAOutputUnit.h; sourceTree = "<group>"; };
-		668929102D7B1CAA00087448 /* CAOutputUnit.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CAOutputUnit.m; sourceTree = "<group>"; };
-		668929122D7B1CF100087448 /* libKss.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = libKss.h; sourceTree = "<group>"; };
-		668929132D7B1CF100087448 /* libKss.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = libKss.m; sourceTree = "<group>"; };
+		668E161B30E191D700B1411B /* libz.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libz.tbd; path = usr/lib/libz.tbd; sourceTree = SDKROOT; };
+		668E161D30E1A12F00B1411B /* LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE.txt; sourceTree = "<group>"; };
+		668E161E30E1C6E000B1411B /* MediaPlayer.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MediaPlayer.framework; path = System/Library/Frameworks/MediaPlayer.framework; sourceTree = SDKROOT; };
+		668E162030E1D6A400B1411B /* mixingDesk.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mixingDesk.h; sourceTree = "<group>"; };
+		668E162130E1D6A400B1411B /* mixingDesk.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = mixingDesk.m; sourceTree = "<group>"; };
+		668E162330E275FC00B1411B /* studioMode.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = studioMode.h; sourceTree = "<group>"; };
+		668E162430E275FC00B1411B /* studioMode.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = studioMode.m; sourceTree = "<group>"; };
+		668E162630E27C3400B1411B /* darkAlert.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = darkAlert.h; sourceTree = "<group>"; };
+		668E162730E27C3400B1411B /* darkAlert.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = darkAlert.m; sourceTree = "<group>"; };
+		668E162930E287A300B1411B /* deploy.local.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = deploy.local.sh; sourceTree = "<group>"; };
 		669FEB7A114CEE4100918942 /* m3uParser.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = m3uParser.h; sourceTree = "<group>"; };
 		669FEB7B114CEE4100918942 /* m3uParser.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = m3uParser.m; sourceTree = "<group>"; };
+		66A8E2C52F6C02810042243D /* equalizer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = equalizer.h; sourceTree = "<group>"; };
+		66A8E2C62F6C02810042243D /* equalizer.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = equalizer.m; sourceTree = "<group>"; };
+		66AC36DE2F6F630D00738D49 /* README.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = README.txt; sourceTree = "<group>"; };
+		66B2D45A2EB4F1CC0075FED8 /* icon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = icon.png; sourceTree = "<group>"; };
 		66B7039C0ADC103B0005B78E /* credits.rtf */ = {isa = PBXFileReference; lastKnownFileType = text.rtf; path = credits.rtf; sourceTree = "<group>"; };
 		66B93EA40AE3963A005A4622 /* kss-file.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = "kss-file.icns"; sourceTree = "<group>"; };
 		66BB1B4C124BF8A400199B92 /* CoreMIDI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMIDI.framework; path = /System/Library/Frameworks/CoreMIDI.framework; sourceTree = "<absolute>"; };
-		66C191C60EB91B2800B3821B /* KSSDocument.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = KSSDocument.h; sourceTree = "<group>"; };
-		66C191C70EB91B2800B3821B /* KSSDocument.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = KSSDocument.m; sourceTree = "<group>"; };
 		66D61F840D96D9EA00CAF084 /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = /System/Library/Frameworks/IOKit.framework; sourceTree = "<absolute>"; };
 		66DAB4F30EBB4CA60060298F /* k3u-file.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = "k3u-file.icns"; sourceTree = "<group>"; };
+		66DCA67B2F7A8A620088E117 /* changelog.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = changelog.txt; sourceTree = "<group>"; };
+		66DCA67F2F7A8A8E0088E117 /* README.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = README.txt; sourceTree = "<group>"; };
+		66DCA6812F7A8AAD0088E117 /* update.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = update.json; sourceTree = "<group>"; };
 		66DD8C4D103AB9F100D3C2A8 /* kssPlayer.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = kssPlayer.xib; sourceTree = "<group>"; };
-		66E9088609F3024300BD1E8B /* devicesController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = devicesController.h; sourceTree = "<group>"; };
-		66E9089109F3099700BD1E8B /* devicesController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = devicesController.m; sourceTree = "<group>"; };
-		66FA676409F1C1B600DAD6F1 /* devicesController.nib */ = {isa = PBXFileReference; lastKnownFileType = wrapper.nib; path = devicesController.nib; sourceTree = "<group>"; };
-		66FF65420F5F3A58001BB11F /* kinrou5.drv */ = {isa = PBXFileReference; lastKnownFileType = file; path = kinrou5.drv; sourceTree = "<group>"; };
-		66FF65440F5F3A58001BB11F /* mpk.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; path = mpk.bin; sourceTree = "<group>"; };
-		66FF65450F5F3A58001BB11F /* mpk103.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; path = mpk103.bin; sourceTree = "<group>"; };
-		66FF65460F5F3A58001BB11F /* opx4kss.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; path = opx4kss.bin; sourceTree = "<group>"; };
+		66DF0AE22F804C2C009852FD /* MainMenu.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MainMenu.xib; sourceTree = "<group>"; };
 		786325A91B868D47006412FC /* opllMidi.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = opllMidi.h; sourceTree = "<group>"; };
 		786325AA1B868D47006412FC /* opllMidi.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = opllMidi.m; sourceTree = "<group>"; };
 		786325AB1B868D47006412FC /* opllMidi.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = opllMidi.xib; sourceTree = "<group>"; };
@@ -264,11 +166,19 @@
 		8D1107310486CEB800E47090 /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		6646D6C92EAE777F00EA5F7E /* drivers */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = drivers; sourceTree = "<group>"; };
+		66694BAF2F6E99320009892D /* KSS-Universal */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = "KSS-Universal"; sourceTree = "<group>"; };
+		668E15EA30E17A2800B1411B /* libkss */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = libkss; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
 /* Begin PBXFrameworksBuildPhase section */
 		8D11072E0486CEB800E47090 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				668E161F30E1C6E000B1411B /* MediaPlayer.framework in Frameworks */,
+				668E161C30E191D700B1411B /* libz.tbd in Frameworks */,
 				8D11072F0486CEB800E47090 /* Cocoa.framework in Frameworks */,
 				6665D50009E7072100114586 /* AudioUnit.framework in Frameworks */,
 				6665D51209E7076300114586 /* CoreAudio.framework in Frameworks */,
@@ -285,10 +195,12 @@
 		080E96DDFE201D6D7F000001 /* Classes */ = {
 			isa = PBXGroup;
 			children = (
-				438F6CDF218701FB008E0B94 /* libkss */,
 				669FEB7A114CEE4100918942 /* m3uParser.h */,
 				669FEB7B114CEE4100918942 /* m3uParser.m */,
 				666E23AA09F4345A003F317E /* gui */,
+				668E15EA30E17A2800B1411B /* libkss */,
+				668E162330E275FC00B1411B /* studioMode.h */,
+				668E162430E275FC00B1411B /* studioMode.m */,
 			);
 			name = Classes;
 			sourceTree = "<group>";
@@ -320,6 +232,7 @@
 		19C28FACFE9D520D11CA2CBB /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				66AC36DE2F6F630D00738D49 /* README.txt */,
 				664DA7290DA3F1BE0092AF61 /* KSS-X.app */,
 			);
 			name = Products;
@@ -328,15 +241,20 @@
 		29B97314FDCFA39411CA2CEA /* kss */ = {
 			isa = PBXGroup;
 			children = (
+				668E162930E287A300B1411B /* deploy.local.sh */,
+				668E161D30E1A12F00B1411B /* LICENSE.txt */,
+				6646D6C92EAE777F00EA5F7E /* drivers */,
 				66B7039C0ADC103B0005B78E /* credits.rtf */,
 				666E23AF09F4347A003F317E /* Images */,
 				080E96DDFE201D6D7F000001 /* Classes */,
 				29B97315FDCFA39411CA2CEA /* Other Sources */,
 				29B97317FDCFA39411CA2CEA /* Resources */,
+				66694BAF2F6E99320009892D /* KSS-Universal */,
 				29B97323FDCFA39411CA2CEA /* Frameworks */,
 				19C28FACFE9D520D11CA2CBB /* Products */,
-				66C191C60EB91B2800B3821B /* KSSDocument.h */,
-				66C191C70EB91B2800B3821B /* KSSDocument.m */,
+				66DCA67B2F7A8A620088E117 /* changelog.txt */,
+				66DCA67F2F7A8A8E0088E117 /* README.txt */,
+				66DCA6812F7A8AAD0088E117 /* update.json */,
 			);
 			name = kss;
 			sourceTree = "<group>";
@@ -353,7 +271,6 @@
 		29B97317FDCFA39411CA2CEA /* Resources */ = {
 			isa = PBXGroup;
 			children = (
-				66FF653E0F5F3A4B001BB11F /* drivers */,
 				8D1107310486CEB800E47090 /* Info.plist */,
 				089C165CFE840E0CC02AAC07 /* InfoPlist.strings */,
 			);
@@ -363,162 +280,19 @@
 		29B97323FDCFA39411CA2CEA /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				668E161E30E1C6E000B1411B /* MediaPlayer.framework */,
+				668E161B30E191D700B1411B /* libz.tbd */,
+				66694C252F6E9A460009892D /* CoreMIDI.framework */,
+				66694C232F6E9A3E0009892D /* AppKit.framework */,
+				66694C212F6E9A340009892D /* CoreFoundation.framework */,
+				66694C1F2F6E9A270009892D /* CoreAudio.framework */,
+				66694C1D2F6E9A1C0009892D /* AudioUnit.framework */,
+				66694C1B2F6E9A110009892D /* Cocoa.framework */,
+				66694C192F6E9A0B0009892D /* AudioToolbox.framework */,
 				1058C7A0FEA54F0111CA2CBB /* Linked Frameworks */,
 				1058C7A2FEA54F0111CA2CBB /* Other Frameworks */,
 			);
 			name = Frameworks;
-			sourceTree = "<group>";
-		};
-		438F6CDF218701FB008E0B94 /* libkss */ = {
-			isa = PBXGroup;
-			children = (
-				668929122D7B1CF100087448 /* libKss.h */,
-				668929132D7B1CF100087448 /* libKss.m */,
-				6689290F2D7B1CAA00087448 /* CAOutputUnit.h */,
-				668929102D7B1CAA00087448 /* CAOutputUnit.m */,
-				438F6CE0218701FB008E0B94 /* filters */,
-				438F6CE7218701FB008E0B94 /* kssplay.h */,
-				438F6D14218701FB008E0B94 /* kssplay.c */,
-				438F6CE9218701FB008E0B94 /* m3uObject.h */,
-				438F6D27218701FB008E0B94 /* m3uObject.m */,
-				438F6CEA218701FB008E0B94 /* libKss.h */,
-				438F6D15218701FB008E0B94 /* libKss.m */,
-				438F6D28218701FB008E0B94 /* AUDIOToolbox.h */,
-				438F6CEB218701FB008E0B94 /* AUDIOToolbox.m */,
-				438F6D16218701FB008E0B94 /* kss */,
-				438F6CEC218701FB008E0B94 /* vm */,
-			);
-			path = libkss;
-			sourceTree = "<group>";
-		};
-		438F6CE0218701FB008E0B94 /* filters */ = {
-			isa = PBXGroup;
-			children = (
-				438F6CE1218701FB008E0B94 /* dc_filter.c */,
-				438F6CE2218701FB008E0B94 /* rc_filter.h */,
-				438F6CE3218701FB008E0B94 /* filter.c */,
-				438F6CE4218701FB008E0B94 /* dc_filter.h */,
-				438F6CE5218701FB008E0B94 /* filter.h */,
-				438F6CE6218701FB008E0B94 /* rc_filter.c */,
-			);
-			path = filters;
-			sourceTree = "<group>";
-		};
-		438F6CEC218701FB008E0B94 /* vm */ = {
-			isa = PBXGroup;
-			children = (
-				438F6CED218701FB008E0B94 /* emu8950 */,
-				438F6CF2218701FB008E0B94 /* emu76489 */,
-				438F6CF5218701FB008E0B94 /* emu2149 */,
-				438F6CF9218701FB008E0B94 /* vm.c */,
-				438F6CFA218701FB008E0B94 /* emu2212 */,
-				438F6CFD218701FB008E0B94 /* detect.h */,
-				438F6CFE218701FB008E0B94 /* kmz80 */,
-				438F6D0A218701FB008E0B94 /* vm.h */,
-				438F6D0B218701FB008E0B94 /* mmap.h */,
-				438F6CF8218701FB008E0B94 /* mmap.c */,
-				438F6D0C218701FB008E0B94 /* detect.c */,
-				438F6D0D218701FB008E0B94 /* emu2413 */,
-			);
-			path = vm;
-			sourceTree = "<group>";
-		};
-		438F6CED218701FB008E0B94 /* emu8950 */ = {
-			isa = PBXGroup;
-			children = (
-				438F6CEE218701FB008E0B94 /* emu8950.c */,
-				438F6CEF218701FB008E0B94 /* emuadpcm.c */,
-				438F6CF0218701FB008E0B94 /* emu8950.h */,
-				438F6CF1218701FB008E0B94 /* emuadpcm.h */,
-			);
-			path = emu8950;
-			sourceTree = "<group>";
-		};
-		438F6CF2218701FB008E0B94 /* emu76489 */ = {
-			isa = PBXGroup;
-			children = (
-				438F6CF3218701FB008E0B94 /* emu76489.h */,
-				438F6CF4218701FB008E0B94 /* emu76489.c */,
-			);
-			path = emu76489;
-			sourceTree = "<group>";
-		};
-		438F6CF5218701FB008E0B94 /* emu2149 */ = {
-			isa = PBXGroup;
-			children = (
-				438F6CF6218701FB008E0B94 /* emu2149.h */,
-				438F6CF7218701FB008E0B94 /* emu2149.c */,
-			);
-			path = emu2149;
-			sourceTree = "<group>";
-		};
-		438F6CFA218701FB008E0B94 /* emu2212 */ = {
-			isa = PBXGroup;
-			children = (
-				438F6CFB218701FB008E0B94 /* emu2212.c */,
-				438F6CFC218701FB008E0B94 /* emu2212.h */,
-			);
-			path = emu2212;
-			sourceTree = "<group>";
-		};
-		438F6CFE218701FB008E0B94 /* kmz80 */ = {
-			isa = PBXGroup;
-			children = (
-				438F6CFF218701FB008E0B94 /* kmtypes.h */,
-				438F6D00218701FB008E0B94 /* kmevent.h */,
-				438F6D01218701FB008E0B94 /* kmz80.txt */,
-				438F6D02218701FB008E0B94 /* kmz80c.c */,
-				438F6D03218701FB008E0B94 /* kmz80.h */,
-				438F6D04218701FB008E0B94 /* kmdmg.c */,
-				438F6D05218701FB008E0B94 /* kmz80t.c */,
-				438F6D06218701FB008E0B94 /* kmr800.c */,
-				438F6D07218701FB008E0B94 /* kmevent.c */,
-				438F6D08218701FB008E0B94 /* kmz80.c */,
-				438F6D09218701FB008E0B94 /* kmz80i.h */,
-			);
-			path = kmz80;
-			sourceTree = "<group>";
-		};
-		438F6D0D218701FB008E0B94 /* emu2413 */ = {
-			isa = PBXGroup;
-			children = (
-				438F6D0E218701FB008E0B94 /* vrc7tone.h */,
-				438F6D0F218701FB008E0B94 /* emu2413.h */,
-				438F6D10218701FB008E0B94 /* 2413tone.h */,
-				438F6D11218701FB008E0B94 /* 281btone.h */,
-				438F6D12218701FB008E0B94 /* emu2413.c */,
-			);
-			path = emu2413;
-			sourceTree = "<group>";
-		};
-		438F6D16218701FB008E0B94 /* kss */ = {
-			isa = PBXGroup;
-			children = (
-				438F6D17218701FB008E0B94 /* opx2kss.c */,
-				438F6D18218701FB008E0B94 /* kss.h */,
-				438F6D19218701FB008E0B94 /* drivers */,
-				438F6D20218701FB008E0B94 /* mgs2kss.c */,
-				438F6D21218701FB008E0B94 /* kss.c */,
-				438F6D22218701FB008E0B94 /* bgm2kss.c */,
-				438F6D23218701FB008E0B94 /* mpk2kss.c */,
-				438F6D24218701FB008E0B94 /* kssload.c */,
-				438F6D25218701FB008E0B94 /* mbm2kss.c */,
-				438F6D26218701FB008E0B94 /* kss2kss.c */,
-			);
-			path = kss;
-			sourceTree = "<group>";
-		};
-		438F6D19218701FB008E0B94 /* drivers */ = {
-			isa = PBXGroup;
-			children = (
-				438F6D1A218701FB008E0B94 /* mpk106.h */,
-				438F6D1B218701FB008E0B94 /* kinrou5.h */,
-				438F6D1C218701FB008E0B94 /* mbr143.h */,
-				438F6D1D218701FB008E0B94 /* opx4kss.h */,
-				438F6D1E218701FB008E0B94 /* mgsdrv.h */,
-				438F6D1F218701FB008E0B94 /* mpk103.h */,
-			);
-			path = drivers;
 			sourceTree = "<group>";
 		};
 		6623174C09F7F22D00B8BB58 /* flags */ = {
@@ -532,10 +306,11 @@
 		663132250EC23779008468FF /* icons */ = {
 			isa = PBXGroup;
 			children = (
+				660817502F695964004B49A9 /* msx-music.png */,
+				66B2D45A2EB4F1CC0075FED8 /* icon.png */,
 				66DAB4F30EBB4CA60060298F /* k3u-file.icns */,
 				66B93EA40AE3963A005A4622 /* kss-file.icns */,
 				664E88030AE368B10027A4A8 /* kss.icns */,
-				662D48100AE272D100736CDF /* ym2413.icns */,
 			);
 			name = icons;
 			sourceTree = "<group>";
@@ -546,25 +321,23 @@
 				78A6C3BE1B8229CE0050B584 /* midi */,
 				665A8A3709E9175A007E842C /* mainMenu.h */,
 				665A8A3809E9175A007E842C /* mainMenu.m */,
-				29B97319FDCFA39411CA2CEA /* MainMenu.nib */,
+				66DF0AE22F804C2C009852FD /* MainMenu.xib */,
 				6649788709ED939700E59B09 /* preferencesController.m */,
 				6649788809ED939800E59B09 /* preferencesController.h */,
 				6649788209ED91E600E59B09 /* preferences.nib */,
-				66E9089109F3099700BD1E8B /* devicesController.m */,
-				66E9088609F3024300BD1E8B /* devicesController.h */,
-				66FA676409F1C1B600DAD6F1 /* devicesController.nib */,
 				664FF52B09F3FD9F00B34D72 /* aboutWindow.h */,
 				664FF52C09F3FD9F00B34D72 /* aboutWindow.m */,
-				664FF52909F3FD2F00B34D72 /* aboutController.nib */,
-				666E232509F422DE003F317E /* mixerController.h */,
-				666E232609F422DE003F317E /* mixerController.m */,
-				664FF57E09F400BC00B34D72 /* mixerController.nib */,
 				6623180709F8061000B8BB58 /* kssPlayer.h */,
 				6623180809F8061000B8BB58 /* kssPlayer.m */,
 				66DD8C4D103AB9F100D3C2A8 /* kssPlayer.xib */,
-				664D607B0C355C7D005456BC /* export.nib */,
-				664D607D0C355EF7005456BC /* exportwave.m */,
 				664D607E0C355EF7005456BC /* exportwave.h */,
+				664D607D0C355EF7005456BC /* exportwave.m */,
+				66A8E2C52F6C02810042243D /* equalizer.h */,
+				66A8E2C62F6C02810042243D /* equalizer.m */,
+				668E162030E1D6A400B1411B /* mixingDesk.h */,
+				668E162130E1D6A400B1411B /* mixingDesk.m */,
+				668E162630E27C3400B1411B /* darkAlert.h */,
+				668E162730E27C3400B1411B /* darkAlert.m */,
 			);
 			name = gui;
 			sourceTree = "<group>";
@@ -610,20 +383,6 @@
 			name = playerImages;
 			sourceTree = "<group>";
 		};
-		66FF653E0F5F3A4B001BB11F /* drivers */ = {
-			isa = PBXGroup;
-			children = (
-				662D39E01028FAFC00D774BF /* fmpac.rom */,
-				662D39B51028F84000D774BF /* mbr143.001 */,
-				666E657D1027422900C18928 /* mgsdrv.com */,
-				66FF65420F5F3A58001BB11F /* kinrou5.drv */,
-				66FF65440F5F3A58001BB11F /* mpk.bin */,
-				66FF65450F5F3A58001BB11F /* mpk103.bin */,
-				66FF65460F5F3A58001BB11F /* opx4kss.bin */,
-			);
-			name = drivers;
-			sourceTree = "<group>";
-		};
 		78A6C3BE1B8229CE0050B584 /* midi */ = {
 			isa = PBXGroup;
 			children = (
@@ -650,10 +409,15 @@
 				8D1107290486CEB800E47090 /* Resources */,
 				8D11072C0486CEB800E47090 /* Sources */,
 				8D11072E0486CEB800E47090 /* Frameworks */,
+				66DCA6792F7A89C50088E117 /* ShellScript */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				6646D6C92EAE777F00EA5F7E /* drivers */,
+				668E15EA30E17A2800B1411B /* libkss */,
 			);
 			name = "KSS-X";
 			productInstallPath = "$(HOME)/Applications";
@@ -692,12 +456,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				6651BFC209F6D3FF00BBDFD3 /* MainMenu.nib in Resources */,
 				8D11072B0486CEB800E47090 /* InfoPlist.strings in Resources */,
 				6649788309ED91E600E59B09 /* preferences.nib in Resources */,
-				66FA676509F1C1B600DAD6F1 /* devicesController.nib in Resources */,
-				664FF52A09F3FD2F00B34D72 /* aboutController.nib in Resources */,
-				664FF57F09F400BC00B34D72 /* mixerController.nib in Resources */,
 				662317C809F7F41D00B8BB58 /* switzerland.icns in Resources */,
 				662317DA09F7F77E00B8BB58 /* skip_forward_active.png in Resources */,
 				662317DB09F7F77E00B8BB58 /* skip_forward_blue.png in Resources */,
@@ -708,6 +468,7 @@
 				662317E809F7F85500B8BB58 /* play_blue.png in Resources */,
 				662317E909F7F85500B8BB58 /* play.png in Resources */,
 				662317EB09F7FA0B00B8BB58 /* stop.png in Resources */,
+				66DF0AE32F804C2C009852FD /* MainMenu.xib in Resources */,
 				662317ED09F7FA3300B8BB58 /* stop_blue.png in Resources */,
 				662317F209F7FA6500B8BB58 /* previous_active.png in Resources */,
 				662317F309F7FA6500B8BB58 /* previous_blue.png in Resources */,
@@ -724,27 +485,39 @@
 				665A76630A026C8000D8503D /* equalizerdrawer_blue.png in Resources */,
 				665A76660A026D4E00D8503D /* volumeslider_blue.png in Resources */,
 				665A76670A026D4E00D8503D /* volumeslider_normal.png in Resources */,
+				660817512F695964004B49A9 /* msx-music.png in Resources */,
 				665A76690A026D5D00D8503D /* volumetrack.png in Resources */,
 				66B7039D0ADC103B0005B78E /* credits.rtf in Resources */,
-				662D48110AE272D100736CDF /* ym2413.icns in Resources */,
 				664E88040AE368B10027A4A8 /* kss.icns in Resources */,
 				66B93EA50AE3963A005A4622 /* kss-file.icns in Resources */,
-				664D60F70C35652A005456BC /* export.nib in Resources */,
 				66DAB4F40EBB4CA60060298F /* k3u-file.icns in Resources */,
-				66FF65470F5F3A58001BB11F /* kinrou5.drv in Resources */,
-				66FF65490F5F3A58001BB11F /* mpk.bin in Resources */,
+				66B2D45B2EB4F1CC0075FED8 /* icon.png in Resources */,
 				7875C3AC1BB1BC940051D5EE /* psgMidi.xib in Resources */,
-				66FF654A0F5F3A58001BB11F /* mpk103.bin in Resources */,
-				438F6D34218701FB008E0B94 /* kmz80.txt in Resources */,
-				66FF654B0F5F3A58001BB11F /* opx4kss.bin in Resources */,
-				666E657E1027422900C18928 /* mgsdrv.com in Resources */,
-				662D39B61028F84000D774BF /* mbr143.001 in Resources */,
-				662D39E11028FAFC00D774BF /* fmpac.rom in Resources */,
 				66DD8C4E103AB9F100D3C2A8 /* kssPlayer.xib in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		66DCA6792F7A89C50088E117 /* ShellScript */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# ==========================================\n# SCRIPT DE DÉPLOIEMENT AUTOMATISÉ KSS-X\n# ==========================================\nUPLOAD_ENABLED=\"FALSE\"\n\n# Les accès au serveur sont dans deploy.local.sh, à côté du projet.\n# Ce fichier est ignoré par git : il ne doit jamais aller sur GitHub.\nSITE_URL=\"https://www.city-hunter.org/kss-x\"\nif [ -f \"${SRCROOT}/deploy.local.sh\" ]; then . \"${SRCROOT}/deploy.local.sh\"; fi\n\n# Tout s'arrête à la première erreur : rien d'incomplet ne part sur le serveur\nset -e\nstop() { echo \"error: $1\"; exit 1; }      # Xcode affiche ces lignes en rouge...\nwarn() { echo \"warning: $1\"; }            # ...et celles-ci en jaune\n\n# 1. Préparation de l'environnement\n# ------------------------------------------\ncd \"${BUILT_PRODUCTS_DIR}\"\n\nAPP=\"${PRODUCT_NAME}.app\"\nif [ ! -d \"$APP\" ]; then APP=$(ls -d *.app 2>/dev/null | head -n 1); fi   # si le script est dans une cible à part\n[ -d \"$APP\" ] || stop \"Aucune application dans ${BUILT_PRODUCTS_DIR}\"\n\n# Extraction de la version (Bundle Version / CFBundleVersion)\nAPP_VERSION=$(/usr/libexec/PlistBuddy -c \"Print CFBundleVersion\" \"$APP/Contents/Info.plist\" | tr -d '[:space:]')\n[ -n \"$APP_VERSION\" ] || stop \"CFBundleVersion est vide\"\n\nZIP_NAME=\"KSS-X_v${APP_VERSION}.zip\"\nUPLOAD=\"FALSE\"\nif [ \"${UPLOAD_ENABLED}\" = \"TRUE\" ] && [ \"${CONFIGURATION}\" = \"Release\" ]; then UPLOAD=\"TRUE\"; fi\n\n# 2. Contrôles avant publication\n# ------------------------------------------\n# La ROM YRW801 ne doit jamais partir avec l'application, même sous un autre nom (2 Mo pile)\nROM=$(find \"$APP\" \\( -iname \"*yrw801*\" -o \\( -type f -size 2097152c \\) \\) | head -n 1)\n[ -z \"$ROM\" ] || stop \"ROM trouvée dans l'application : $ROM. Retire-la du projet.\"\n\n# La signature : Xcode signe APRÈS les Run Script d'une cible\nif ! codesign --verify --deep --strict \"$APP\" 2>/dev/null; then\n    if [ \"$UPLOAD\" = \"TRUE\" ]; then stop \"Signature absente ou cassée : rien n'est envoyé.\"; fi\n    warn \"Signature absente ou cassée. Le script tourne peut-être avant la signature.\"\nfi\n\nfor F in changelog.txt readme.txt update.json; do\n    [ -f \"${SRCROOT}/$F\" ] || stop \"$F manque dans ${SRCROOT}\"\ndone\ngrep -qF \"$APP_VERSION\" \"${SRCROOT}/changelog.txt\" || warn \"changelog.txt ne parle pas de la version $APP_VERSION\"\n\n# 3. Mise à jour du fichier update.json\n# ------------------------------------------\nNEW_URL=\"${SITE_URL}/binary/${ZIP_NAME}\"\nsed -e \"s|\\\"version\\\": \\\"[^\\\"]*\\\"|\\\"version\\\": \\\"${APP_VERSION}\\\"|\" \\\n    -e \"s|\\\"download_url\\\": \\\"[^\\\"]*\\\"|\\\"download_url\\\": \\\"${NEW_URL}\\\"|\" \\\n    \"${SRCROOT}/update.json\" > update.json\n\nplutil -convert xml1 -o /dev/null update.json || stop \"update.json n'est pas un JSON valide\"\ngrep -qF \"\\\"version\\\": \\\"${APP_VERSION}\\\"\" update.json || stop \"Version introuvable dans update.json\"\ngrep -qF \"\\\"download_url\\\": \\\"${NEW_URL}\\\"\" update.json || stop \"download_url introuvable dans update.json\"\n\n# 4. Création de l'archive ZIP\n# ------------------------------------------\n# -y garde les liens symboliques : sans lui, la signature des frameworks casse\nrm -f KSS-X_v*.zip\ncp \"${SRCROOT}/changelog.txt\" \"${SRCROOT}/readme.txt\" .\nzip -qry \"${ZIP_NAME}\" \"$APP\" changelog.txt readme.txt -x \"*.DS_Store\"\nrm -f readme.txt changelog.txt\n\n# 5. Affichage des statistiques\n# ------------------------------------------\necho \"-----------------------------------------------\"\necho \"RELEASE TERMINÉE : ${ZIP_NAME}\"\necho \"VERSION EXTRAITE : ${APP_VERSION}\"\necho \"CONFIGURATION    : ${CONFIGURATION}\"\necho \"TAILLE DU ZIP    : $(wc -c < \"${ZIP_NAME}\" | tr -d ' ') bytes\"\necho \"DOSSIER          : ${BUILT_PRODUCTS_DIR}\"\necho \"-----------------------------------------------\"\n\n# 6. DÉPLOIEMENT SSH\n# ------------------------------------------\nif [ \"$UPLOAD\" = \"TRUE\" ]; then\n    [ -n \"$SSH_USER\" ] && [ -n \"$SSH_HOST\" ] && [ -n \"$REMOTE_PATH\" ] || stop \"deploy.local.sh manque ou est incomplet\"\n    echo \"--- DÉBUT DE L'UPLOAD SSH ---\"\n    TARGET=\"${SSH_USER}@${SSH_HOST}:${REMOTE_PATH}\"\n    SCP=\"scp -o BatchMode=yes\"            # échoue au lieu d'attendre un mot de passe invisible dans Xcode\n\n    $SCP \"${ZIP_NAME}\" \"${TARGET}/binary/${ZIP_NAME}\" || stop \"Envoi du zip impossible\"\n    $SCP \"${ZIP_NAME}\" \"${TARGET}/binary/KSS-X.zip\"   || stop \"Envoi de KSS-X.zip impossible\"\n\n    # update.json en dernier, et seulement si le téléchargement répond vraiment\n    curl -sfIL \"${NEW_URL}\" > /dev/null || stop \"${NEW_URL} ne répond pas : update.json n'est pas envoyé\"\n    $SCP \"${SRCROOT}/changelog.txt\" \"${TARGET}/changelog.txt\" || stop \"Envoi du changelog impossible\"\n    $SCP update.json \"${TARGET}/update.json\" || stop \"Envoi de update.json impossible\"\n\n    echo \"--- DÉPLOIEMENT SERVEUR RÉUSSI ---\"\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		8D11072C0486CEB800E47090 /* Sources */ = {
@@ -752,50 +525,19 @@
 			buildActionMask = 2147483647;
 			files = (
 				7875C3AD1BB20F030051D5EE /* psgMidi.m in Sources */,
-				438F6D2B218701FB008E0B94 /* rc_filter.c in Sources */,
-				438F6D48218701FB008E0B94 /* m3uObject.m in Sources */,
-				438F6D2C218701FB008E0B94 /* AUDIOToolbox.m in Sources */,
 				6603B08509E9AB3F001A13F8 /* mainMenu.m in Sources */,
-				438F6D2D218701FB008E0B94 /* emu8950.c in Sources */,
 				6649788909ED939800E59B09 /* preferencesController.m in Sources */,
-				438F6D47218701FB008E0B94 /* kss2kss.c in Sources */,
-				438F6D35218701FB008E0B94 /* kmz80c.c in Sources */,
-				438F6D37218701FB008E0B94 /* kmz80t.c in Sources */,
-				668929142D7B1CF100087448 /* libKss.m in Sources */,
-				66E9089209F3099700BD1E8B /* devicesController.m in Sources */,
-				438F6D45218701FB008E0B94 /* kssload.c in Sources */,
-				438F6D42218701FB008E0B94 /* kss.c in Sources */,
-				438F6D30218701FB008E0B94 /* emu2149.c in Sources */,
-				438F6D43218701FB008E0B94 /* bgm2kss.c in Sources */,
-				668929112D7B1CAA00087448 /* CAOutputUnit.m in Sources */,
+				668E162230E1D6A400B1411B /* mixingDesk.m in Sources */,
+				668E162530E275FC00B1411B /* studioMode.m in Sources */,
+				668E162830E27C3400B1411B /* darkAlert.m in Sources */,
 				664FF52D09F3FD9F00B34D72 /* aboutWindow.m in Sources */,
-				438F6D31218701FB008E0B94 /* mmap.c in Sources */,
-				666E232709F422DE003F317E /* mixerController.m in Sources */,
-				438F6D33218701FB008E0B94 /* emu2212.c in Sources */,
 				6623180909F8061000B8BB58 /* kssPlayer.m in Sources */,
 				786325AC1B868D47006412FC /* opllMidi.m in Sources */,
-				438F6D3A218701FB008E0B94 /* kmz80.c in Sources */,
-				438F6D39218701FB008E0B94 /* kmevent.c in Sources */,
-				438F6D3B218701FB008E0B94 /* detect.c in Sources */,
-				438F6D3F218701FB008E0B94 /* libKss.m in Sources */,
-				438F6D2E218701FB008E0B94 /* emuadpcm.c in Sources */,
-				66C191C80EB91B2800B3821B /* KSSDocument.m in Sources */,
-				438F6D41218701FB008E0B94 /* mgs2kss.c in Sources */,
-				438F6D38218701FB008E0B94 /* kmr800.c in Sources */,
-				438F6D46218701FB008E0B94 /* mbm2kss.c in Sources */,
-				438F6D44218701FB008E0B94 /* mpk2kss.c in Sources */,
 				6680DE2E0FD53DFC0030BCB6 /* main.m in Sources */,
-				438F6D40218701FB008E0B94 /* opx2kss.c in Sources */,
-				438F6D3C218701FB008E0B94 /* emu2413.c in Sources */,
-				438F6D32218701FB008E0B94 /* vm.c in Sources */,
 				664ADBBA10279D990069D8BA /* exportwave.m in Sources */,
 				669FEB7C114CEE4100918942 /* m3uParser.m in Sources */,
-				438F6D36218701FB008E0B94 /* kmdmg.c in Sources */,
-				438F6D3E218701FB008E0B94 /* kssplay.c in Sources */,
-				438F6D29218701FB008E0B94 /* dc_filter.c in Sources */,
-				438F6D2F218701FB008E0B94 /* emu76489.c in Sources */,
 				78A6C3C21B822A040050B584 /* sccMidi.m in Sources */,
-				438F6D2A218701FB008E0B94 /* filter.c in Sources */,
+				66A8E2C82F6C02810042243D /* equalizer.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -817,22 +559,27 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = "$(ARCHS_STANDARD)";
 				CLANG_ENABLE_OBJC_ARC = NO;
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				COMBINE_HIDPI_IMAGES = YES;
 				COPY_PHASE_STRIP = NO;
+				"EXCLUDED_ARCHS[sdk=*]" = "";
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_GENERATE_DEBUGGING_SYMBOLS = YES;
 				GCC_MODEL_TUNING = G4;
 				GCC_OPTIMIZATION_LEVEL = 0;
 				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INSTALL_PATH = "$(HOME)/Applications";
 				LIBRARY_SEARCH_PATHS = (
 					"$(LIBRARY_SEARCH_PATHS)",
 					"$(SRCROOT)",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				PRODUCT_BUNDLE_IDENTIFIER = ch.alexrouge.kssx;
+				MACOSX_DEPLOYMENT_TARGET = 12;
+				MARKETING_VERSION = 1.1.0;
+				ONLY_ACTIVE_ARCH = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = "org.city-hunter.kss-x";
 				PRODUCT_NAME = "KSS-X";
 				WRAPPER_EXTENSION = app;
 				ZERO_LINK = YES;
@@ -843,6 +590,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = "$(ARCHS_STANDARD)";
 				CLANG_ENABLE_OBJC_ARC = NO;
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -850,15 +598,17 @@
 				GCC_MODEL_TUNING = G5;
 				GCC_VERSION = "";
 				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INSTALL_PATH = "$(HOME)/Applications";
 				LIBRARY_SEARCH_PATHS = (
 					"$(LIBRARY_SEARCH_PATHS)",
 					"$(SRCROOT)",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				ONLY_ACTIVE_ARCH = YES;
+				MACOSX_DEPLOYMENT_TARGET = 12;
+				MARKETING_VERSION = 1.1.0;
+				ONLY_ACTIVE_ARCH = NO;
 				OTHER_LDFLAGS = "";
-				PRODUCT_BUNDLE_IDENTIFIER = ch.alexrouge.kssx;
+				PRODUCT_BUNDLE_IDENTIFIER = "org.city-hunter.kss-x";
 				PRODUCT_NAME = "KSS-X";
 				WRAPPER_EXTENSION = app;
 			};
@@ -867,6 +617,7 @@
 		C01FCF4F08A954540054247B /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ARCHS = "$(ARCHS_STANDARD)";
 				ARCHS_STANDARD_32_64_BIT_PRE_XCODE_3_1 = arm64;
 				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
 				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
@@ -890,7 +641,8 @@
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				EXCLUDED_ARCHS = "";
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_VERSION = "";
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -900,9 +652,8 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				ONLY_ACTIVE_ARCH = YES;
+				ONLY_ACTIVE_ARCH = NO;
 				SDKROOT = macosx;
-				VALID_ARCHS = arm64;
 				ZERO_LINK = YES;
 			};
 			name = Debug;
@@ -910,6 +661,7 @@
 		C01FCF5008A954540054247B /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ARCHS = "$(ARCHS_STANDARD)";
 				ARCHS_STANDARD_32_64_BIT_PRE_XCODE_3_1 = arm64;
 				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
 				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
@@ -933,7 +685,8 @@
 				COPY_PHASE_STRIP = NO;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				EXCLUDED_ARCHS = "";
 				GCC_AUTO_VECTORIZATION = YES;
 				GCC_CHAR_IS_UNSIGNED_CHAR = YES;
 				GCC_GENERATE_DEBUGGING_SYMBOLS = NO;
@@ -948,10 +701,9 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IBC_STRIP_NIBS = NO;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				ONLY_ACTIVE_ARCH = YES;
+				ONLY_ACTIVE_ARCH = NO;
 				OTHER_LDFLAGS = "";
 				SDKROOT = macosx;
-				VALID_ARCHS = arm64;
 				ZERO_LINK = NO;
 			};
 			name = Release;
@@ -966,7 +718,7 @@
 				C01FCF4C08A954540054247B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Debug;
+			defaultConfigurationName = Release;
 		};
 		C01FCF4E08A954540054247B /* Build configuration list for PBXProject "kss" */ = {
 			isa = XCConfigurationList;
@@ -975,7 +727,7 @@
 				C01FCF5008A954540054247B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Debug;
+			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 	};

@@ -1,12 +1,12 @@
 /*
  * 2004-05-23 : Patched for GG Stereo by RuRuRu
  */
-#import <stdio.h>
-#import <stdlib.h>
-#import <string.h>
-#import <math.h>
-#import <assert.h>
-#import "kssplay.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <assert.h>
+#include "kssplay.h"
 
 static int32_t volume_table[1 << KSSPLAY_VOL_BITS];
 
@@ -75,6 +75,11 @@ static inline int32_t apply_volume(int32_t data, int32_t vol) {
   return (data * volume_table[(uint32_t)(vol & (KSSPLAY_MUTE - 1))]) >> 12;
 }
 
+/* 7EH-7FH belong to the SN76489 in SEGA mode */
+static void update_opl4(KSSPLAY *kssplay) {
+  kssplay->vm->opl4_enable = !kssplay->opl4_disable && !(kssplay->kss && kssplay->kss->sn76489);
+}
+
 int KSSPLAY_set_data(KSSPLAY *kssplay, KSS *kss) {
   uint32_t logical_size, header_size;
   int i;
@@ -117,6 +122,7 @@ int KSSPLAY_set_data(KSSPLAY *kssplay, KSS *kss) {
   }
 
   kssplay->vm->DA8_enable = kssplay->kss->DA8_enable;
+  update_opl4(kssplay);
 
   return 0;
 }
@@ -223,8 +229,6 @@ KSSPLAY *KSSPLAY_new(uint32_t rate, uint32_t nch, uint32_t bps) {
   }
 
   memset(kssplay, 0, sizeof(KSSPLAY));
-
-  //  if (!(kssplay->vm = VM_new(rate))) {
 
   if (!(kssplay->vm = VM_new(rate))) {
     free(kssplay);
@@ -422,6 +426,7 @@ static inline void fade_per_ch(KSSPLAY *kssplay, KSSPLAY_PER_CH_OUT *out) {
       apply_fade(out->opl, 15, kssplay->fade);
       apply_fade(out->sng, 4, kssplay->fade);
       apply_fade(out->dac, 2, kssplay->fade);
+      apply_fade(out->opl4, 4, kssplay->fade);
     } else {
       kssplay->fade = 0;
       kssplay->fade_flag = KSSPLAY_FADE_END;
@@ -429,6 +434,18 @@ static inline void fade_per_ch(KSSPLAY *kssplay, KSSPLAY_PER_CH_OUT *out) {
     }
   } else if (kssplay->fade_flag == KSSPLAY_FADE_END) {
     memset(out, 0, sizeof(*out));
+  }
+}
+
+static inline void copy_opl4(KSSPLAY *kssplay, int16_t *out) {
+  const int16_t *ch = kssplay->vm->opl4->ch_out;
+  if (!kssplay->device_mute[EDSC_OPL4_FM]) {
+    out[0] = ch[OPL4_FM_L];
+    out[1] = ch[OPL4_FM_R];
+  }
+  if (!kssplay->device_mute[EDSC_OPL4_WAVE]) {
+    out[2] = ch[OPL4_WAVE_L];
+    out[3] = ch[OPL4_WAVE_R];
   }
 }
 
@@ -469,6 +486,11 @@ static inline void calc_per_ch(KSSPLAY *kssplay, KSSPLAY_PER_CH_OUT *out) {
     memcpy(out->scc, kssplay->vm->scc->ch_out, sizeof(out->scc));
   }
 
+  if (kssplay->vm->opl4->active) {
+    OPL4_calc(kssplay->vm->opl4);
+    copy_opl4(kssplay, out->opl4);
+  }
+
   out->dac[0] = kssplay->vm->DA1;
   out->dac[1] = kssplay->vm->DA8;
 
@@ -480,6 +502,23 @@ void KSSPLAY_calc_per_ch(KSSPLAY *kssplay, KSSPLAY_PER_CH_OUT *out, uint32_t len
   for (i = 0; i < length; i++) {
     calc_per_ch(kssplay, out + i);
   }
+}
+
+int KSSPLAY_get_opl4_voices(KSSPLAY *kssplay, float out[84]) {
+  int i;
+  if (!kssplay->vm->opl4->active || kssplay->fade_flag == KSSPLAY_FADE_END)
+    return 0;
+  OPL4_voices(kssplay->vm->opl4, out);
+  if (kssplay->device_mute[EDSC_OPL4_FM])
+    memset(out, 0, sizeof(float) * 36);
+  if (kssplay->device_mute[EDSC_OPL4_WAVE])
+    memset(out + 36, 0, sizeof(float) * 48);
+  if (kssplay->fade_flag == KSSPLAY_FADE_OUT) {
+    const float gain = (float)(kssplay->fade >> FADE_BASE_BIT) / (1 << FADE_BIT);
+    for (i = 0; i < 84; i++)
+      out[i] *= gain;
+  }
+  return 1;
 }
 
 static inline void calc_mono(KSSPLAY *kssplay, int16_t *buf, uint32_t length) {
@@ -522,6 +561,14 @@ static inline void calc_mono(KSSPLAY *kssplay, int16_t *buf, uint32_t length) {
     if (!kssplay->device_mute[EDSC_SCC]) {
       d += apply_volume(FIR_calc(kssplay->device_fir[0][EDSC_SCC], SCC_calc(kssplay->vm->scc) + kssplay->vm->DA8),
                         volume[EDSC_SCC]);
+    }
+
+    if (kssplay->vm->opl4->active) {
+      int16_t w[4] = {0, 0, 0, 0};
+      OPL4_calc(kssplay->vm->opl4);
+      copy_opl4(kssplay, w);
+      d += apply_volume(FIR_calc(kssplay->device_fir[0][EDSC_OPL4_FM], (w[0] + w[1]) / 2), volume[EDSC_OPL4_FM]);
+      d += apply_volume(FIR_calc(kssplay->device_fir[0][EDSC_OPL4_WAVE], (w[2] + w[3]) / 2), volume[EDSC_OPL4_WAVE]);
     }
 
     /* Check silent span */
@@ -599,6 +646,18 @@ static inline void calc_stereo(KSSPLAY *kssplay, int16_t *buf, uint32_t length) 
       c = FIR_calc(kssplay->device_fir[0][EDSC_SCC], SCC_calc(kssplay->vm->scc) + kssplay->vm->DA8);
       ch[0] += apply_volume(c, volume[EDSC_SCC][0]);
       ch[1] += apply_volume(c, volume[EDSC_SCC][1]);
+    }
+
+    /* the MoonSound is a stereo device: its own panning is kept */
+    if (kssplay->vm->opl4->active) {
+      int16_t w[4] = {0, 0, 0, 0};
+      int k;
+      OPL4_calc(kssplay->vm->opl4);
+      copy_opl4(kssplay, w);
+      for (k = 0; k < 2; k++) {
+        ch[k] += apply_volume(FIR_calc(kssplay->device_fir[k][EDSC_OPL4_FM], w[k]), volume[EDSC_OPL4_FM][k]);
+        ch[k] += apply_volume(FIR_calc(kssplay->device_fir[k][EDSC_OPL4_WAVE], w[2 + k]), volume[EDSC_OPL4_WAVE][k]);
+      }
     }
 
     /* Check silent span */
@@ -696,7 +755,40 @@ void KSSPLAY_set_channel_mask(KSSPLAY *kssplay, uint32_t device, uint32_t mask) 
       OPL_setMask(kssplay->vm->opl, mask);
     }
     break;
+  case EDSC_OPL4_FM:
+    kssplay->vm->opl4->fm_mask = mask;
+    break;
+  case EDSC_OPL4_WAVE:
+    kssplay->vm->opl4->wave_mask = mask;
+    break;
   }
+}
+
+void KSSPLAY_set_opl4_enable(KSSPLAY *kssplay, int enable) {
+  kssplay->opl4_disable = !enable;
+  update_opl4(kssplay);
+}
+
+int KSSPLAY_set_opl4_rom(KSSPLAY *kssplay, const uint8_t *data, uint32_t size) {
+  return OPL4_set_rom(kssplay->vm->opl4, data, size);
+}
+
+int KSSPLAY_load_opl4_rom(KSSPLAY *kssplay, const char *filename) {
+  FILE *fp = fopen(filename, "rb");
+  uint8_t *buf;
+  uint32_t size;
+  int res = 1;
+
+  if (!fp)
+    return 1;
+  if ((buf = malloc(OPL4_ROM_SIZE))) {
+    size = (uint32_t)fread(buf, 1, OPL4_ROM_SIZE, fp);
+    if (size == OPL4_ROM_SIZE)
+      res = OPL4_set_rom(kssplay->vm->opl4, buf, size);
+    free(buf);
+  }
+  fclose(fp);
+  return res;
 }
 
 void KSSPLAY_set_silent_limit(KSSPLAY *kssplay, uint32_t time_in_ms) { kssplay->silent_limit = time_in_ms; }

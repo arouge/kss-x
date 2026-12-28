@@ -1,70 +1,86 @@
-#import "libKss.h"
 
-static id _sharedInstance; 
+#import "libKss.h"
+#import <pthread.h>
+#include <mach/mach_time.h>
+
+// Bus du mixeur (garder identique à busCount dans CAOutputUnit.m) :
+// 4 PSG/SNG + 5 SCC + 15 OPLL + 15 OPL + 2 DAC en mono, puis les 42 voies de la MoonSound en stéréo
+#define MONO_BUSES  41
+#define TOTAL_BUSES (MONO_BUSES + OPL4_VOICES)
+#define TOTAL_CHANNELS (MONO_BUSES + OPL4_VOICES * 2)
+#define MAX_BUFFER 4096
+
+// Deux buffers, un canal après l'autre. Relu aussi par la table de mixage (mixingDesk.m).
+float ch_out_f[2][TOTAL_CHANNELS][MAX_BUFFER];
+
+// Balance de chaque voie MoonSound, de -1 (gauche) à 1 (droite). Réglée par la table de mixage.
+float opl4_balance[OPL4_VOICES];
+
+// Bus que les solos de la table de mixage font taire
+BOOL bus_silenced[TOTAL_BUSES];
+
+// NO : ce buffer ne contient que du silence pour la MoonSound
+static BOOL moonInBuffer[2];
 
 @implementation kssObject
 
-+(id)sharedInstance { 
-    if (!_sharedInstance) 
-        _sharedInstance = [[[self class] alloc] init]; 
+- (void)makeThreadRealtime {
+    double periodInSeconds = (double)[self bufferSize] / 44100.0; // Environ 0.010s pour 470 samples
     
-    return _sharedInstance; 
-} 
+    thread_time_constraint_policy_data_t policy;
+    const uint64_t nanosecondsPerSecond = 1000000000;
+    
+    // On convertit en cycles CPU (unité Mach)
+    mach_timebase_info_data_t tb;
+    mach_timebase_info(&tb);
+    double ratio = (double)tb.denom / (double)tb.numer;
 
-- (id) init {
-    if (_sharedInstance) {
-        [self dealloc];
-        self = [_sharedInstance retain];
-    } else {
-        self = [super init];
-        kssplay = KSSPLAY_new((int)m_frameRate, 2, 16) ;
+    policy.period = (uint32_t)(periodInSeconds * nanosecondsPerSecond * ratio);
+    policy.computation = (uint32_t)(0.002 * nanosecondsPerSecond * ratio); // On réserve 2ms (ton calcul fait 0.4ms)
+    policy.constraint = policy.period;
+    policy.preemptible = YES;
 
-        if (self != nil) {
-            
+    thread_policy_set(mach_thread_self(), THREAD_TIME_CONSTRAINT_POLICY, (thread_policy_t)&policy, THREAD_TIME_CONSTRAINT_POLICY_COUNT);
+}
+
+- (instancetype)initWithCoordinator:(id)coordinator {
+    m_updateSemaphore = dispatch_semaphore_create(1);
+    m_frameRate = 44100;
+    self = [super init];
+    if (self) {
+        self.coordinator = coordinator;
+        kssplay = KSSPLAY_new((int)m_frameRate, 2, 16);
+        KSSPLAY_set_device_quality(kssplay,EDSC_PSG,YES);
+        KSSPLAY_set_device_quality(kssplay,EDSC_SCC,YES);
+        KSSPLAY_set_device_quality(kssplay,EDSC_OPL,YES);
+        KSSPLAY_set_device_quality(kssplay,EDSC_OPLL,YES);
+
+        // MoonSound : ROM d'ondes YRW801 (2 Mo), facultative. Cherchée dans l'application, puis dans Application Support/KSS-X
+        NSString *rom = [[NSBundle mainBundle] pathForResource:@"yrw801" ofType:@"rom"];
+        if (rom == nil) {
+            NSString *support = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES) firstObject];
+            rom = [support stringByAppendingPathComponent:@"KSS-X/yrw801.rom"];
         }
-        _sharedInstance = self;
+        if (KSSPLAY_load_opl4_rom(kssplay, [rom fileSystemRepresentation]) != 0) {
+            NSLog(@"MoonSound : pas de ROM d'ondes (%@)", rom);
+        }
+        dispatch_queue_attr_t attr = dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0);
+        _audioQueue = dispatch_queue_create("org.city-hunter.kss.render", attr);
     }
-    
     return self;
-} 
+}
+
 -(void)applyKssSettings
 {
+    
     if([self fileOpen])
     {
-
-     KSSPLAY_set_device_volume(kssplay,EDSC_PSG,(int)m_psgVolume);
-     KSSPLAY_set_device_volume(kssplay,EDSC_SCC,(int)m_sccVolume);
-     KSSPLAY_set_device_volume(kssplay,EDSC_OPL,(int)m_oplVolume);
-     KSSPLAY_set_device_volume(kssplay,EDSC_OPLL,(int)m_opllVolume);
-    
-     KSSPLAY_set_master_volume(kssplay,(int)m_masterVolume);
-    
-     #define PSG_MASK_CH(x) (1<<(x))
-        
-     KSSPLAY_set_channel_mask(kssplay,EDSC_PSG,(int)m_psgMask);
-     KSSPLAY_set_channel_mask(kssplay,EDSC_SCC,(int)m_sccMask);
-     KSSPLAY_set_channel_mask(kssplay,EDSC_OPL,(int)m_oplMask);
-     KSSPLAY_set_channel_mask(kssplay,EDSC_OPLL,(int)m_opllMask);
-     
-     KSSPLAY_set_device_pan(kssplay,EDSC_PSG,2);
-     KSSPLAY_set_device_pan(kssplay,EDSC_SCC,3);
-     KSSPLAY_set_device_pan(kssplay,EDSC_OPL,5);
-     KSSPLAY_set_device_pan(kssplay,EDSC_OPLL,9);
-     
-     KSSPLAY_set_channel_pan(kssplay,EDSC_OPLL,0,opllPan[0]);
-     KSSPLAY_set_channel_pan(kssplay,EDSC_OPLL,1,opllPan[1]);
-     KSSPLAY_set_channel_pan(kssplay,EDSC_OPLL,2,opllPan[2]);
-     KSSPLAY_set_channel_pan(kssplay,EDSC_OPLL,3,opllPan[3]);
-     KSSPLAY_set_channel_pan(kssplay,EDSC_OPLL,4,opllPan[4]);
-     KSSPLAY_set_channel_pan(kssplay,EDSC_OPLL,5,opllPan[5]);
-     KSSPLAY_set_channel_pan(kssplay,EDSC_OPLL,6,opllPan[6]);
-     KSSPLAY_set_channel_pan(kssplay,EDSC_OPLL,7,opllPan[7]);
-     KSSPLAY_set_channel_pan(kssplay,EDSC_OPLL,8,opllPan[8]);
-     KSSPLAY_set_channel_pan(kssplay,EDSC_OPLL,9,opllPan[9]);
-     KSSPLAY_set_channel_pan(kssplay,EDSC_OPLL,10,opllPan[10]);
-     KSSPLAY_set_channel_pan(kssplay,EDSC_OPLL,11,opllPan[11]);
-     KSSPLAY_set_channel_pan(kssplay,EDSC_OPLL,12,opllPan[12]);
-     KSSPLAY_set_channel_pan(kssplay,EDSC_OPLL,13,opllPan[13]);
+        KSSPLAY_set_channel_mask(kssplay,EDSC_PSG,(int)m_psgMask);
+        KSSPLAY_set_channel_mask(kssplay,EDSC_SCC,(int)m_sccMask);
+        KSSPLAY_set_channel_mask(kssplay,EDSC_OPL,(int)m_oplMask);
+        KSSPLAY_set_channel_mask(kssplay,EDSC_OPLL,(int)m_opllMask);
+        KSSPLAY_set_channel_mask(kssplay,EDSC_OPL4_FM,(uint32_t)m_opl4FmMask);
+        KSSPLAY_set_channel_mask(kssplay,EDSC_OPL4_WAVE,(uint32_t)m_opl4WaveMask);
     }
 }
 -(NSInteger)defaultPlayTime
@@ -75,323 +91,147 @@ static id _sharedInstance;
 - (void)setDefaultPlayTime:(NSInteger)defaultPlayTime
 {
     m_defaultPlayTime = defaultPlayTime;
-    
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    
-    #define playTimeKey @"playTime"
-    
-    [defaults setInteger:m_defaultPlayTime forKey:playTimeKey];
 }
 
 
 -(NSInteger)sccMask
 {
-	return m_sccMask;
+    return m_sccMask;
 }
 
 -(NSInteger)psgMask
 {
-	return m_psgMask;
+    return m_psgMask;
 }
 
 
 -(void)setPsgMask:(NSInteger)psgMask
 {
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    [defaults setInteger:psgMask forKey:@"psgMask"];
-
     m_psgMask = psgMask;
     KSSPLAY_set_channel_mask(kssplay,EDSC_PSG,(int)m_psgMask);
 }
 
 -(void)setSccMask:(NSInteger)sccMask
 {
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    [defaults setInteger:sccMask forKey:@"sccMask"];
-
-	m_sccMask = sccMask;
+    m_sccMask = sccMask;
     KSSPLAY_set_channel_mask(kssplay,EDSC_SCC,(int)m_sccMask);
     
 }
 
 -(void)setOplMask:(NSInteger)oplMask
 {
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    [defaults setInteger:oplMask forKey:@"oplMask"];
-
-	m_oplMask = oplMask;
+       m_oplMask = oplMask;
     
     KSSPLAY_set_channel_mask(kssplay,EDSC_OPL,(int)m_oplMask);
 }
 
 -(void)setOpllMask:(NSInteger)opllMask
 {
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    [defaults setInteger:opllMask forKey:@"opllMask"];
-
-	m_opllMask = opllMask;
+    m_opllMask = opllMask;
     
-    KSSPLAY_set_channel_mask(kssplay,EDSC_OPLL,(int)m_opllMask);}
+    KSSPLAY_set_channel_mask(kssplay,EDSC_OPLL,(int)m_opllMask);
+}
+
+-(NSInteger)opl4FmMask   { return m_opl4FmMask; }
+-(NSInteger)opl4WaveMask { return m_opl4WaveMask; }
+
+-(void)setOpl4FmMask:(NSInteger)mask
+{
+    m_opl4FmMask = mask;
+    KSSPLAY_set_channel_mask(kssplay,EDSC_OPL4_FM,(uint32_t)m_opl4FmMask);
+}
+
+-(void)setOpl4WaveMask:(NSInteger)mask
+{
+    m_opl4WaveMask = mask;
+    KSSPLAY_set_channel_mask(kssplay,EDSC_OPL4_WAVE,(uint32_t)m_opl4WaveMask);
+}
 
 - (NSInteger)fileOpen
 {
-	return m_fileOpen;
+    return m_fileOpen;
 }
 
 - (void)setFileOpen:(NSInteger)status
 {
-	m_fileOpen = status;
+    m_fileOpen = status;
 }
 
 - (NSString *)kssFile
 {
-	return m_kssFile;
+    return m_kssFile;
 }
 
 
 - (BOOL)setKssFile:(NSString *)kssFile
 {
+    char fileNameC[256];
     
-	char fileNameC[256];
-	
-	NSString *driverPath;
-	
-    shouldReadNote = false;
-	
-	songShouldChange = true;
-	loadMgs = TRUE;
-	loadKinrou = TRUE;
-	loadMpk = TRUE;
-	loadMpk103 = TRUE;
-	loadOpx = TRUE;
-	loadMbm = TRUE;
-	loadFmPac = TRUE;
-
-	if(loadFmPac)
-	{
-        driverPath = [[NSBundle mainBundle] pathForResource:@"fmpac" ofType:@"rom"];
-		KSS_load_fmbios([driverPath UTF8String]);
-	}
-
-	if(loadMgs)
-	{
-		driverPath = [[NSBundle mainBundle] pathForResource:@"mgsdrv" ofType:@"com"];		
-		KSS_load_mgsdrv([driverPath UTF8String]);
-	}
-
-	if(loadKinrou)
-	{
-		driverPath = [[NSBundle mainBundle] pathForResource:@"kinrou5" ofType:@"drv"];			
-		KSS_load_kinrou([driverPath UTF8String]);
-	}
-	
-	if(loadMpk)
-	{
-		driverPath = [[NSBundle mainBundle] pathForResource:@"mpk" ofType:@"bin"];		
-		KSS_load_mpk106([driverPath UTF8String]);
-	}
-	
-	if(loadMpk103)
-	{
-		driverPath = [[NSBundle mainBundle] pathForResource:@"mpk103" ofType:@"bin"];		
-		KSS_load_mpk103([driverPath UTF8String]);
-	}
-	
-	if(loadOpx)
-	{
-		driverPath = [[NSBundle mainBundle] pathForResource:@"opx4kss" ofType:@"bin"];		
-		KSS_load_opxdrv([driverPath UTF8String]);
-	}
-	
-	if(loadMbm)
-	{
-		driverPath = [[NSBundle mainBundle] pathForResource:@"mbr143" ofType:@"001"];
-		KSS_load_mbmdrv([driverPath UTF8String]);
-	}
-
-	if(![kssFile isEqual:m_kssFile])
-	{
-
-		(void)strncpy(fileNameC,[kssFile UTF8String], sizeof(fileNameC));
-		m_kssFile = [kssFile copy];
-		if((kss=KSS_load_file(fileNameC))==NULL)
-		{
-			m_kssFile = [kssFile copy];
-			return(0);
-		}
-		else
-		{
-
-			m_kssFile = [kssFile copy];
-			[self updateKss:1];
-
-			return(1);			
-		}
-	}
-	else 
-	{
-		if(m_fileOpen)
-		{	
-			return(1);
-		}
-		else return(0);
-	}
+    if(![kssFile isEqualToString:m_kssFile])
+    {
+            (void)strncpy(fileNameC,[kssFile UTF8String], sizeof(fileNameC));
+            m_kssFile = [kssFile copy];
+            
+            if((kss=KSS_load_file(fileNameC))==NULL)
+            {
+                m_kssFile = [kssFile copy];
+                m_fileOpen = 1;
+            }
+            else
+            {
+                m_fileOpen = 0;
+            }
+        }
+    [self setFileOpen:1];
+    return m_fileOpen;
 }
 
--(int)shouldReadNotes
-{
-	return shouldReadNote;	
-}
+
 -(NSInteger)size
 {
-	return kss->init_adr;
+    return kss->init_adr;
 }
 
 -(NSInteger)masterVolume
 {
-	return m_masterVolume;
+    return m_masterVolume;
 }
 
 -(BOOL)isRunning
 {
-	return [m_OutputUnit isRunning];
-}
-
--(NSString *)m3uFileLocation
-{
-	return m_m3uFileLocation;
-}
-
--(void)setm3uFileLocation:(NSString *)filePath type:(NSString *)typeName
-{
-	m_m3uFileLocation = [filePath copy];
-}
-
--(void)fileDraged:(NSString *)filePath type:(NSString *)typeName
-{
-	NSNotificationCenter *nc;
-    
-	m_m3uFileLocation = [filePath copy];
-
-	nc = [NSNotificationCenter defaultCenter];
-	[nc postNotificationName:@"dragedFile" object:nil];
+    return [m_OutputUnit isRunning];
 }
 
 -(void)changeMasterVolume:(NSInteger)masterVolume
 {
-	#define preferencesMasterVolume @"masterVolume"
-
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-
-	
-	[defaults setInteger:masterVolume forKey:preferencesMasterVolume];
-	m_masterVolume = masterVolume;
+    m_masterVolume = masterVolume;
     KSSPLAY_set_master_volume(kssplay,(int)m_masterVolume);
 }
 
 -(void)changeSccVolume:(NSInteger)sccVolume
 {
-	#define sccVolumeKey @"sccVolume"
-	
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setInteger:sccVolume forKey:sccVolumeKey];
-
-
-	m_sccVolume = sccVolume;
+    m_sccVolume = sccVolume;
     KSSPLAY_set_device_volume(kssplay,EDSC_SCC,(int)m_sccVolume);
        
 }
 
 -(void)changeOplVolume:(NSInteger)oplVolume
 {
-#define oplVolumeKey @"oplVolume"
-	
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setInteger:oplVolume forKey:oplVolumeKey];
-	
-	
-	m_oplVolume = oplVolume;
+    m_oplVolume = oplVolume;
     KSSPLAY_set_device_volume(kssplay,EDSC_OPL,(int)m_oplVolume);
 }
 
 -(void)changeOpllVolume:(NSInteger)opllVolume
 {
-#define opllVolumeKey @"opllVolume"
-	
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setInteger:opllVolume forKey:opllVolumeKey];
-	
-//	NSNotificationCenter *nc;
-
-	m_opllVolume = opllVolume;
- 
-       KSSPLAY_set_device_volume(kssplay,EDSC_OPLL,(int)m_opllVolume);
-}
-
--(void)changePsgVolume:(NSInteger)psgVolume
-{
-#define psgVolumeKey @"psgVolume"
-	
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setInteger:psgVolume forKey:psgVolumeKey];
-	
-//	NSNotificationCenter *nc;
-	m_psgVolume = psgVolume;
-
-    KSSPLAY_set_device_volume(kssplay,EDSC_PSG,(int)m_psgVolume);
-     
-}
-
--(NSInteger)psgVolume
-{
- return m_psgVolume;
-}
-
--(NSInteger)sccVolume
-{
- return m_sccVolume;
-}
-
--(NSInteger)oplVolume
-{
- return m_oplVolume;
-}
-
--(NSInteger)opllVolume
-{
- return m_opllVolume;
-}
-
-- (NSInteger)frameRate
-{
-	return m_frameRate;
-}
-
-- (void)setCpuSpeed:(NSInteger)cpuSpeed
-{
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	m_cpuSpeed = cpuSpeed;
-
-	songShouldChange=1;
-	#define cpuKey @"cpuSpeed"
-	
-	[defaults setInteger:cpuSpeed forKey:cpuKey];
-}
-
--(NSInteger)getCpuSpeed
-{
-	return m_cpuSpeed;
+    m_opllVolume = opllVolume;
+    
+    KSSPLAY_set_device_volume(kssplay,EDSC_OPLL,(int)m_opllVolume);
 }
 
 - (void)setVdpSpeed:(NSInteger)vdpSpeed
 {
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-
-	m_vdpSpeed = vdpSpeed;
-	//songShouldChange=1;
-	//#define vdpKey @"vdpSpeed"
-    [defaults setInteger:vdpSpeed forKey:@"vdpSpeed"];
-
+    m_vdpSpeed = vdpSpeed;
+    
     if(m_fileOpen)
     {
         if(m_vdpSpeed == 0)
@@ -401,187 +241,141 @@ static id _sharedInstance;
         else
             kssplay->vsync_freq = (int)m_vdpSpeed;
     }
-        KSSPLAY_reset(kssplay,(int)m_songNumber,(int)m_cpuSpeed) ;
-    
+    KSSPLAY_reset(kssplay,(int)m_songNumber,(int)m_cpuSpeed) ;
 }
 
 - (NSInteger)getVdpSpeed
 {
-	return m_vdpSpeed;
+    return m_vdpSpeed;
 }
 
 - (void)setFrameRate:(NSInteger )frameRate
 {
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	
-	[self pause];
-    m_frameRate = frameRate;
-	myAudioProperty.mSampleRate = m_frameRate;
-	returnedValue = [m_OutputUnit setDesiredFormat:myAudioProperty];
-
-    free(kssplay);
-    kssplay = KSSPLAY_new((int)m_frameRate, 2, 16) ;
-
-	[self play];
-	
-	
-	[defaults setInteger:(int)m_frameRate forKey:@"frameRate"];
+  
 }
 
 - (NSInteger)songNumber
 {
-	return m_songNumber;
+    return m_songNumber;
 }
 
 - (void)setSongNumber:(NSInteger)songNumber
 {
-	songShouldChange = false;
-	m_songNumber = songNumber;
+    songShouldChange = false;
+    m_songNumber = songNumber;
 
-	songShouldChange = true;
-//	[self updateKss:0];
+    songShouldChange = true;
+    [self updateKss:0];
 }
 
 - (NSInteger)playTime
 {
-	return m_playTime;
+    return m_playTime;
 }
 
 - (void)setPlayTime:(NSInteger)playTime
 {
-	m_playTime = playTime;
+    m_playTime = playTime;
 }
 
 
 - (NSInteger)bufferSize
 {
-	return m_bufferSize;
+    return m_bufferSize;
 }
 
 
 - (void)setBufferSize:(NSInteger)bufferSize
 {
-	m_bufferSize = bufferSize;
-	
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	
-	#define bufferKey @"bufferSize"
-	
-	[defaults setInteger:m_bufferSize forKey:bufferKey];
+    m_bufferSize = bufferSize;
 }
 
--(void)setOpllPan:(NSInteger)channel value:(NSInteger)value
+- (void)updateKss:(BOOL)total
 {
-	long i=channel;
-    int pan;
-    // 1 = droite ; 2 = gauche ; 3 = centre
-
-    if(value==0)
-        pan = 1;
-    if(value==1)
-        pan = 3;
-    if(value==2)
-        pan = 2;
-
-    opllPan[i] = pan;
-    
-    KSSPLAY_set_device_pan(kssplay,EDSC_OPLL,3);
-    
-}
-
-- (void)updateKss:(BOOL)total // Create KSS stuff
-{	
-	songShouldChange = false;	
-	shouldReadNote = false;
-	if([m_OutputUnit isRunning])
-	{
-		[self togglePause];
-	}
-	kssplay->opll_stereo = 1;
-
-	if(m_fileOpen)
-	{
-        
-		// INIT KSSPLAY 
-		KSSPLAY_set_data(kssplay, kss) ;
-        if(m_vdpSpeed == 0)
-        {
-            kssplay->vsync_freq = kssplay->kss->pal_mode?50:60;
+    // Si déjà en cours, on quitte immédiatement
+    if (dispatch_semaphore_wait(m_updateSemaphore, DISPATCH_TIME_NOW) != 0) {
+            return;
         }
-        else
-        kssplay->vsync_freq = (int)m_vdpSpeed;
+    
+    // On verrouille
+    self.isUpdatingKss = YES;
+
+    kssplay->opll_stereo = 0;
+    if(m_fileOpen)
+    {
+        KSSPLAY_set_data(kssplay, kss);
+        if(m_vdpSpeed == 0) {
+            kssplay->vsync_freq = kssplay->kss->pal_mode ? 50 : 60;
+        } else {
+            kssplay->vsync_freq = (int)m_vdpSpeed;
+        }
         
-		KSSPLAY_reset(kssplay,(int)m_songNumber,(int)m_cpuSpeed) ;
-		shouldReadNote = true;
-       
-	}	
-	
+        KSSPLAY_reset(kssplay, (int)m_songNumber, (int)m_cpuSpeed);
+        shouldReadNote = true;
+    }
+    
     m_playTime = 0;
-	[self setPlayTime:0];
-	framePlayed = 0;
-	
-	if(![m_OutputUnit isRunning])
-	{
-		[self togglePause];
-	}
+    [self setPlayTime:0];
+    framePlayed = 0;
+     
+    if(![m_OutputUnit isRunning]) {
+        [self togglePause];
+    }
+
+    // On libère le verrou à la fin
+    self.isUpdatingKss = NO;
+    dispatch_semaphore_signal(m_updateSemaphore);
 }
 
 - (void)createAudio // Create and start Audio
 {
-	shortMax = 1.0f / ((float) 0x7fff);
-	m_moreToDo = true;
-	
-	//threadLock = [[NSLock alloc] init];
-	
-	
-	m_OutputUnit = [[CAOutputUnit alloc] init];
+    shortMax = 1.0f / ((float) 0x7fff);
+    m_moreToDo = true;
+    
+    m_OutputUnit = [[CAOutputUnit alloc] init];
 
-	myAudioProperty.mChannelsPerFrame = 2;
+    myAudioProperty.mChannelsPerFrame = 2;
     myAudioProperty.mBitsPerChannel = 32;
     myAudioProperty.mBytesPerFrame = 4;
     myAudioProperty.mBytesPerPacket = 4;
-	
-	#ifdef __BIG_ENDIAN__
-		myAudioProperty.mFormatFlags = kLinearPCMFormatFlagIsFloat | kAudioFormatFlagIsBigEndian | kAudioFormatFlagIsPacked | kAudioFormatFlagIsNonInterleaved;
-	#else
+    
+    #ifdef __BIG_ENDIAN__
+        myAudioProperty.mFormatFlags = kLinearPCMFormatFlagIsFloat | kAudioFormatFlagIsBigEndian | kAudioFormatFlagIsPacked | kAudioFormatFlagIsNonInterleaved;
+    #else
        myAudioProperty.mFormatFlags = kLinearPCMFormatFlagIsFloat | kLinearPCMFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked | kAudioFormatFlagIsNonInterleaved;
-	#endif
-	
-	myAudioProperty.mFormatID = kAudioFormatLinearPCM;
+    #endif
+    
+    myAudioProperty.mFormatID = kAudioFormatLinearPCM;
     myAudioProperty.mFramesPerPacket = 1;
     myAudioProperty.mSampleRate = m_frameRate;
     
-	
-	returnedValue = [m_OutputUnit setDesiredFormat:myAudioProperty];
+    returnedValue = [m_OutputUnit setDesiredFormat:myAudioProperty];
 
     [m_OutputUnit setDelegate:self];
-	
-	[m_OutputUnit start];
-	opllPan[0] = 3; opllPan[1] = 3;
-	opllPan[2] = 3; opllPan[3] = 3;
-	opllPan[4] = 3; opllPan[5] = 3;
-	opllPan[6] = 3; opllPan[7] = 3;
-	opllPan[8] = 3; opllPan[9] = 3;
-	opllPan[10] = 3; opllPan[11] = 3;
-	opllPan[12] = 3; opllPan[13] = 3;
-	intPsgPan = 3;
-	intSccPan = 3;
-	intOplPan = 3;
-	intOpllPan = 3;
-	
-	//		opll_pan0=3; opll_pan1=3; opll_pan2=3; opll_pan3=3; opll_pan4=3; opll_pan5=3; opll_pan6=3; opll_pan7=3;
-	//		opll_pan8=3; opll_pan9=3; opll_pan10=3; opll_pan11=3; opll_pan12=3; opll_pan13=3;
-	m_fileOpen = 0;
-	
+    
+    [m_OutputUnit start];
+    
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+
+        // 1. On prépare les valeurs par défaut proprement (ne s'inscrit pas sur le disque)
+        NSMutableDictionary *defaultPrefs = [NSMutableDictionary dictionary];
+        for (int i = 0; i < 14; i++) {
+            NSString *key = [NSString stringWithFormat:@"opllPan_%d", i];
+            [defaultPrefs setObject:@3 forKey:key]; // Par défaut : Centre (3)
+        }
+        [defaults registerDefaults:defaultPrefs];
+        
+        m_fileOpen = 0;
 }
+
 -(void)play
 {
-	[m_OutputUnit start];
+    [m_OutputUnit start];
 }
 
 -(void)pause
 {
-	[m_OutputUnit stop];
+    [m_OutputUnit stop];
 }
 
 -(void)togglePause
@@ -592,34 +386,24 @@ static id _sharedInstance;
         [m_OutputUnit start];
 }
 
-- (void)resetSong
-{
-	int i=0;
-	for(i=0;i<=MAX_RATE*2;i++)
-	{
-		shortBuffer[0][i]=0;
-		shortBuffer[1][i]=0;
-	}
-}
-
 -(void)setMoreToDo:(NSInteger)value
 {
-	m_moreToDo = value;
+    m_moreToDo = value;
 }
 
 -(NSInteger)moreToDo
 {
-	return m_moreToDo;
+    return m_moreToDo;
 }
 
 -(void)setFadeOutTime:(int)fadeTime
 {
-	fadeOutTime = fadeTime;
+    fadeOutTime = fadeTime;
 }
 
 - (void)setSongTime:(int)songTime
 {
-	m_songTime = songTime;
+    m_songTime = songTime;
 }
 
 -(KMZ80_CONTEXT)context
@@ -651,99 +435,125 @@ static id _sharedInstance;
 {
     return kssplay->vm->psg;
 }
-		   
+
 - (id)generateBuffer
-{	
- //   NSAutoreleasePool * localPool = [[NSAutoreleasePool alloc] init];
-	NSLock *threadLock;
-
-	threadLock = [[NSLock alloc] init];
-	
-	[threadLock lock];
-	
-
-	if(songShouldChange)
-	{
-        //[self updateKss:0];
-        if(m_fileOpen)
-        {
-            
-            // INIT KSSPLAY
-            KSSPLAY_set_data(kssplay, kss) ;
-            
-            
-            KSSPLAY_reset(kssplay,(int)m_songNumber,(int)m_cpuSpeed) ;
-            shouldReadNote = true;
-           
-        }
-       ;
-
-        [self setPlayTime:0];
-        framePlayed = 0;
-
-		songShouldChange=false;
-	}
-
-	if(framePlayed >= [self frameRate])
-	{
-
-		NSNotificationCenter *nc;
-		nc = [NSNotificationCenter defaultCenter];
-
-		framePlayed = framePlayed - [self frameRate];
-
-		[self setPlayTime:[self playTime]+1];
-		[nc postNotificationName:@"timeChanged" object:nil];
-	}
-	
+{
     [self applyKssSettings];
-
-	KSSPLAY_calc(kssplay, shortBuffer[whichBuffer],(int)[self bufferSize]) ;
-    NSNotificationCenter *nc;
-    nc = [NSNotificationCenter defaultCenter];
-    [nc postNotificationName:@"newNotes" object:nil];
-
     
-	framePlayed = framePlayed + [self bufferSize];
-
-	[threadLock unlock];
-	
-	return 0;
-
+    int bSize = (int)[self bufferSize];
+    if (bSize > MAX_BUFFER) bSize = MAX_BUFFER;
+    
+    // Le buffer "en attente"
+    int buf = whichBuffer;
+    float (*dest)[MAX_BUFFER] = ch_out_f[buf];
+    
+    // Pré-calcul de l'inverse pour remplacer la division par une multiplication
+    const float inv32768 = 1.0f / 32768.0f;
+    BOOL moon = NO;
+    
+    for (int n = 0; n < bSize; n++) {
+        // Un échantillon à la fois : pas de gros tableau sur la pile
+        KSSPLAY_PER_CH_OUT raw;
+        KSSPLAY_calc_per_ch(kssplay, &raw, 1);
+        
+        // --- MAPPING DU PSG ou SNG ---
+        for (int i = 0; i < 3; i++) dest[i][n] = ((float)raw.psg[i] + (float)raw.sng[i]) * inv32768;
+        dest[3][n] = (float)raw.sng[3] * inv32768;
+        
+        // --- MAPPING DU SCC ---
+        for (int i = 0; i < 5; i++) dest[4 + i][n] = (float)raw.scc[i] * inv32768;
+        
+        // --- MAPPING DE L'OPLL / FM-PAC, puis DE L'OPL / Music Module ---
+        for (int i = 0; i < 15; i++) dest[9 + i][n]  = (float)raw.opll[i] * inv32768;
+        for (int i = 0; i < 15; i++) dest[24 + i][n] = (float)raw.opl[i]  * inv32768;
+        
+        // --- MAPPING DU DAC ---
+        dest[39][n] = (float)raw.dac[0] * inv32768;
+        dest[40][n] = (float)raw.dac[1] * inv32768;
+        
+        // --- MAPPING DE LA MOONSOUND : 18 voies FM puis 24 voies d'ondes, gauche et droite ---
+        float voices[OPL4_VOICES * 2];
+        if (KSSPLAY_get_opl4_voices(kssplay, voices)) {
+            if (!moon) { // première note du buffer : silence avant elle
+                moon = YES;
+                for (int i = 0; i < OPL4_VOICES * 2; i++) memset(dest[MONO_BUSES + i], 0, sizeof(dest[0]));
+            }
+            for (int i = 0; i < OPL4_VOICES * 2; i++) dest[MONO_BUSES + i][n] = voices[i] * inv32768;
+        }
+    }
+    if (!moon && moonInBuffer[buf]) memset(dest[MONO_BUSES], 0, sizeof(dest[0]) * OPL4_VOICES * 2);
+    moonInBuffer[buf] = moon;
+    
+    // 5. Mise à jour du timing pour l'UI / Progress Bar
+    framePlayed += bSize;
+    if (framePlayed >= m_frameRate) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [_coordinator timeUpdated];
+        });
+        framePlayed -= m_frameRate;
+    }
+ 
+    return nil;
 }
 
-- (void)outputUnit:(CAOutputUnit *)outputUnit requestFrames:(UInt32)frames data:(AudioBufferList *)data flags:(AudioUnitRenderActionFlags *)flags timeStamp:(const AudioTimeStamp *)timeStamp;
+- (void)outputUnit:(CAOutputUnit *)outputUnit
+     requestFrames:(UInt32)inNumberFrames
+         busNumber:(UInt32)inBusNumber
+              data:(AudioBufferList *)ioData
+             flags:(AudioUnitRenderActionFlags *)ioActionFlags
+         timeStamp:(const AudioTimeStamp *)inTimeStamp
 {
- //   NSAutoreleasePool * localPool = [[NSAutoreleasePool alloc] init];
-    int i = 0 ,j = 0;
-    float *bufferLeft, *bufferRight;
-	
-	bufferLeft = (float *)(data->mBuffers[0].mData);
-	bufferRight = (float *)(data->mBuffers[1].mData);
-
-	for (j = 0; j < data->mBuffers[i].mDataByteSize/4; j ++)
-	{
-		
-        bufferRight[j] = ((float)shortBuffer[!whichBuffer][position]) * shortMax;
-		bufferLeft[j] = ((float)shortBuffer[!whichBuffer][position+1]) * shortMax;
-
-		if(position>=(([self bufferSize]*2)-2))		{
-			position = 0;
-         
-            whichBuffer=!whichBuffer;
-            
-            [NSThread detachNewThreadSelector:@selector(generateBuffer) toTarget:self withObject:nil];	
-		}
-		
-		position=position+2;
-	}
-
-//	[localPool release];
-
-} 
--(NSInteger)getPsgVolume
-{
-   return m_psgVolume;
+    UInt32 bSize = (UInt32)[self bufferSize];
+    if (bSize > MAX_BUFFER) bSize = MAX_BUFFER;
+    
+    if (bSize == 0) {
+        for (UInt32 side = 0; side < ioData->mNumberBuffers; side++)
+            memset(ioData->mBuffers[side].mData, 0, ioData->mBuffers[side].mDataByteSize);
+        return;
+    }
+    
+    // Bus mono : un canal. Bus stéréo (MoonSound) : deux canaux, avec leur balance.
+    BOOL stereo = inBusNumber >= MONO_BUSES;
+    UInt32 firstChannel = stereo ? MONO_BUSES + (inBusNumber - MONO_BUSES) * 2 : inBusNumber;
+    UInt32 sides = stereo && ioData->mNumberBuffers > 1 ? 2 : 1;
+    float balance = stereo ? opl4_balance[inBusNumber - MONO_BUSES] : 0.0f;
+    
+    UInt32 currentPos = 0;
+    BOOL currentBuf = whichBuffer;
+    BOOL needBuffer = NO;
+    
+    for (UInt32 side = 0; side < sides; side++) {
+        float *out = (float *)(ioData->mBuffers[side].mData);
+        float cut = side ? -balance : balance; // vers la droite, on baisse la gauche, et inversement
+        float gain = cut > 0.0f ? 1.0f - cut : 1.0f;
+        if (bus_silenced[inBusNumber]) gain = 0.0f;
+        
+        currentPos = position;
+        currentBuf = whichBuffer;
+        needBuffer = NO;
+        const float *in = ch_out_f[!currentBuf][firstChannel + side];
+        
+        for (UInt32 i = 0; i < inNumberFrames; i++) {
+            if (currentPos >= bSize) {
+                currentPos = 0;
+                currentBuf = !currentBuf;
+                in = ch_out_f[!currentBuf][firstChannel + side];
+                needBuffer = YES;
+            }
+            out[i] = in[currentPos++] * gain;
+        }
+    }
+    
+    // Dernier bus : on bascule d'abord, on calcule ensuite (sinon generateBuffer peut écrire dans le buffer en cours de lecture)
+    if (inBusNumber == TOTAL_BUSES - 1) {
+        position = currentPos;
+        whichBuffer = currentBuf;
+        if (needBuffer) {
+            dispatch_async(_audioQueue, ^{
+                [self generateBuffer];
+            });
+        }
+    }
 }
 
 -(NSInteger)getPsgMask
@@ -751,19 +561,9 @@ static id _sharedInstance;
    return m_psgMask;
 }
 
--(NSInteger)getSccVolume
-{
-   return m_sccVolume;
-}
-
 -(NSInteger)getSccMask
 {
    return m_sccMask;
-}
-
--(NSInteger)getOplVolume
-{
-   return m_oplVolume;
 }
 
 -(NSInteger)oplMask
@@ -771,47 +571,9 @@ static id _sharedInstance;
    return m_oplMask;
 }
 
--(NSInteger)getOpllVolume
-{
-   return m_opllVolume;
-}
-
 -(NSInteger)opllMask
 {
    return m_opllMask;
-}
-
--(NSInteger)getOpllPan:(NSInteger)channelNumber
-{
-   int i;
-   i = (int)channelNumber;
-   
-   return opllPan[i];
-}
-
--(NSInteger)getMasterVolume
-{
-	return m_masterVolume;
-}
-
--(void)setPsgPan:(NSInteger)psgPan
-{
-   intPsgPan = (int)psgPan;
-}
-
--(void)setSCCPan:(NSInteger)sccPan
-{
-   intSccPan = (int)sccPan;
-}
-
--(void)setOplPan:(NSInteger)oplPan
-{
-   intOplPan = (int)oplPan;
-}
-
--(void)setOpllPan:(NSInteger)oplllPan
-{
-   intOpllPan = (int)oplllPan;
 }
 
 -(void)setPlayerAddress:(id)playerAddress
@@ -820,4 +582,30 @@ static id _sharedInstance;
     m_playerController = playerAddress;
 }
 
+-(void)volumeChange:(id)volume
+{
+    [m_OutputUnit volumeChange:volume];
+}
+
+
+- (void)setEqualizerGain:(id)gain forSliderIndex:(int)index
+{
+   [m_OutputUnit setEqualizerGain:gain forSliderIndex:index];
+}
+
+- (void)setEqualizerEnabled:(id)status
+{
+    [m_OutputUnit setEqualizerEnabled: status];
+}
+
+- (void)setReverbWetness:(id)wetness
+{
+    [m_OutputUnit setReverbWetness:wetness];
+}
+
+- (void)setBusVolume:(id)bus
+{
+    [m_OutputUnit setBusVolume:bus];
+}
 @end
+

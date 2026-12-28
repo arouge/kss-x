@@ -1,13 +1,13 @@
 #ifndef _KSSPLAY_H_
 #define _KSSPLAY_H_
 
-#import <stdint.h>
+#include <stdint.h>
 
-#import "filters/filter.h"
-#import "filters/rc_filter.h"
-#import "filters/dc_filter.h"
-#import "kss/kss.h"
-#import "vm/vm.h"
+#include "filters/filter.h"
+#include "filters/rc_filter.h"
+#include "filters/dc_filter.h"
+#include "kss/kss.h"
+#include "vm/vm.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -60,6 +60,8 @@ struct tagKSSPLAY {
 
   int scc_disable;
   int opll_stereo;
+
+  uint32_t opl4_disable;
 };
 
 /**
@@ -88,6 +90,11 @@ struct tagKSSPLAY {
  *
  * dac[0]: 1-bit DAC
  * dac[1]: SCC 8-bit DAC
+ *
+ * opl4[0]: MoonSound FM left
+ * opl4[1]: MoonSound FM right
+ * opl4[2]: MoonSound wave left
+ * opl4[3]: MoonSound wave right
  */
 typedef struct tagKSSPLAY_PER_CH_OUT {
   int16_t psg[3];
@@ -96,6 +103,7 @@ typedef struct tagKSSPLAY_PER_CH_OUT {
   int16_t opl[15];
   int16_t sng[4];
   int16_t dac[2];
+  int16_t opl4[4];
 } KSSPLAY_PER_CH_OUT;
 
 enum { KSSPLAY_FADE_NONE = 0, KSSPLAY_FADE_OUT = 1, KSSPLAY_FADE_END = 2 };
@@ -122,6 +130,19 @@ void KSSPLAY_calc_silent(KSSPLAY *, uint32_t length);
  * This function generates raw wave samples. All volume and filter settings are ignored.
  */
 void KSSPLAY_calc_per_ch(KSSPLAY *kssplay, KSSPLAY_PER_CH_OUT *per_ch_out, uint32_t length);
+
+/* The MoonSound voices behind opl4[] in the last sample made by KSSPLAY_calc_per_ch: FM 0-17 then wave 0-23,
+   left and right for each, on the same 16-bit scale. Returns 0, leaving out untouched, when all are silent. */
+int KSSPLAY_get_opl4_voices(KSSPLAY *kssplay, float out[84]);
+
+/* MoonSound (OPL4) wave ROM: YRW801, 2MB. It is not part of libkss and has to be supplied by the host.
+   It is optional: without it, the FM part and the samples a song uploads to the RAM still play.
+   The data is copied. Both return 0 on success. */
+int KSSPLAY_set_opl4_rom(KSSPLAY *, const uint8_t *data, uint32_t size);
+int KSSPLAY_load_opl4_rom(KSSPLAY *, const char *filename);
+
+/* Plug (1, default) or unplug (0) the MoonSound. To be called before KSSPLAY_reset. */
+void KSSPLAY_set_opl4_enable(KSSPLAY *, int enable);
 
 /* Delete KSSPLAY object */
 void KSSPLAY_delete(KSSPLAY *);

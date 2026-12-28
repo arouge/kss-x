@@ -80,7 +80,7 @@ int32_t FIR_calc(FIR *fir, int32_t data) {
   s = fir->h[0] * fir->buf[M];
   for (i = 1; i <= M; i++)
     s += fir->h[i] * (fir->buf[M + i] + fir->buf[M - i]);
-
+    
   return (int32_t)s;
 }
 

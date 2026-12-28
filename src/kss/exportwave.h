@@ -1,45 +1,51 @@
-/* exportwave */
+// La fenêtre « Export » : une liste de lecture en fichiers WAV.
+// Entièrement dessinée en code, il n'y a plus de fichier .xib.
 
 #import <Cocoa/Cocoa.h>
-#import "AUDIOToolbox.h"
+#import <AudioToolbox/AudioToolbox.h>
+#import <AudioUnit/AudioUnit.h>
 #import "kssplay.h"
-#import "libKss.h"
-#import "m3uParser.h"
 
+#define TOTAL_CHANNELS 45 // 4 PSG/SNG + 5 SCC + 15 OPLL + 15 OPL + 2 DAC + 4 MoonSound
+#define EXPORT_CHUNK_SIZE 4096
+
+@class exportView;
 
 @interface exportwave : NSWindowController
 {
-    IBOutlet id cancelButtonOutlet;
-    IBOutlet id destinationTextFieldOutlet;
-    IBOutlet id exportButtonOutlet;
-    IBOutlet id playlistTextFieldOutlet;
-    IBOutlet id progressbarOutlet;
-	IBOutlet id inheritDevicesOutlet;
-	//IBOutlet id exportWindow;
-	
-	NSString *kssFileName;
-	
-	NSMutableArray *m3uArray;
-	//m3uObject *myM3uObject;
-	//m3uObject *tempObject;
-	NSString *targetFolderName;
-	bool _isPlaying;
-	kssObject *exportKss;
-	
-	// KSS Libraries
-	KSSPLAY *kssplay;
-	KSS	*kss;
-	int sourceFileChoosen;
-	int destFolderChoosen;
-	int opllPan[14];
-	int psgVolume, sccVolume, oplVolume, opllVolume, masterVolume;
-	int psgMask, sccMask, oplMask, opllMask;
-    int totalPlayTime, calculationTime;
-    int frequency;
-
+    exportView      *view;
+    
+    // --- Choix ---
+    NSArray         *m3uArray;
+    NSString        *folder;
+    
+    // --- État ---
+    BOOL            exporting;      // fil principal seulement
+    volatile BOOL   stopAsked;      // lu par le fil d'export
+    
+    // --- KSS ---
+    KSSPLAY         *kssplay;
+    int             frequency;
+    
+    // --- Graph Audio ---
+    AudioUnit       m_MixerUnit;
+    AudioUnit       m_EQUnit;
+    AudioUnit       m_ReverbUnit;
+    
+    // --- Buffer de render ---
+    float           m_ChunkBuffer[EXPORT_CHUNK_SIZE][TOTAL_CHANNELS];
+    int             m_CurrentChunkOffset;
 }
-- (IBAction)cancelExport:(id)sender;
-- (IBAction)exportAsWave:(id)sender;
-- (IBAction)selectDestinationFolder:(id)sender;
-- (IBAction)selectM3u:(id)sender;
+
+// nibName est ignoré : il reste pour que mainMenu.m n'ait pas à changer
+- (instancetype)initWithWindowNibName:(NSString *)nibName;
+
+- (void)choosePlaylist;
+- (void)chooseFolder;
+- (void)exportOrStop;
+- (void)showInFinder;
+
+- (BOOL)openPlaylist:(NSString *)path;  // m3u, k3u ou zip ; NO s'il n'y a rien à exporter
+- (void)useFolder:(NSString *)path;
+
 @end

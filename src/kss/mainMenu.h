@@ -5,66 +5,90 @@
 #import "KSSDocument.h"
 
 @class preferencesController; // Forward declaration of our controller subclass
-@class devicesController; // Forward declaration of our controller subclass
+//@class devicesController; // Forward declaration of our controller subclass
 @class aboutWindow; // Forward declaration of our controller subclass
-@class mixerController; // Forward declaration of our controller subclass
+//@class mixerController; // Forward declaration of our controller subclass
 @class exportwave;
 @class kssPlayer;
 @class psgMidi;
 @class sccMidi;
 @class opllMidi;
+@class equalizer;
+//@class mixer;
 
 @interface mainMenu : NSObject
 {
-#define vdpKey @"vdpSpeed"
-#define frameRateKey @"frameRate"
-#define bufferKey @"bufferSize"
-#define mgsdrvKey @"loadMgs"
-#define kinrou5Key @"loadKinrou5"
-#define mpkKey	@"loadMpk"
-#define mpk103Key	@"loadMpk103"
-#define opxKey @"loadOpx"
-#define cpuKey @"cpuSpeed"
-#define masterVolumeKey @"masterVolume"
-#define psgVolumeKey  @"psgVolume"
-#define sccVolumeKey  @"sccVolume"
-#define oplVolumeKey  @"oplVolume"
-#define opllVolumeKey @"opllVolume"
-#define playTimeKey @"playTime"
-
-
+    
+    #define vdpSpeedKey @"vdpSpeedKey"
+    
+    /*
+     #define mgsdrvKey @"loadMgs"
+    #define kinrou5Key @"loadKinrou5"
+    #define mpkKey	@"loadMpk"
+    #define mpk103Key	@"loadMpk103"
+    #define opxKey @"loadOpx"
+     */
+    //#define cpuKey @"cpuSpeed"
+   /* #define masterVolumeKey @"masterVolume"
+    #define psgVolumeKey  @"psgVolume"
+    #define sccVolumeKey  @"sccVolume"
+    #define oplVolumeKey  @"oplVolume"
+    #define opllVolumeKey @"opllVolume"
+    */
+    //#define psgMask @"psgMask"
+    //#define sccMask @"sccMask"
+    //#define oplMask @"oplMask"
+    //#define opllMask @"opllMask"
+    #define playTimeKey @"playTime"
 
 	preferencesController		*_prefController; 	// This will point to our window controller subclass
 	exportwave					*_exportwave;
-	devicesController			*_devController;
+	//devicesController			*_devController;
 	aboutWindow					*_aboutController;
-	mixerController				*_mixController;
 	kssPlayer					*_playerController;
 	psgMidi                     *_psgMidi;
     sccMidi                     *_sccMidi;
     opllMidi                    *_opllMidi;
-    	
+    equalizer                   *_equalizer;
+   // mixer                       *_mixerController;
+    
 	kssObject *myKSS;
-
+    NSUserDefaults *defaults;
+    NSInteger defaultPlayTime;
+    NSString *m_fileName;
 }
 
 - (IBAction)volumeHigh:(id)sender;
 - (IBAction)volumeLow:(id)sender;
 - (IBAction)replaySong:(id)sender;
 - (IBAction)displayPlayer:(id)sender;
-- (IBAction)displayMixer:(id)sender;
+//- (IBAction)displayMixer:(id)sender;
 - (IBAction)displayAboutBox:(id)sender;
 - (IBAction)displayPreferencesWindow:(id)sender;
 - (IBAction)displayExport:(id)sender;
 - (IBAction)displayPsgMidi:(id)sender;
+- (IBAction)displayEqualizer:(id)sender;
+- (IBAction)displayMixer:(id)sender;
 
 - (IBAction)miniPlayerOpenKSS:(id)sender;
-- (IBAction)miniPlayerNext:(id)sender;
-- (IBAction)miniPlayerNextTen:(id)sender;
-- (IBAction)miniPlayerPreviousTen:(id)sender;
-- (IBAction)miniPlayerPrevious:(id)sender;
+- (IBAction)updateCheck:(id)sender;
 
-- (BOOL)application:NSApplication openFile:(NSString *)filename;
-
+//- (BOOL)application:NSApplication openFile:(NSString *)filename;
+- (void)setTrack:(NSInteger)trackNumber;
+- (void)setfile:(NSString *)fileName;
+- (void)timeUpdated;
+- (void)togglePause;
+- (void)setVdpSpeed:(NSInteger)vdpSpeed;
+- (void)setDefaultPlayTime:(NSInteger)time;
+- (NSInteger)defaultPlayTime;
+- (void)resetTime;
+- (void)equalizerSetting;
+-(void)volumeChange:(id)volume;
+- (void)setEqualizerGain:(id)gain forBand:(int)band;
+- (void)setEqualizerEnabled:(id)status;
+- (void)setReverbWetness:(id)wetness;
+- (NSNumber *)checkForUpdates;
+- (void)promptForUpdateConsent;
+- (void)setBusVolume:(id)bus;
 
 @end

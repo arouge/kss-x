@@ -5,12 +5,12 @@
  * 2001-06-15 : Version 0.00
  *
  */
-#import <stdio.h>
-#import <stdlib.h>
-#import <string.h>
-#import <assert.h>
-#import "mmap.h"
-#import "vm.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <assert.h>
+#include "mmap.h"
+#include "vm.h"
 
 /* Callback functions from KMZ80 */
 static uint32_t memread(VM *vm, uint32_t a) { return MMAP_read_memory(vm->mmap, a); }
@@ -57,8 +57,17 @@ static uint32_t ioread(VM *vm, uint32_t a) {
     return OPL_readIO(vm->opl);
   else if (a == 0xC0)
     return OPL_status(vm->opl);
+  else if (vm->opl4_enable && (a == 0xC4 || a == 0xC6 || a == 0x7F))
+    return OPL4_readIO(vm->opl4, a);
 
   return 0xff;
+}
+
+static void write_opl4(VM *vm, uint32_t a, uint32_t d) {
+  OPL4_writeIO(vm->opl4, a, d);
+  /* sample uploads (wave register 06H) would flood the loop detector */
+  if (!(a == 0x7F && vm->opl4->wave_adr == 0x06))
+    LPDETECT_write(vm->lpde, a, d);
 }
 
 static void iowrite(VM *vm, uint32_t a, uint32_t d) {
@@ -108,6 +117,10 @@ static void iowrite(VM *vm, uint32_t a, uint32_t d) {
 
   case 0x7E:
   case 0x7F:
+    if (vm->opl4_enable) {
+      write_opl4(vm, a, d);
+      break;
+    }
     if (vm->sng) {
       SNG_writeIO(vm->sng, d);
       LPDETECT_write(vm->lpde, a, d);
@@ -129,6 +142,15 @@ static void iowrite(VM *vm, uint32_t a, uint32_t d) {
     if (vm->opl) {
       OPL_writeIO(vm->opl, a, d);
       LPDETECT_write(vm->lpde, a, d);
+    }
+    break;
+
+  case 0xC4:
+  case 0xC5:
+  case 0xC6:
+  case 0xC7:
+    if (vm->opl4_enable) {
+      write_opl4(vm, a, d);
     }
     break;
 
@@ -193,6 +215,8 @@ VM *VM_new(int rate) {
   vm->scc = SCC_new(MSX_CLK, rate);
   vm->opll = OPLL_new(MSX_CLK, rate);
   vm->opl = OPL_new(MSX_CLK, rate);
+  vm->opl4 = OPL4_new(rate);
+  vm->opl4_enable = 1;
   vm->mmap = MMAP_new();
   vm->lpde = LPDETECT_new();
   vm->ram_mode = 0;
@@ -202,6 +226,7 @@ VM *VM_new(int rate) {
   vm->scc_type = VM_SCC_AUTO;
   vm->opll_type = VM_OPLL_2413;
   assert(vm->mmap);
+  assert(vm->opl4);
 
   return vm;
 }
@@ -215,6 +240,7 @@ void VM_delete(VM *vm) {
   SCC_delete(vm->scc);
   OPLL_delete(vm->opll);
   OPL_delete(vm->opl);
+  OPL4_delete(vm->opl4);
   kmevent_free(&vm->kme, vm->vsync_id);
   free(vm);
 }
@@ -244,6 +270,7 @@ void VM_reset_device(VM *vm) {
   OPL_reset(vm->opl);
   VM_set_OPL_type(vm, vm->opl_type);
   SNG_reset(vm->sng);
+  OPL4_reset(vm->opl4);
 }
 
 void VM_set_PSG_type(VM *vm, uint32_t psg_type) {

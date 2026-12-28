@@ -1,124 +1,273 @@
 #import "preferencesController.h"
+#import "AUDIOToolbox.h"
 
+// Les méthodes de mainMenu utilisées ici
+@interface NSObject (preferencesCoordinator)
+- (NSInteger)getVdpSpeed;
+- (void)setVdpSpeed:(NSInteger)vdpSpeed;
+- (NSInteger)defaultPlayTime;
+- (void)setDefaultPlayTime:(NSInteger)time;
+- (void)resetTime;
+@end
+
+static NSString * const kUpdateKey = @"AllowAutoUpdate";
+
+// 0 : la vitesse voulue par le fichier
+enum { kSpeeds = 7 };
+static const int kSpeed[kSpeeds] = { 0, 60, 50, 40, 30, 20, 10 };
+
+// ---------------------------------------------------------------------------
+// Couleurs et outils, les mêmes que dans la table de mixage
+// ---------------------------------------------------------------------------
+static NSColor *rgb(int hex, CGFloat alpha)
+{
+    return [NSColor colorWithCalibratedRed:((hex >> 16) & 255) / 255.0
+                                     green:((hex >> 8) & 255) / 255.0
+                                      blue:(hex & 255) / 255.0 alpha:alpha];
+}
+
+static void fillRound(NSRect rect, CGFloat radius, NSColor *color)
+{
+    [color set];
+    [[NSBezierPath bezierPathWithRoundedRect:rect xRadius:radius yRadius:radius] fill];
+}
+
+static NSDictionary *textStyle(CGFloat size, BOOL bold, int color)
+{
+    return [NSDictionary dictionaryWithObjectsAndKeys:
+            bold ? [NSFont boldSystemFontOfSize:size] : [NSFont systemFontOfSize:size], NSFontAttributeName,
+            rgb(color, 1), NSForegroundColorAttributeName, nil];
+}
+
+static void drawButton(NSRect r, NSString *title, BOOL lit, int color, BOOL down)
+{
+    fillRound(r, 5, rgb(0x0d0f12, 1));
+    fillRound(NSInsetRect(r, 1, 1), 4, rgb(lit ? color : 0x31363e, down ? 0.6 : 1));
+    NSDictionary *style = textStyle(10, YES, lit ? 0x101214 : 0xa9b0ba);
+    NSSize size = [title sizeWithAttributes:style];
+    [title drawAtPoint:NSMakePoint(round(NSMidX(r) - size.width / 2), round(NSMidY(r) - size.height / 2)) withAttributes:style];
+}
+
+// ---------------------------------------------------------------------------
+// Le contenu de la fenêtre (vue retournée : y descend)
+// ---------------------------------------------------------------------------
+enum { ButtonNone = -1, ButtonUpdate = kSpeeds, ButtonCount }; // de 0 à 6 : les vitesses
+
+static const CGFloat kViewW = 480, kViewH = 231, kMargin = 14, kMiscY = 117;
+
+@interface preferencesView : NSView
+{
+    preferencesController *owner; // non retenu : il contient la vue
+    NSTextField *timeField;
+    int  pressed;   // bouton tenu
+    BOOL inside;    // la souris est toujours dessus
+}
+- (id)initWithOwner:(preferencesController *)anOwner;
+- (void)refresh;
+@end
+
+@implementation preferencesView
+
+- (id)initWithOwner:(preferencesController *)anOwner
+{
+    self = [super initWithFrame:NSMakeRect(0, 0, kViewW, kViewH)];
+    if (self)
+    {
+        owner = anOwner;
+        pressed = ButtonNone;
+        
+        timeField = [[[NSTextField alloc] initWithFrame:NSInsetRect([self timeRect], 6, 4)] autorelease];
+        [timeField setBordered:NO];
+        [timeField setBezeled:NO];
+        [timeField setDrawsBackground:YES];
+        [timeField setBackgroundColor:rgb(0x0d0f12, 1)];
+        [timeField setTextColor:rgb(0x3ddc84, 1)];
+        [timeField setFont:[NSFont boldSystemFontOfSize:13]];
+        [timeField setAlignment:NSTextAlignmentCenter];
+        [timeField setFocusRingType:NSFocusRingTypeNone];
+        [timeField setDelegate:(id)self];
+        [self addSubview:timeField];
+        [self refresh];
+    }
+    return self;
+}
+
+- (void)dealloc
+{
+    [timeField setDelegate:nil];
+    [super dealloc];
+}
+
+- (BOOL)isFlipped { return YES; }
+- (BOOL)isOpaque { return YES; }
+- (BOOL)acceptsFirstMouse:(NSEvent *)event { return YES; }
+- (BOOL)acceptsFirstResponder { return YES; }
+- (BOOL)mouseDownCanMoveWindow { return NO; }
+
+- (NSRect)rectOfButton:(int)button
+{
+    if (button == ButtonUpdate) return NSMakeRect(kViewW - kMargin - 13 - 76, kMiscY + 60, 76, 24);
+    CGFloat step = (kViewW - kMargin * 2 - 26 + 6) / kSpeeds;
+    return NSMakeRect(kMargin + 13 + round(button * step), 66, round(step) - 6, 26);
+}
+
+- (NSRect)timeRect { return NSMakeRect(kViewW - kMargin - 13 - 76, kMiscY + 14, 76, 25); }
+
+// Relit tout : la question posée au premier lancement change aussi un de ces réglages
+- (void)refresh
+{
+    int time = (int)[[owner coordinator] defaultPlayTime];
+    [timeField setStringValue:[NSString stringWithFormat:@"%d:%02d:%02d", time / 3600, time / 60 % 60, time % 60]];
+    [self setNeedsDisplay:YES];
+}
+
+#pragma mark Durée par défaut
+
+- (void)controlTextDidEndEditing:(NSNotification *)notification
+{
+    AUDIOToolbox *tools = [[AUDIOToolbox alloc] init];
+    NSInteger time = [tools timeDecomp:[timeField stringValue]];
+    [tools release];
+    
+    // Zéro ou du texte : tous les morceaux passeraient au suivant aussitôt. On garde la durée d'avant.
+    if (time > 0 && time < 100 * 3600 && time != [[owner coordinator] defaultPlayTime]) [[owner coordinator] setDefaultPlayTime:time];
+    [self refresh];
+}
+
+// Entrée valide et rend le clavier ; Échap abandonne
+- (BOOL)control:(NSControl *)control textView:(NSTextView *)textView doCommandBySelector:(SEL)command
+{
+    if (command == @selector(cancelOperation:)) [textView setString:@""]; // vide : la durée d'avant revient
+    else if (command != @selector(insertNewline:)) return NO;
+    [[self window] makeFirstResponder:self];
+    return YES;
+}
+
+#pragma mark Souris
+
+- (int)buttonAt:(NSEvent *)event
+{
+    NSPoint p = [self convertPoint:[event locationInWindow] fromView:nil];
+    for (int b = 0; b < ButtonCount; b++) if (NSPointInRect(p, [self rectOfButton:b])) return b;
+    return ButtonNone;
+}
+
+- (void)mouseDown:(NSEvent *)event
+{
+    [[self window] makeFirstResponder:self]; // termine la saisie de la durée
+    pressed = [self buttonAt:event];
+    inside = YES;
+    [self setNeedsDisplay:YES];
+}
+
+- (void)mouseDragged:(NSEvent *)event
+{
+    BOOL now = [self buttonAt:event] == pressed;
+    if (pressed == ButtonNone || now == inside) return;
+    inside = now;
+    [self setNeedsDisplay:YES];
+}
+
+- (void)mouseUp:(NSEvent *)event
+{
+    int button = pressed;
+    pressed = ButtonNone;
+    [self setNeedsDisplay:YES];
+    if (button == ButtonNone || [self buttonAt:event] != button) return;
+    
+    if (button == ButtonUpdate)
+    {
+        NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+        [defaults setBool:![defaults boolForKey:kUpdateKey] forKey:kUpdateKey];
+    }
+    else if (kSpeed[button] != [[owner coordinator] getVdpSpeed]) // le moteur relance le morceau : pas pour rien
+    {
+        [[owner coordinator] setVdpSpeed:kSpeed[button]];
+        [[owner coordinator] resetTime];
+    }
+}
+
+#pragma mark Dessin
+
+- (void)drawTitle:(NSString *)title help:(NSString *)help y:(CGFloat)y
+{
+    [title drawAtPoint:NSMakePoint(kMargin + 13, y) withAttributes:textStyle(13, YES, 0xf2f4f7)];
+    [help drawAtPoint:NSMakePoint(kMargin + 13, y + 18) withAttributes:textStyle(11, NO, 0x8d95a0)];
+}
+
+- (void)drawRect:(NSRect)dirty
+{
+    CGFloat panelW = kViewW - kMargin * 2;
+    [rgb(0x15181c, 1) set];
+    NSRectFill([self bounds]);
+    fillRound(NSMakeRect(kMargin, kMargin, panelW, 91), 8, rgb(0x23272d, 1));
+    fillRound(NSMakeRect(kMargin, kMiscY, panelW, kViewH - kMiscY - kMargin), 8, rgb(0x23272d, 1));
+    
+    [self drawTitle:@"VDP speed" help:@"Auto follows the file: 60 Hz, or 50 Hz for PAL. A change restarts the song." y:kMargin + 10];
+    NSInteger speed = [[owner coordinator] getVdpSpeed];
+    for (int i = 0; i < kSpeeds; i++)
+        drawButton([self rectOfButton:i], i ? [NSString stringWithFormat:@"%d Hz", kSpeed[i]] : @"AUTO",
+                   kSpeed[i] == speed, 0xd6dae0, pressed == i && inside);
+    
+    [self drawTitle:@"Default play time" help:@"For music opened without a playlist (h:mm:ss)" y:kMiscY + 10];
+    fillRound([self timeRect], 5, rgb(0x0d0f12, 1));
+    [rgb(0x15181c, 1) set];
+    NSRectFill(NSMakeRect(kMargin + 13, kMiscY + 49, panelW - 26, 1));
+    
+    BOOL update = [[NSUserDefaults standardUserDefaults] boolForKey:kUpdateKey];
+    [self drawTitle:@"Automatic update check" help:@"Looks for a new version of KSS-X at launch" y:kMiscY + 56];
+    drawButton([self rectOfButton:ButtonUpdate], update ? @"ON" : @"OFF", update, 0x3ddc84, pressed == ButtonUpdate && inside);
+}
+
+@end
+
+// ---------------------------------------------------------------------------
 @implementation preferencesController
 
-- (void)awakeFromNib
+- (instancetype)initWithWindowNibName:(NSString *)nibName coordinator:(id)coordinator
 {
-	anotherKSS = [[kssObject alloc] init];
-    myAudioToolbox = [[AUDIOToolbox alloc] init];
-    
-	/*switch([[anotherKSS bufferSize] intValue])
-	{ 
-		case 2048:{[bufferPopUp selectItemAtIndex:0]; break ;}
-		case 4096:{[bufferPopUp selectItemAtIndex:1]; break ;}
-		case 8192:{[bufferPopUp selectItemAtIndex:2]; break ;}
-	}
-    */
-    dispatch_async(dispatch_get_main_queue(),^ {
-	switch([anotherKSS frameRate])
-	{ 
-		case 22050:{[sampleRate selectItemAtIndex:0];break ;}
-		case 44100:{[sampleRate selectItemAtIndex:1];break ;}
-		case 111861:{[sampleRate selectItemAtIndex:2];break ;}
-	}
-    });
-    dispatch_async(dispatch_get_main_queue(),^ {
-        [preferencesVdpSpeed addItemWithTitle:@"Auto"];
-        [preferencesVdpSpeed addItemWithTitle:@"60 Hz"];
-        [preferencesVdpSpeed addItemWithTitle:@"50 Hz"];
-        [preferencesVdpSpeed addItemWithTitle:@"40 Hz"];
-        [preferencesVdpSpeed addItemWithTitle:@"30 Hz"];
-        [preferencesVdpSpeed addItemWithTitle:@"20 Hz"];
-        [preferencesVdpSpeed addItemWithTitle:@"10 Hz"];
-	switch([anotherKSS getVdpSpeed ])
-	{
-		case 0:{[preferencesVdpSpeed selectItemAtIndex:0];break ;}
-		case 60:{[preferencesVdpSpeed selectItemAtIndex:1];break ;}
-		case 50:{[preferencesVdpSpeed selectItemAtIndex:2];break ;}
-        case 40:{[preferencesVdpSpeed selectItemAtIndex:3];break ;}
-        case 30:{[preferencesVdpSpeed selectItemAtIndex:4];break ;}
-        case 20:{[preferencesVdpSpeed selectItemAtIndex:5];break ;}
-        case 10:{[preferencesVdpSpeed selectItemAtIndex:6];break ;}
-            
-	}
-    });
-    dispatch_async(dispatch_get_main_queue(),^ {
-	switch([anotherKSS	getCpuSpeed])
-	{
-		case 1:{[preferencesCpuSpeed selectItemAtIndex:0]; break;}
-		case 2:{[preferencesCpuSpeed selectItemAtIndex:1]; break;}
-	}
-    });
-    // Set defaultTime using proper display layout
-    NSString *myTime;
-    myTime = [NSString stringWithFormat: @"%ld:%02ld:%02ld",([anotherKSS defaultPlayTime] / (60 * 60)),([anotherKSS defaultPlayTime] / 60 % 60),([anotherKSS defaultPlayTime] % 60)];
-    dispatch_async(dispatch_get_main_queue(),^ {
-        [defaultPlayTimeOutlet setStringValue:myTime];});
+    NSWindow *window = [[[NSWindow alloc] initWithContentRect:NSMakeRect(200, 200, kViewW, kViewH)
+                                                    styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable
+                                                      backing:NSBackingStoreBuffered
+                                                        defer:YES] autorelease];
+    self = [super initWithWindow:window];
+    if (self)
+    {
+        self.coordinator = coordinator;
+        [self setShouldCascadeWindows:NO];
+        view = [[[preferencesView alloc] initWithOwner:self] autorelease];
+        [window setTitle:@"Preferences"];
+        [window setReleasedWhenClosed:NO];
+        [window setContentView:view];
+        [window setInitialFirstResponder:view];
+        [window setBackgroundColor:rgb(0x15181c, 1)];
+#ifdef __APPLE__
+        [window setAppearance:[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]];
+        [window setTitlebarAppearsTransparent:YES];
+#endif
+        [window center];
+        [window setFrameAutosaveName:@"preferencesWindow"];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(closing:) name:NSWindowWillCloseNotification object:window];
+    }
+    return self;
 }
 
-- (IBAction)apply:(id)sender
+- (void)dealloc
 {
-    dispatch_async(dispatch_get_main_queue(),^ {
-	switch([sampleRate indexOfSelectedItem])
-	{
-        case 0:
-            [anotherKSS setFrameRate:22050];
-            break;
-        case 1:[anotherKSS setFrameRate:44100];
-            break;
-        case 2:[anotherKSS setFrameRate:111861];
-            break;
-	}
-    });
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [super dealloc];
 }
 
-/*- (IBAction)setBufferSize:(id)sender
+- (void)showWindow:(id)sender
 {
-
-	switch([bufferPopUp indexOfSelectedItem])
-	{
-		case 0:{ [anotherKSS setBufferSize:[NSNumber numberWithInt:2048]]; break;}
-		case 1:{ [anotherKSS setBufferSize:[NSNumber numberWithInt:4096]]; break;}
-		case 2:{ [anotherKSS setBufferSize:[NSNumber numberWithInt:8192]]; break;}
-	}
-	//[anotherKSS savePreferences];
-}
-*/
-
-- (IBAction)setVdpSpeed:(id)sender
-{
-    dispatch_async(dispatch_get_main_queue(),^ {
-	switch([preferencesVdpSpeed indexOfSelectedItem])
-	{
-		case 0:{ [anotherKSS setVdpSpeed:0]; break;}
-		case 1:{ [anotherKSS setVdpSpeed:60]; break;}
-        case 2:{ [anotherKSS setVdpSpeed:50]; break;}
-        case 3:{ [anotherKSS setVdpSpeed:40]; break;}
-        case 4:{ [anotherKSS setVdpSpeed:30]; break;}
-        case 5:{ [anotherKSS setVdpSpeed:20]; break;}
-        case 6:{ [anotherKSS setVdpSpeed:10]; break;}
-	}
-    });
+    [view refresh];
+    [super showWindow:sender];
 }
 
-- (IBAction)setCpuSpeed:(id)sender
+// Une durée tapée sans valider compte aussi
+- (void)closing:(NSNotification *)notification
 {
-    dispatch_async(dispatch_get_main_queue(),^ {
-	[anotherKSS setCpuSpeed:[preferencesCpuSpeed indexOfSelectedItem]];
-    //    [anotherKSS setCpuSpeed:[preferencesCpuSpeed indexOfSelectedItem]];
-
-    });
-}
-
-- (IBAction)setDefaultPlayTime:(id)sender
-{
-    [anotherKSS setDefaultPlayTime:[myAudioToolbox timeDecomp:[defaultPlayTimeOutlet stringValue]]];
-    
-    NSString *myTime;
-    myTime = [NSString stringWithFormat: @"%ld:%02ld:%02ld",([anotherKSS defaultPlayTime] / (60 * 60)),([anotherKSS defaultPlayTime] / 60 % 60),([anotherKSS defaultPlayTime] % 60)];
-    dispatch_async(dispatch_get_main_queue(),^ {
-        [defaultPlayTimeOutlet setStringValue:myTime];
-    });
+    [[self window] makeFirstResponder:view];
 }
 
 @end

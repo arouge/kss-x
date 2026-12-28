@@ -290,7 +290,8 @@ update_output (PSG * psg)
     
       if  ( !(psg->mask&PSG_MASK_CH(i)) && (psg->mask&PSG_MASK_CH(i+3)) )
       {
-          if ((psg->tmask[i]) || (psg->edge[i]))
+          /* bruit seul (son coupe dans R7) : plus rien a jouer, sinon le volume sort tel quel */
+          if (psg->tmask[i] ? psg->nmask[i] : psg->edge[i])
           {
               if (!(psg->volume[i] & 32))
                 psg->ch_out[i] += (psg->voltbl[psg->volume[i] & 31] << 4);

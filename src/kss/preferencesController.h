@@ -1,25 +1,17 @@
-/* preferencesController */
+// La fenêtre « Preferences ». Entièrement dessinée en code, il n'y a plus de fichier .xib.
 
 #import <Cocoa/Cocoa.h>
-#import "libKss.h"
-#import "AUDIOToolbox.h"
+
+@class preferencesView;
 
 @interface preferencesController : NSWindowController
 {
-	kssObject *anotherKSS;
-    AUDIOToolbox *myAudioToolbox;
-    
-	IBOutlet id imageRef;
-//    IBOutlet id bufferPopUp;
-    IBOutlet id sampleRate;
-    IBOutlet id preferencesVdpSpeed;
-	IBOutlet id preferencesCpuSpeed;
-	IBOutlet id defaultPlayTimeOutlet;	
+    preferencesView *view;
 }
-- (IBAction)setVdpSpeed:(id)sender;
-//- (IBAction)setBufferSize:(id)sender;
-- (IBAction)apply:(id)sender;
-- (IBAction)setCpuSpeed:(id)sender;
-- (IBAction)setDefaultPlayTime:(id)sender;
+
+@property (nonatomic, weak) id coordinator;
+
+// nibName est ignoré : il reste pour que mainMenu.m n'ait pas à changer
+- (instancetype)initWithWindowNibName:(NSString *)nibName coordinator:(id)coordinator;
 
 @end

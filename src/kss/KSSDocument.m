@@ -17,7 +17,7 @@
     
 	myKssObject = [[kssObject alloc] init];
 
-	[myKssObject fileDraged:filePath type:typeName];
+	//[myKssObject fileDraged:filePath type:typeName];
 	
 	[myKssObject release];
 	

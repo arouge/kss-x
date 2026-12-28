@@ -1,7 +1,7 @@
-#import <stdio.h>
-#import <stdlib.h>
-#import <string.h>
-#import "kss.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "kss.h"
 
 static uint32_t readDwordLE(uint8_t *data) { return (data[3] << 24) | (data[2] << 16) | (data[1] << 8) | data[0]; }
 
@@ -162,7 +162,7 @@ static void scan_info(KSS *kss) {
       kss->trk_min = (kss->data[0x19] << 8) + kss->data[0x18];
       kss->trk_max = (kss->data[0x1B] << 8) + kss->data[0x1A];
       for (i = 0; i < EDSC_MAX; i++)
-        kss->vol[i] = kss->data[0x1C + i];
+        kss->vol[i] = i < KSS_HEADER_VOL_MAX ? kss->data[0x1C + i] : 0;
 
       i = (kss->data[0x13] << 24) + (kss->data[0x12] << 16) + (kss->data[0x11] << 8) + kss->data[0x10] + 0x10 +
           kss->extra_size;

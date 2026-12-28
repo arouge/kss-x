@@ -1,68 +1,52 @@
-/* kssPlayer */
+/* kssPlayer : la fenêtre du lecteur. Tout est dessiné en code, il n'y a plus de fichier .xib. */
 
 #import <Cocoa/Cocoa.h>
 #import "mainMenu.h"
 #import "libKss.h"
-//#import "m3uObject.h"
 #import "m3uParser.h"
 #import "AUDIOToolbox.h"
 
+@class kssPlayerDisplay, kssPlayerWave, kssPlayerButton, kssPlayerTable;
+
 @interface kssPlayer : NSWindowController
 {
-	NSDate *ourStartTime;
-    AUDIOToolbox *myAudioToolBox;
-
-	IBOutlet id nextButton;
-	IBOutlet id respectTime;
-	IBOutlet id randomOutlet;
-	IBOutlet id totalTimeOutlet;
-	IBOutlet id trackNameOutlet;
-	IBOutlet id showMixerOutlet;
-    IBOutlet id directAccessOutlet;
-    IBOutlet id masterVolumeOutlet;
-    IBOutlet id playTime;
+    // Affichage
+    kssPlayerDisplay *display;
+    kssPlayerWave    *wave;
+    kssPlayerTable   *table;
+    kssPlayerButton  *playButton;
+    kssPlayerButton  *mixerButton;
+    NSTimer          *waveTimer;
     
-    IBOutlet id songTitle;
-	IBOutlet id playButton;
-	IBOutlet id playListeToggle;
-	IBOutlet id playListTableView;
-	IBOutlet id fastForwardOutlet;
-    
-	IBOutlet id kssImage;
-	IBOutlet id imageWindow;
-	
-	bool timeToShow;
-	int selectedPlayListItem;
-	int timeToChange;
-	kssObject *playerKSS;
-    
-	NSMutableArray *m3uArray;
-	NSTimer *myTimer;
-	
-	m3uParser *myParser;
-	
-	NSEvent *theEvent;
+    // Lecture
+    NSMutableArray *m3uArray;
+    NSInteger selectedPlayListItem; // le morceau en cours, -1 : aucun
+    int  secondPlayed;
+    int  trackDuration;
+    int  paused;
+    BOOL m_randomize;
+    BOOL m_respectTime;             // ignorer la durée de la liste
 }
 
--(void)openFile;
--(NSMutableArray *)openKss;
--(void)updateImage;
--(int)aleatoire:(int)min maximum:(int)max;
--(IBAction)timeToDisplay:(id)sender;
--(IBAction)openM3u:(id)sender;
+@property (nonatomic, weak) id coordinator;
+@property (nonatomic, strong) id eventMonitor;
 
--(void)onDoubleClick;
+// nibName est ignoré : il reste pour que mainMenu.m n'ait pas à changer
+- (instancetype)initWithWindowNibName:(NSString *)nibName coordinator:(id)coordinator;
 
+- (IBAction)openFile;
+- (void)openRecent:(NSString *)filename;
+- (NSMutableArray *)openKss:(NSString *)fileLocation;
 
-- (void) updateProgressBar;
--(void)updateSongTitle;
-
-- (IBAction)masterVolume:(id)sender;
-- (IBAction)next:(NSButton *)sender;
-- (IBAction)playListToggle:(id)sender;
-- (IBAction)previous:(id)sender;
 - (IBAction)togglePause:(id)sender;
-- (IBAction)volumeHigh:(id)sender;
-- (IBAction)volumeLow:(id)sender;
+- (IBAction)next:(id)sender;
+- (IBAction)previous:(id)sender;
+- (IBAction)onDoubleClick:(id)sender;   // joue la ligne sélectionnée
+- (IBAction)randomize:(id)sender;
+- (IBAction)respectTime:(id)sender;
+
+- (void)timeUpdated;                    // appelé chaque seconde par le moteur
+- (void)resetTime;
+- (int)aleatoire:(int)max;
 
 @end

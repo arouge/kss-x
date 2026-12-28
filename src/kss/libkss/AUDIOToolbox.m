@@ -53,25 +53,21 @@
     return noteName;
 }
 
-
--(NSInteger)timeDecomp:(NSString *)originalTime
-{
-    if([originalTime length])
-    {
-        NSArray *timeElements;
-        NSInteger numberOfItems;
-        int total=0;
-        timeElements = [originalTime componentsSeparatedByString:@":"];
-    
-        numberOfItems = [timeElements count];
-    
-        for(int i=0 ; i<numberOfItems ;i++)
-        {
-            total = total + [[timeElements objectAtIndex:numberOfItems-i-1] intValue] * pow(60,i);
-        }
-        return  total;
+- (NSInteger)timeDecomp:(NSString *)originalTime {
+    if (!originalTime || originalTime.length == 0) {
+        return 0;
     }
-    return 0;
-}
 
+    NSArray *timeElements = [originalTime componentsSeparatedByString:@":"];
+    NSInteger total = 0;
+    NSInteger multiplier = 1;
+
+    // On parcourt le tableau en partant de la fin (secondes, puis minutes, puis heures)
+    for (NSString *element in [timeElements reverseObjectEnumerator]) {
+        total += [element integerValue] * multiplier;
+        multiplier *= 60; // Prépare le multiplicateur pour l'unité suivante
+    }
+
+    return total;
+}
 @end

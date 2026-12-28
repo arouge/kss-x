@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<document type="com.apple.InterfaceBuilder3.Cocoa.XIB" version="3.0" toolsVersion="14313.18" targetRuntime="MacOSX.Cocoa" propertyAccessControl="none">
+<document type="com.apple.InterfaceBuilder3.Cocoa.XIB" version="3.0" toolsVersion="24765" targetRuntime="MacOSX.Cocoa" propertyAccessControl="none" useAutolayout="YES">
     <dependencies>
-        <deployment version="1050" identifier="macosx"/>
-        <plugIn identifier="com.apple.InterfaceBuilder.CocoaPlugin" version="14313.18"/>
+        <deployment version="101500" identifier="macosx"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.CocoaPlugin" version="24765"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <objects>
         <customObject id="-2" userLabel="File's Owner" customClass="preferencesController">
             <connections>
+                <outlet property="automaticUpdateCheckBox" destination="eDP-cH-5V0" id="lCE-LB-UTo"/>
                 <outlet property="defaultPlayTimeOutlet" destination="sPd-km-6ff" id="Pa7-Lx-Kcd"/>
                 <outlet property="preferencesVdpSpeed" destination="85" id="92"/>
                 <outlet property="window" destination="5" id="179"/>
@@ -18,20 +19,20 @@
         <window title="Preferences" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" frameAutosaveName="preferencesWindow" animationBehavior="default" id="5" userLabel="Window">
             <windowStyleMask key="styleMask" titled="YES" closable="YES"/>
             <windowPositionMask key="initialPositionMask" leftStrut="YES" rightStrut="YES" topStrut="YES" bottomStrut="YES"/>
-            <rect key="contentRect" x="216" y="697" width="323" height="190"/>
-            <rect key="screenRect" x="0.0" y="0.0" width="1680" height="1028"/>
+            <rect key="contentRect" x="216" y="697" width="326" height="195"/>
+            <rect key="screenRect" x="0.0" y="0.0" width="1800" height="1129"/>
             <view key="contentView" id="6">
-                <rect key="frame" x="0.0" y="0.0" width="323" height="190"/>
+                <rect key="frame" x="0.0" y="0.0" width="326" height="195"/>
                 <autoresizingMask key="autoresizingMask"/>
                 <subviews>
-                    <box title="Kss" id="73">
-                        <rect key="frame" x="17" y="79" width="289" height="91"/>
-                        <autoresizingMask key="autoresizingMask"/>
+                    <box fixedFrame="YES" title="Kss" translatesAutoresizingMaskIntoConstraints="NO" id="73">
+                        <rect key="frame" x="17" y="84" width="289" height="91"/>
+                        <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                         <view key="contentView" id="O26-cq-NKp">
-                            <rect key="frame" x="3" y="3" width="283" height="73"/>
+                            <rect key="frame" x="0.0" y="0.0" width="289" height="79"/>
                             <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                             <subviews>
-                                <textField verticalHuggingPriority="750" id="80">
+                                <textField focusRingType="none" verticalHuggingPriority="750" horizontalCompressionResistancePriority="250" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="80">
                                     <rect key="frame" x="6" y="45" width="64" height="13"/>
                                     <autoresizingMask key="autoresizingMask"/>
                                     <textFieldCell key="cell" sendsActionOnEndEditing="YES" title="VDP Speed" id="300">
@@ -40,12 +41,12 @@
                                         <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
                                     </textFieldCell>
                                 </textField>
-                                <popUpButton verticalHuggingPriority="750" id="85">
+                                <popUpButton verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="85">
                                     <rect key="frame" x="142" y="39" width="130" height="26"/>
                                     <autoresizingMask key="autoresizingMask"/>
                                     <popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="borderAndBezel" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="301">
                                         <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
-                                        <font key="font" metaFont="menu"/>
+                                        <font key="font" metaFont="message"/>
                                         <menu key="menu" title="OtherViews" id="86"/>
                                     </popUpButtonCell>
                                     <connections>
@@ -55,24 +56,24 @@
                             </subviews>
                         </view>
                     </box>
-                    <box title="Miscelanous" id="21">
-                        <rect key="frame" x="17" y="16" width="289" height="59"/>
-                        <autoresizingMask key="autoresizingMask"/>
+                    <box fixedFrame="YES" title="Miscelanous" translatesAutoresizingMaskIntoConstraints="NO" id="21">
+                        <rect key="frame" x="17" y="0.0" width="289" height="80"/>
+                        <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                         <view key="contentView" id="d6P-fd-Pye">
-                            <rect key="frame" x="3" y="3" width="283" height="41"/>
+                            <rect key="frame" x="0.0" y="0.0" width="289" height="68"/>
                             <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                             <subviews>
-                                <textField verticalHuggingPriority="750" id="VFq-Sg-q6J">
-                                    <rect key="frame" x="7" y="13" width="92" height="17"/>
-                                    <autoresizingMask key="autoresizingMask"/>
+                                <textField focusRingType="none" verticalHuggingPriority="750" horizontalCompressionResistancePriority="250" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="VFq-Sg-q6J">
+                                    <rect key="frame" x="7" y="34" width="92" height="17"/>
+                                    <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                     <textFieldCell key="cell" sendsActionOnEndEditing="YES" title="Default play time" id="5me-W0-BYu">
                                         <font key="font" metaFont="label"/>
                                         <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
                                         <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
                                     </textFieldCell>
                                 </textField>
-                                <textField verticalHuggingPriority="750" id="sPd-km-6ff">
-                                    <rect key="frame" x="201" y="12" width="58" height="17"/>
+                                <textField focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="sPd-km-6ff">
+                                    <rect key="frame" x="201" y="39" width="58" height="17"/>
                                     <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                     <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" state="on" borderStyle="bezel" alignment="right" title="90" drawsBackground="YES" id="ff4-ic-7uN">
                                         <font key="font" metaFont="miniSystem"/>
@@ -83,6 +84,26 @@
                                         <action selector="setDefaultPlayTime:" target="-2" id="YnD-xc-GBb"/>
                                     </connections>
                                 </textField>
+                                <button verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="eDP-cH-5V0">
+                                    <rect key="frame" x="222" y="14" width="16" height="16"/>
+                                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                    <buttonCell key="cell" type="check" bezelStyle="regularSquare" imagePosition="left" state="on" inset="2" id="bhD-by-rFT">
+                                        <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
+                                        <font key="font" metaFont="system"/>
+                                    </buttonCell>
+                                    <connections>
+                                        <action selector="automaticUpdateCheck:" target="-2" id="jmV-nI-1Fx"/>
+                                    </connections>
+                                </button>
+                                <textField focusRingType="none" verticalHuggingPriority="750" horizontalCompressionResistancePriority="250" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="juU-UN-zPR">
+                                    <rect key="frame" x="7" y="11" width="136" height="21"/>
+                                    <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
+                                    <textFieldCell key="cell" sendsActionOnEndEditing="YES" title="Automatic Update Check" id="LHp-oN-FEn">
+                                        <font key="font" metaFont="label"/>
+                                        <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                        <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
+                                    </textFieldCell>
+                                </textField>
                             </subviews>
                         </view>
                     </box>
@@ -91,7 +112,7 @@
             <connections>
                 <outlet property="delegate" destination="-2" id="178"/>
             </connections>
-            <point key="canvasLocation" x="344.5" y="275"/>
+            <point key="canvasLocation" x="346" y="277.5"/>
         </window>
     </objects>
 </document>

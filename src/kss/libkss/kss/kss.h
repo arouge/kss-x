@@ -1,7 +1,7 @@
 #ifndef _KSSOBJ_H_
 #define _KSSOBJ_H_
 
-#import <stdint.h>
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -12,8 +12,13 @@ enum EmuDeviceSerialCode {
   EDSC_SCC = 1,
   EDSC_OPLL = 2,
   EDSC_OPL = 3,
-  EDSC_MAX = 4,
+  EDSC_OPL4_FM = 4,   /* MoonSound, FM part (18 channels) */
+  EDSC_OPL4_WAVE = 5, /* MoonSound, wave table part (24 channels) */
+  EDSC_MAX = 6,
 };
+
+/* number of device volumes stored in a KSSX header (PSG, SCC, OPLL, OPL) */
+#define KSS_HEADER_VOL_MAX 4
 
 enum { KSS_16K = 0, KSS_8K = 1 };
 

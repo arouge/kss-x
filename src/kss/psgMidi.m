@@ -304,10 +304,14 @@
         MIDIPacketList *myPacketList = (MIDIPacketList*)buffer;
         MIDIPacket *myPacket = MIDIPacketListInit(myPacketList);
         
-        Byte lastNoteOff[3] = { 0x80+psgMidiChannels[i], lastPsgNotes[i] ,0x40};
-        myPacket = MIDIPacketListAdd(myPacketList, sizeof(buffer), myPacket, timeStamp, 3, lastNoteOff);
-        Byte noteOff[3] = { 0x80+psgMidiChannels[i], psgNotes[i] ,0x40};
-        myPacket = MIDIPacketListAdd(myPacketList, sizeof(buffer), myPacket, timeStamp, 3, noteOff);
+        Byte allSoundOff[3] = {0xB0+psgMidiChannels[i], 0x78 ,0x00};
+        myPacket = MIDIPacketListAdd(myPacketList, sizeof(buffer), myPacket, timeStamp, 3, allSoundOff);
+        
+        Byte allNotesOff[3] = {0xB0+psgMidiChannels[i], 0x7B ,0x00};
+        myPacket = MIDIPacketListAdd(myPacketList, sizeof(buffer), myPacket, timeStamp, 3, allNotesOff);
+        
+        Byte resetControllers[3] = { 0xB0+psgMidiChannels[i], 0x79 ,0x00};
+        myPacket = MIDIPacketListAdd(myPacketList, sizeof(buffer), myPacket, timeStamp, 3, resetControllers);
         
         if ((status = MIDISend(myMidiOutputPort, midiEndPointRef[i], myPacketList)))
         {

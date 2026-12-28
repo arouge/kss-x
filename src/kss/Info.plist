@@ -202,6 +202,16 @@
 			<key>NSDocumentClass</key>
 			<string>KSSDocument</string>
 		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>zip</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>NSDocumentClass</key>
+			<string>KSSDocument</string>
+		</dict>
 	</array>
 	<key>CFBundleExecutable</key>
 	<string>${EXECUTABLE_NAME}</string>
@@ -215,12 +225,16 @@
 	<string>KSS-X</string>
 	<key>CFBundlePackageType</key>
 	<string>k3ux</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.1.0</string>
 	<key>CFBundleSignature</key>
 	<string>KSSX</string>
 	<key>CFBundleVersion</key>
-	<string>1.0</string>
+	<string>1.1.0</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.music</string>
+	<key>NSDocumentAutosaveInPlace</key>
+	<true/>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>

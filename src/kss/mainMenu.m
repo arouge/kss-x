@@ -3,174 +3,209 @@
 #import "kssPlayer.h"
 #import "mixerController.h"
 #import "preferencesController.h"
-#import "devicesController.h"
+//#import "devicesController.h"
 #import "exportwave.h"
 #import "psgMidi.h"
 #import "sccMidi.h"
 #import "opllMidi.h"
+#import "equalizer.h"
+#import "mixingDesk.h"
+#import "studioMode.h"
+#import "darkAlert.h"
 
 @implementation mainMenu
 
-- (int) aleatoire:(int)min maximum:(int)max
-{
-    int value;
-    time_t t1;
-    do
-    {
-        t1=clock();
-        value=(int)rand()*t1/10000000;
-    }while (value < min || value > max);
-    return value;    
-}
-
-- (IBAction)volumeLow:(id)sender
-{
-	NSNotificationCenter *nc;
-
-	if([myKSS masterVolume]<=-255)
-	{
-		[myKSS changeMasterVolume:-255];
-	}
-	else
-	{	
-		[myKSS changeMasterVolume: [myKSS masterVolume]-5];
-	}
-	
-	nc = [NSNotificationCenter defaultCenter];
-	[nc postNotificationName:@"songFileChanged" object:nil];
-}
-
-- (IBAction)volumeHigh:(id)sender
-{
-	NSNotificationCenter *nc;
-
-	if([myKSS masterVolume]>=50)
-	{
-		[myKSS changeMasterVolume:50];
-	}
-	else
-	{	
-		[myKSS changeMasterVolume:[myKSS masterVolume]+5];
-	}
-	
-	nc = [NSNotificationCenter defaultCenter];
-	[nc postNotificationName:@"songFileChanged" object:nil];
-}
-
-- (IBAction)miniPlayerNextTen:(id)sender
-{
-}
-
-- (IBAction)miniPlayerPreviousTen:(id)sender
-{
-	[myKSS setSongNumber:[myKSS songNumber]-10];
-}
-
--(IBAction)replaySong:(id)sender
-{
-	[myKSS setSongNumber:[myKSS songNumber]];
-}
-
 - (IBAction)miniPlayerOpenKSS:(id)sender
 {
-    [_playerController openM3u:self];
+    [_playerController openFile];
 }
 
 - (void)awakeFromNib
 {
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    NSInteger prefVdpSpeed = [defaults integerForKey:vdpKey];
-    NSInteger prefFramRate = [defaults integerForKey:frameRateKey];
-    NSInteger prefBufferSize = [defaults integerForKey:bufferKey];
-    NSInteger prefCpuSpeed = [defaults integerForKey:cpuKey];
-    NSInteger prefMasterVolume = [defaults integerForKey:masterVolumeKey];
-    NSInteger psgVolume = [defaults integerForKey:psgVolumeKey];
-    NSInteger sccVolume = [defaults integerForKey:sccVolumeKey];
-    NSInteger oplVolume = [defaults integerForKey:oplVolumeKey];
-    NSInteger opllVolume = [defaults integerForKey:opllVolumeKey];
-    NSInteger defaultPlayTime = [defaults integerForKey:playTimeKey];
+    defaults = [NSUserDefaults standardUserDefaults];
+    
+    // ... tes lectures existantes (VDP, PlayTime, Masks) ...
+    NSInteger prefVdpSpeed = [defaults integerForKey:vdpSpeedKey];
+    defaultPlayTime = [defaults integerForKey:playTimeKey];
     NSInteger prefPsgMask = [defaults integerForKey:@"psgMask"];
     NSInteger prefSccMask = [defaults integerForKey:@"sccMask"];
     NSInteger prefOplMask = [defaults integerForKey:@"oplMask"];
     NSInteger prefOpllMask = [defaults integerForKey:@"opllMask"];
-
-	if (!prefVdpSpeed) prefVdpSpeed = 0;
-	[defaults setInteger:prefVdpSpeed forKey:vdpKey];
-	 
-	if (!prefFramRate) prefFramRate = 44100;
-	[defaults setInteger:prefFramRate forKey:frameRateKey];
-
-	if (!prefBufferSize) prefBufferSize = 8;
-	[defaults setInteger:prefBufferSize forKey:bufferKey];
-	
-	
-	if (!prefCpuSpeed) prefCpuSpeed = 0;
-	[defaults setInteger:prefCpuSpeed forKey:cpuKey];
-
-	if (!prefMasterVolume)  prefMasterVolume = 0;
-	[defaults setInteger:prefMasterVolume forKey:masterVolumeKey];
-	
-	if (!psgVolume)  psgVolume = 0;
-	[defaults setInteger:psgVolume forKey:psgVolumeKey];
-	
-	if (!sccVolume)  sccVolume = 0;
-	[defaults setInteger:sccVolume forKey:sccVolumeKey];
-	
-	if (!oplVolume)  oplVolume = 0;
-	[defaults setInteger:oplVolume forKey:oplVolumeKey];
-	
-	if (!opllVolume)  opllVolume = 0;
-	[defaults setInteger:opllVolume forKey:opllVolumeKey];
     
-    if (!defaultPlayTime)  defaultPlayTime = 90;
+    [NSWindow setAllowsAutomaticWindowTabbing:NO];
+    
+    // 1. Initialisation par défaut si nécessaire
+    if (!prefVdpSpeed) prefVdpSpeed = 0;
+    [defaults setInteger:prefVdpSpeed forKey:vdpSpeedKey];
+    
+    if (!defaultPlayTime) defaultPlayTime = 90;
     [defaults setInteger:defaultPlayTime forKey:playTimeKey];
     
-    [defaults setInteger:prefPsgMask forKey:@"psgMask"];
-    [defaults setInteger:prefSccMask forKey:@"sccMask"];
-    [defaults setInteger:prefOplMask forKey:@"oplMask"];
-    [defaults setInteger:prefOpllMask forKey:@"opllMask"];
-
-	//remoteControl = [[AppleRemote alloc] initWithDelegate: self];
-
-	//[remoteControl startListening: self];
-	
-	myKSS = [[kssObject alloc] init];
-	
-	[myKSS createAudio]; // Create Audio Stuff.
-
-	[myKSS setSongNumber:0];
-	[myKSS setVdpSpeed:prefVdpSpeed];
-
-    [myKSS setFrameRate:44100];
-    [myKSS setBufferSize:735];
-
-    [myKSS setCpuSpeed:prefCpuSpeed];
-    [myKSS setDefaultPlayTime:defaultPlayTime];
+    // 2. Création de l'objet KSS et Audio
+    myKSS = [[kssObject alloc] initWithCoordinator:self];
+    [myKSS createAudio];
     
-	[myKSS changeMasterVolume:prefMasterVolume];
-	[myKSS changePsgVolume:psgVolume];
-	[myKSS changeSccVolume:sccVolume];
-	[myKSS changeOplVolume:oplVolume];
-	[myKSS changeOpllVolume:opllVolume];
+    [mixingDesk installWithEngine:myKSS];
+    [studioMode install];
+    
+    // 3. Configuration du moteur
+    [myKSS setSongNumber:0];
+    [myKSS setVdpSpeed:prefVdpSpeed];
+   [myKSS setBufferSize:4096]; // Ton réglage parfait !
+    
     [myKSS setPsgMask:prefPsgMask];
     [myKSS setSccMask:prefSccMask];
     [myKSS setOplMask:prefOplMask];
     [myKSS setOpllMask:prefOpllMask];
-	[myKSS pause];
-	
-	[self displayPlayer:self];
+    
+    
+    [myKSS pause];
+    [self displayPlayer:self];
+    
+    _equalizer = [[equalizer alloc] initWithWindowNibName:@"equalizer" coordinator:self];
+    [_equalizer window];
+    
+    
+    id consentStatus = [[NSUserDefaults standardUserDefaults] objectForKey:@"AllowAutoUpdate"];
 
+        if (consentStatus == nil) {
+            [self promptForUpdateConsent];
+        }
+        
+        if ([[NSUserDefaults standardUserDefaults] boolForKey:@"AllowAutoUpdate"]) {
+            NSURL *urlMan = [NSURL URLWithString:[NSString stringWithFormat:@"https://www.city-hunter.org/kss-x/update.json"]];
+            NSURLRequest *request = [NSURLRequest requestWithURL:urlMan
+                                                     cachePolicy:NSURLRequestReloadIgnoringLocalAndRemoteCacheData
+                                                 timeoutInterval:10.0];
+            
+            [[[NSURLSession sharedSession] dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+                // 1. Si erreur ou pas de données, on sort en silence (mode auto)
+                if (!data || error) return;
+
+                // 2. Parsing du JSON
+                NSDictionary *json = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+                if (!json) return;
+
+                NSString *vServer = [json[@"version"] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+                NSString *vLocal = [[[[NSBundle mainBundle] infoDictionary] objectForKey:@"CFBundleVersion"] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+                
+                // 3. Si une mise à jour est trouvée
+                if (vServer && [self compareVersion:vLocal withVersion:vServer] == NSOrderedAscending) {
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        [self proposeUpdate:json];
+                    });
+                }
+            }] resume];
+        }
+    
+     
 }
 
+- (void)promptForUpdateConsent {
+    NSInteger answer = [darkAlert runWithTitle:@"Automatic update check"
+                                       message:@"Would you like KSS-X to look for a new version at launch? You can change this later in the Preferences."
+                                         notes:nil
+                                       buttons:[NSArray arrayWithObjects:@"Allow", @"Do not allow", nil]];
+    
+    [[NSUserDefaults standardUserDefaults] setBool:(answer == 0) forKey:@"AllowAutoUpdate"];
+    [[NSUserDefaults standardUserDefaults] synchronize];
+}
+
+// Nouvelle version : la même fenêtre au lancement et depuis le menu
+- (void)proposeUpdate:(NSDictionary *)json
+{
+    NSString *vServer = [json[@"version"] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    NSString *vLocal = [[[[NSBundle mainBundle] infoDictionary] objectForKey:@"CFBundleVersion"] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    
+    NSString *cLog = json[@"changelog"];
+    if (!cLog || [cLog length] == 0) {
+        cLog = @"Minor improvements and bug fixes.";
+    }
+    
+    NSInteger answer = [darkAlert runWithTitle:[NSString stringWithFormat:@"KSS-X %@ is available", vServer]
+                                       message:[NSString stringWithFormat:@"You have version %@. Here is what's new:", vLocal]
+                                         notes:cLog
+                                       buttons:[NSArray arrayWithObjects:@"Download", @"Later", nil]];
+    if (answer == 0) {
+        NSString *downloadUrl = json[@"download_url"];
+        if (downloadUrl) {
+            [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:downloadUrl]];
+        }
+    }
+}
+
+- (IBAction)updateCheck:(id)sender {
+    // --- MENU MANUEL ---
+//    NSURL *urlMan = [NSURL URLWithString:[NSString stringWithFormat:@"https://www.city-hunter.org/kss-x/update.json?t=%.0f", [[NSDate date] timeIntervalSince1970]]];
+    NSURL *urlMan = [NSURL URLWithString:[NSString stringWithFormat:@"https://www.city-hunter.org/kss-x/update.json"]];
+    NSURLRequest *request = [NSURLRequest requestWithURL:urlMan
+                                             cachePolicy:NSURLRequestReloadIgnoringLocalAndRemoteCacheData
+                                         timeoutInterval:10.0];
+    
+    [[[NSURLSession sharedSession] dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            
+            // 1. Réseau absent, ou réponse illisible
+            NSDictionary *json = data && !error ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
+            NSString *vServer = [json[@"version"] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+            if (!vServer) {
+                [darkAlert runWithTitle:@"Can't check for updates"
+                                message:@"The KSS-X site could not be reached. Please try again later."
+                                  notes:nil
+                                buttons:[NSArray arrayWithObject:@"OK"]];
+                return;
+            }
+            
+            // 2. Comparaison et affichage
+            NSString *vLocal = [[[[NSBundle mainBundle] infoDictionary] objectForKey:@"CFBundleVersion"] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+            if ([self compareVersion:vLocal withVersion:vServer] == NSOrderedAscending) {
+                [self proposeUpdate:json];
+            } else {
+                [darkAlert runWithTitle:@"KSS-X is up to date"
+                                message:[NSString stringWithFormat:@"You are already using the latest version (%@).", vLocal]
+                                  notes:nil
+                                buttons:[NSArray arrayWithObject:@"OK"]];
+            }
+        });
+    }] resume];
+}
+
+// Compare deux versions de type "1.2.3"
+// Retourne NSOrderedAscending si v1 < v2, NSOrderedSame si v1 == v2, NSOrderedDescending si v1 > v2
+- (NSComparisonResult)compareVersion:(NSString *)v1 withVersion:(NSString *)v2 {
+    NSArray<NSString *> *c1 = [v1 componentsSeparatedByString:@"."];
+    NSArray<NSString *> *c2 = [v2 componentsSeparatedByString:@"."];
+    
+    NSUInteger maxLen = MAX(c1.count, c2.count);
+    
+    for (NSUInteger i = 0; i < maxLen; i++) {
+        NSInteger n1 = (i < c1.count) ? [c1[i] integerValue] : 0;
+        NSInteger n2 = (i < c2.count) ? [c2[i] integerValue] : 0;
+        
+        if (n1 < n2) return NSOrderedAscending;
+        if (n1 > n2) return NSOrderedDescending;
+    }
+    return NSOrderedSame;
+}
+
+- (NSInteger)defaultPlayTime
+{
+    return defaultPlayTime;
+}
+
+- (void)setDefaultPlayTime:(NSInteger)time
+{
+    defaultPlayTime = time;
+    [defaults setInteger:defaultPlayTime forKey:playTimeKey];
+}
+/*
 - (IBAction)displayOpllMidi:(id)sender
 {
     dispatch_async(dispatch_get_main_queue(),^ {
-        
         if (_opllMidi == nil)
         {
             _opllMidi = [[opllMidi alloc] initWithWindowNibName:@"opllMidi"];
         }
-        
         if([[_opllMidi window] isVisible])
         {
             [[_opllMidi window] close];
@@ -185,12 +220,10 @@
 - (IBAction)displayPsgMidi:(id)sender
 {
     dispatch_async(dispatch_get_main_queue(),^ {
-
         if (_psgMidi == nil)
         {
             _psgMidi = [[psgMidi alloc] initWithWindowNibName:@"psgMidi"];
         }
-        
         if([[_psgMidi window] isVisible])
         {
             [[_psgMidi window] close];
@@ -205,31 +238,27 @@
 - (IBAction)displaySccMidi:(id)sender
 {
     dispatch_async(dispatch_get_main_queue(),^ {
-        
         if (_sccMidi == nil)
         {
             _sccMidi = [[sccMidi alloc] initWithWindowNibName:@"sccMidi"];
         }
-       
         if([[_sccMidi window] isVisible])
         {
             [[_sccMidi window] close];
         }
-        
         else
         {
             [_sccMidi showWindow:self];
         }
-       
     });
 }
-
+*/
 - (IBAction)displayAboutBox:(id)sender
 {
     dispatch_async(dispatch_get_main_queue(),^ {
     if (_aboutController == nil)
     {
-        _aboutController = [[aboutWindow alloc] initWithWindowNibName:@"aboutController"]; 
+        _aboutController = [[aboutWindow alloc] initWithWindowNibName:@"aboutController"];
     }
     [_aboutController showWindow:self];
     });
@@ -241,10 +270,7 @@
     {
         if (_playerController == nil)
         {
-            _playerController = [[kssPlayer alloc] initWithWindowNibName:@"kssPlayer"];
-            [myKSS  setPlayerAddress:_playerController];
-
-            [[_playerController window] close];
+            _playerController = [[kssPlayer alloc] initWithWindowNibName:@"kssPlayer" coordinator:self];
         }
         if([[_playerController window] isVisible])
         {
@@ -255,26 +281,6 @@
             [_playerController showWindow:self];
         }
     });
-    
-
-}
-
-- (IBAction)displayMixer:(id)sender
-{
-    dispatch_async(dispatch_get_main_queue(),^ {
-    if (_mixController == nil)
-    {
-        _mixController = [[mixerController alloc] initWithWindowNibName:@"mixerController"]; 
-    }
-	if([[_mixController window] isVisible])
-	{ 
-		[[_mixController window] close];
-	}
-	else
-	{
-		[_mixController showWindow:self];
-	}
-    });
 }
 
 - (IBAction)displayPreferencesWindow:(id)sender
@@ -282,66 +288,180 @@
     dispatch_async(dispatch_get_main_queue(),^ {
     if (_prefController == nil)
     {
-       _prefController = [[preferencesController alloc] initWithWindowNibName:@"preferences"]; 
+       _prefController = [[preferencesController alloc] initWithWindowNibName:@"preferences" coordinator:self];
     }
-	
+    
     [_prefController showWindow:self];
     });
 }
 
-- (IBAction)displayDevices:(id)sender
-{
-    dispatch_async(dispatch_get_main_queue(),^ {
-    if (_devController == nil)
-	{
-        _devController = [[devicesController alloc] initWithWindowNibName:@"devicesController"]; 
-    }
-	if([[_devController window] isVisible])
-	{ 
-		[[_devController window] close];
-	}
-	else
-	{
-		[_devController showWindow:self];
-	}
-    });
-}
 
 - (IBAction)displayExport:(id)sender
 {
     dispatch_async(dispatch_get_main_queue(),^ {
-	if (_exportwave == nil)
-	{
-        _exportwave = [[exportwave alloc] initWithWindowNibName:@"export"]; 
-	}
-	
-	if([[_exportwave window] isVisible])
-	{ 
-		[[_exportwave window] close];
-	}
-	else
-	{
-		[_exportwave showWindow:self];
-	}
+    if (_exportwave == nil)
+    {
+        _exportwave = [[exportwave alloc] initWithWindowNibName:@"export"];
+    }
+    
+    if([[_exportwave window] isVisible])
+    {
+        [[_exportwave window] close];
+    }
+    else
+    {
+        [_exportwave showWindow:self];
+    }
     });
 }
 
-- (IBAction)miniPlayerNext:(id)sender
-{	
-	[_playerController next:sender];	
-}
-
-- (IBAction)miniPlayerPrevious:(id)sender
+- (IBAction)displayEqualizer:(id)sender
 {
-	[_playerController previous:sender];
-}
-
-- (BOOL)application:NSApp openFile:(NSString *)filename {
-    [myKSS setm3uFileLocation:filename type:[filename pathExtension]];
-    [_playerController openFile];
+    dispatch_async(dispatch_get_main_queue(),^ {
+        if (_equalizer == nil)
+        {
+            _equalizer = [[equalizer alloc] initWithWindowNibName:@"equalizer" coordinator:self];
+        }
     
-     return TRUE;
+        if([[_equalizer window] isVisible])
+        {
+            [[_equalizer window] close];
+        }
+        else
+        {
+            [_equalizer showWindow:self];
+        }
+    });
 }
-	
-@end
 
+- (void)setfile:(NSString *)fileName
+{
+    if (!fileName) return;
+    if(![fileName isEqualToString:m_fileName])
+        [myKSS setKssFile:fileName];
+
+    m_fileName = [fileName copy];
+    return;
+}
+
+- (void)setTrack:(NSInteger)trackNumber
+{
+    if([myKSS fileOpen])
+    {
+        [myKSS setSongNumber:(int)trackNumber];
+        [myKSS play];
+    }
+}
+
+- (void)timeUpdated
+{
+    [_playerController timeUpdated];
+}
+
+-(void)setPsgMask:(NSInteger)psgMask
+{
+    if([myKSS fileOpen])
+        [myKSS setPsgMask:psgMask];
+}
+
+-(NSInteger)psgMask
+{
+        return [myKSS psgMask];
+}
+
+-(NSInteger)sccMask
+{
+        return [myKSS sccMask];
+}
+
+-(NSInteger)oplMask
+{
+        return [myKSS oplMask];
+}
+
+-(NSInteger)opllMask
+{
+        return [myKSS opllMask];
+}
+
+-(void)setSccMask:(NSInteger)sccMask
+{
+    if([myKSS fileOpen])
+        [myKSS setSccMask:sccMask];
+}
+
+-(void)setOplMask:(NSInteger)oplMask
+{
+    if([myKSS fileOpen])
+        [myKSS setOplMask:oplMask];
+}
+
+
+-(void)setOpllMask:(NSInteger)opllMask
+{
+    if([myKSS fileOpen])
+        [myKSS setOpllMask:opllMask];
+}
+/*
+-(void)setOpllPan:(NSInteger)channel value:(NSInteger)value
+{
+    if([myKSS fileOpen])
+        [myKSS setOpllPan:channel value:value];
+}
+*/
+- (void)togglePause
+{
+    if([myKSS fileOpen])
+        [myKSS togglePause];
+}
+- (NSInteger)getVdpSpeed
+{
+    return [myKSS getVdpSpeed];
+}
+
+- (void)setVdpSpeed:(NSInteger)vdpSpeed
+{
+    [myKSS setVdpSpeed:vdpSpeed];
+}
+
+- (void)resetTime
+{
+    [_playerController resetTime];
+}
+
+-(void)volumeChange:(id)volume
+{
+    [myKSS volumeChange:volume];
+}
+
+- (void)setEqualizerGain:(id)gain forBand:(int)band
+{
+    [myKSS setEqualizerGain:gain forSliderIndex:band];
+}
+
+- (void)setEqualizerEnabled:(id)status
+{
+    [myKSS setEqualizerEnabled: status];
+}
+
+- (void)setReverbWetness:(id)wetness
+{
+    [myKSS setReverbWetness:wetness];
+}
+
+- (void)application:(NSApplication *)sender openFiles:(NSArray<NSString *> *)filenames {
+    // macOS peut envoyer plusieurs fichiers d'un coup
+    for (NSString *path in filenames) {
+        [_playerController openRecent:path];
+        //NSLog(@"file = %@", filenames);
+      //  [self monSystemeDeLectureDeKSS:path];
+    }
+}
+
+- (void)setBusVolume:(id)bus
+{
+    [myKSS setBusVolume:bus];
+}
+
+
+@end
