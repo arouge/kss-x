@@ -1,43 +1,34 @@
-/****************************************************************************
-
-  emu2149.c -- YM2149/AY-3-8910 emulator by Mitsutaka Okazaki 2001-2016
-
-  2001 04-28 : Version 1.00beta -- 1st Beta Release.
-  2001 08-14 : Version 1.10
-  2001 10-03 : Version 1.11     -- Added PSG_set_quality().
-  2002 03-02 : Version 1.12     -- Removed PSG_init & PSG_close.
-  2002 10-13 : Version 1.14     -- Fixed the envelope unit.
-  2003 09-19 : Version 1.15     -- Added PSG_setMask and PSG_toggleMask
-  2004 01-11 : Version 1.16     -- Fixed the envelope problem where the envelope 
-                                   frequency register is written before key-on.
-  2015 12-13 : Version 1.17     -- Changed own integer types to C99 stdint.h types.
-  2016 09-06 : Version 1.20     -- Support per-channel output.
-
-  References:
-    psg.vhd        -- 2000 written by Kazuhiro Tsujikawa.
-    s_fme7.c       -- 1999,2000 written by Mamiya (NEZplug).
-    ay8910.c       -- 1998-2001 Author unknown (MAME).
-    MSX-Datapack   -- 1991 ASCII Corp.
-    AY-3-8910 data sheet
-    
-*****************************************************************************/
-#import <stdio.h>
-#import <stdlib.h>
-#import <string.h>
-#import "emu2149.h"
+/**
+ * emu2149 v1.42
+ * https://github.com/digital-sound-antiques/emu2149
+ * Copyright (C) 2001-2022 Mitsutaka Okazaki
+ *
+ * This source refers to the following documents. The author would like to thank all the authors who have
+ * contributed to the writing of them.
+ * - psg.vhd        -- 2000 written by Kazuhiro Tsujikawa.
+ * - s_fme7.c       -- 1999,2000 written by Mamiya (NEZplug).
+ * - ay8910.c       -- 1998-2001 Author unknown (MAME).
+ * - MSX-Datapack   -- 1991 ASCII Corp.
+ * - AY-3-8910 data sheet
+ */
+#include <stdlib.h>
+#include <string.h>
+#include "emu2149.h"
 
 static uint32_t voltbl[2][32] = {
+  /* YM2149 - 32 steps */
   {0x00, 0x01, 0x01, 0x02, 0x02, 0x03, 0x03, 0x04, 0x05, 0x06, 0x07, 0x09,
    0x0B, 0x0D, 0x0F, 0x12,
    0x16, 0x1A, 0x1F, 0x25, 0x2D, 0x35, 0x3F, 0x4C, 0x5A, 0x6A, 0x7F, 0x97,
    0xB4, 0xD6, 0xFF, 0xFF},
-  {0x00, 0x00, 0x01, 0x01, 0x02, 0x02, 0x03, 0x03, 0x05, 0x05, 0x07, 0x07,
-   0x0B, 0x0B, 0x0F, 0x0F,
-   0x16, 0x16, 0x1F, 0x1F, 0x2D, 0x2D, 0x3F, 0x3F, 0x5A, 0x5A, 0x7F, 0x7F,
-   0xB4, 0xB4, 0xFF, 0xFF}
+  /* AY-3-8910 - 16 steps */
+  {0x00, 0x00, 0x03, 0x03, 0x04, 0x04, 0x06, 0x06, 0x09, 0x09, 0x0D, 0x0D,
+   0x12, 0x12, 0x1D, 0x1D,
+   0x22, 0x22, 0x37, 0x37, 0x4D, 0x4D, 0x62, 0x62, 0x82, 0x82, 0xA6, 0xA6,
+   0xD0, 0xD0, 0xFF, 0xFF}
 };
 
-static uint8_t regmsk[16] = {
+static const uint8_t regmsk[16] = {
     0xff, 0x0f, 0xff, 0x0f, 0xff, 0x0f, 0x1f, 0x3f, 
     0x1f, 0x1f, 0x1f, 0xff, 0xff, 0x0f, 0xff, 0xff
 };
@@ -47,48 +38,79 @@ static uint8_t regmsk[16] = {
 static void
 internal_refresh (PSG * psg)
 {
+  uint32_t f_master = psg->clk;
+  
+  if (psg->clk_div)
+    f_master /= 2;
+
   if (psg->quality)
   {
     psg->base_incr = 1 << GETA_BITS;
-    psg->realstep = (uint32_t) ((1 << 31) / psg->rate);
-    psg->psgstep = (uint32_t) ((1 << 31) / (psg->clk / 16));
+    psg->realstep = f_master;
+    psg->psgstep = psg->rate * 8;
     psg->psgtime = 0;
+    psg->freq_limit = (uint32_t)(f_master / 16 / (psg->rate / 2));
   }
   else
   {
-    psg->base_incr =
-      (uint32_t) ((double) psg->clk * (1 << GETA_BITS) / (16 * psg->rate));
+    psg->base_incr = (uint32_t)((double)f_master * (1 << GETA_BITS) / 8 / psg->rate);
+    psg->freq_limit = 0;
+  }
+}
+
+void 
+PSG_setClock(PSG *psg, uint32_t clock)
+{
+  if (psg->clk != clock) {
+    psg->clk = clock;
+    internal_refresh(psg);
+  }
+}
+
+void 
+PSG_setClockDivider(PSG *psg, uint8_t enable)
+{
+  if (psg->clk_div != enable) {
+    psg->clk_div = enable;  
+    internal_refresh (psg);
   }
 }
 
 void
-PSG_set_rate (PSG * psg, uint32_t r)
+PSG_setRate (PSG * psg, uint32_t rate)
 {
-  psg->rate = r ? r : 44100;
-  internal_refresh (psg);
+  uint32_t r = rate ? rate : 44100;
+  if (psg->rate != r) {
+    psg->rate = r;
+    internal_refresh(psg);
+  }
 }
 
 void
-PSG_set_quality (PSG * psg, uint32_t q)
+PSG_setQuality (PSG * psg, uint8_t q)
 {
-  psg->quality = q;
-  internal_refresh (psg);
+  if (psg->quality != q) {
+    psg->quality = q;
+    internal_refresh(psg);
+  }
 }
 
 PSG *
-PSG_new (uint32_t c, uint32_t r)
+PSG_new (uint32_t clock, uint32_t rate)
 {
   PSG *psg;
 
-  psg = (PSG *) malloc (sizeof (PSG));
+  psg = (PSG *) calloc (1, sizeof (PSG));
   if (psg == NULL)
     return NULL;
 
-  PSG_setVolumeMode (psg, EMU2149_VOL_DEFAULT);
-  psg->clk = c;
-  psg->rate = r ? r : 44100;
-  PSG_set_quality (psg, 0);
-
+  PSG_setVolumeMode(psg, 0);
+  psg->clk = clock;
+  psg->clk_div = 0;
+  psg->rate = rate ? rate : 44100;
+  psg->quality = 0;
+  internal_refresh(psg);
+  PSG_setMask(psg, 0x00);
   return psg;
 }
 
@@ -98,13 +120,13 @@ PSG_setVolumeMode (PSG * psg, int type)
   switch (type)
   {
   case 1:
-    psg->voltbl = voltbl[EMU2149_VOL_YM2149];
+    psg->voltbl = voltbl[0]; /* YM2149 */
     break;
   case 2:
-    psg->voltbl = voltbl[EMU2149_VOL_AY_3_8910];
+    psg->voltbl = voltbl[1]; /* AY-3-8910 */
     break;
   default:
-    psg->voltbl = voltbl[EMU2149_VOL_DEFAULT];
+    psg->voltbl = voltbl[0]; /* fallback: YM2149 */
     break;
   }
 }
@@ -142,7 +164,7 @@ PSG_reset (PSG * psg)
 
   for (i = 0; i < 3; i++)
   {
-    psg->count[i] = 0x1000;
+    psg->count[i] = 0;
     psg->freq[i] = 0;
     psg->edge[i] = 0;
     psg->volume[i] = 0;
@@ -156,10 +178,10 @@ PSG_reset (PSG * psg)
   psg->adr = 0;
 
   psg->noise_seed = 0xffff;
-  psg->noise_count = 0x40;
+  psg->noise_scaler = 0;
+  psg->noise_count = 0;
   psg->noise_freq = 0;
 
-  psg->env_volume = 0;
   psg->env_ptr = 0;
   psg->env_freq = 0;
   psg->env_count = 0;
@@ -185,7 +207,6 @@ uint8_t
 PSG_readReg (PSG * psg, uint32_t reg)
 {
   return (uint8_t) (psg->reg[reg & 0x1f]);
-
 }
 
 void
@@ -202,7 +223,7 @@ update_output (PSG * psg)
 {
 
   int i, noise;
-  uint32_t incr;
+  uint8_t incr;
 
   psg->base_count += psg->base_incr;
   incr = (psg->base_count >> GETA_BITS);
@@ -210,7 +231,8 @@ update_output (PSG * psg)
 
   /* Envelope */
   psg->env_count += incr;
-  while (psg->env_count>=0x10000 && psg->env_freq!=0)
+
+  if (psg->env_count >= psg->env_freq)
   {
     if (!psg->env_pause)
     {
@@ -226,7 +248,7 @@ update_output (PSG * psg)
       {
         if (psg->env_alternate^psg->env_hold) psg->env_face ^= 1;
         if (psg->env_hold) psg->env_pause = 1;
-        psg->env_ptr = psg->env_face?0:0x1f;       
+        psg->env_ptr = psg->env_face ? 0 : 0x1f;       
       }
       else
       {
@@ -235,17 +257,28 @@ update_output (PSG * psg)
       }
     }
 
-    psg->env_count -= psg->env_freq;
+    if (psg->env_freq >= incr) 
+      psg->env_count -= psg->env_freq;
+    else
+      psg->env_count = 0;
   }
 
   /* Noise */
   psg->noise_count += incr;
-  if (psg->noise_count & 0x40)
+  if (psg->noise_count >= psg->noise_freq)
   {
-    if (psg->noise_seed & 1)
-      psg->noise_seed ^= 0x24000;
-    psg->noise_seed >>= 1;
-    psg->noise_count -= psg->noise_freq?psg->noise_freq:(1<<1);
+    psg->noise_scaler ^= 1;
+    if (psg->noise_scaler) 
+    { 
+      if (psg->noise_seed & 1)
+        psg->noise_seed ^= 0x24000;
+      psg->noise_seed >>= 1;
+    }
+    
+    if (psg->noise_freq >= incr)
+      psg->noise_count -= psg->noise_freq;
+    else
+      psg->noise_count = 0;
   }
   noise = psg->noise_seed & 1;
 
@@ -253,81 +286,72 @@ update_output (PSG * psg)
   for (i = 0; i < 3; i++)
   {
     psg->count[i] += incr;
-    if (psg->count[i] & 0x1000)
+    if (psg->count[i] >= psg->freq[i])
     {
-      if (psg->freq[i] > 1)
-      {
-        psg->edge[i] = !psg->edge[i];
+      psg->edge[i] = !psg->edge[i];
+
+      if (psg->freq[i] >= incr) 
         psg->count[i] -= psg->freq[i];
-      }
       else
-      {
-        psg->edge[i] = 1;
-      }
+        psg->count[i] = 0;
     }
-      
-    if ( (!(psg->mask&PSG_MASK_CH(i))) && (!(psg->mask&PSG_MASK_CH(i+3))))
-      {
 
-          if ((psg->tmask[i]||psg->edge[i]) && (psg->nmask[i]||noise))
-          {
-              if (!(psg->volume[i] & 32))
-                  psg->ch_out[i] += (psg->voltbl[psg->volume[i] & 31] << 4);
-              else
-                  psg->ch_out[i] += (psg->voltbl[psg->env_ptr] << 4);
-          }
-      }
-      if  ((psg->mask&PSG_MASK_CH(i)) && !(psg->mask&PSG_MASK_CH(i+3)))
-      {
-          if ((noise) && !(psg->nmask[i]))
-          {
-              if (!(psg->volume[i] & 32))
-                  psg->ch_out[i] += (psg->voltbl[psg->volume[i] & 31] << 4);
-              else
-                  psg->ch_out[i] += (psg->voltbl[psg->env_ptr] << 4);
-          }
-      }
-    
-      if  ( !(psg->mask&PSG_MASK_CH(i)) && (psg->mask&PSG_MASK_CH(i+3)) )
-      {
-          /* bruit seul (son coupe dans R7) : plus rien a jouer, sinon le volume sort tel quel */
-          if (psg->tmask[i] ? psg->nmask[i] : psg->edge[i])
-          {
-              if (!(psg->volume[i] & 32))
-                psg->ch_out[i] += (psg->voltbl[psg->volume[i] & 31] << 4);
-              else
-                psg->ch_out[i] += (psg->voltbl[psg->env_ptr] << 4);
-          }
-      }
+    if (0 < psg->freq_limit && psg->freq[i] <= psg->freq_limit && psg->nmask[i]) 
+    {
+      /* Mute the channel if the pitch is higher than the Nyquist frequency at the current sample rate, 
+       * to prevent aliased or broken tones from being generated. Of course, this logic doesn't exist 
+       * on the actual chip, but practically all tones higher than the Nyquist frequency are usually 
+       * removed by a low-pass circuit somewhere, so we here halt the output. */
+      psg->edge[i] = 1; /* KSS-X : niveau constant, sinon les voix et enveloppes jouees par le volume se taisent */
+    }
 
-    psg->ch_out[i] >>= 1;
+    if (psg->mask & PSG_MASK_CH(i)) 
+    {
+      psg->ch_out[i] = 0;
+      continue;
+    }
 
+    if ((psg->tmask[i]||psg->edge[i]) && (psg->nmask[i]||noise))
+    {
+      if (!(psg->volume[i] & 32)) 
+        psg->ch_out[i] = (psg->voltbl[psg->volume[i] & 31] << 4);
+      else 
+        psg->ch_out[i] = (psg->voltbl[psg->env_ptr] << 4);
+    }
+    else 
+    {
+      psg->ch_out[i] = 0;
+    }
   }
-
 }
 
 static inline int16_t 
-mix_output(PSG *psg) {
-  return (int16_t)(psg->out = psg->ch_out[0] + psg->ch_out[1] + psg->ch_out[2]);
+mix_output(PSG *psg) 
+{
+  return (int16_t)(psg->ch_out[0] + psg->ch_out[1] + psg->ch_out[2]);
 }
 
 int16_t
 PSG_calc (PSG * psg)
 {
-  if (!psg->quality) {
-    update_output(psg);
-    return mix_output(psg);
-  }
-
-  /* Simple rate converter */
-  while (psg->realstep > psg->psgtime)
+  if (!psg->quality) 
   {
-    psg->psgtime += psg->psgstep;
     update_output(psg);
+    psg->out = mix_output(psg);
   }
-  psg->psgtime = psg->psgtime - psg->realstep;
-
-  return mix_output(psg);
+  else
+  {
+    /* Simple rate converter (See README for detail). */
+    while (psg->realstep > psg->psgtime)
+    {
+      psg->psgtime += psg->psgstep;
+      update_output(psg);
+      psg->out += mix_output(psg);
+      psg->out >>= 1;
+    }
+    psg->psgtime -= psg->realstep;
+  }
+  return psg->out;
 }
 
 void
@@ -339,7 +363,8 @@ PSG_writeReg (PSG * psg, uint32_t reg, uint32_t val)
 
   val &= regmsk[reg];
 
-  psg->reg[reg] = (uint8_t) (val & 0xff);
+  psg->reg[reg] = (uint8_t) val;
+
   switch (reg)
   {
   case 0:
@@ -353,7 +378,7 @@ PSG_writeReg (PSG * psg, uint32_t reg, uint32_t val)
     break;
 
   case 6:
-    psg->noise_freq = (val & 31) << 1;
+    psg->noise_freq = val & 31;
     break;
 
   case 7:
@@ -383,8 +408,7 @@ PSG_writeReg (PSG * psg, uint32_t reg, uint32_t val)
     psg->env_hold = val & 1;
     psg->env_face = psg->env_attack;
     psg->env_pause = 0;
-    psg->env_count = 0x10000 - psg->env_freq;
-    psg->env_ptr = psg->env_face?0:0x1f;
+    psg->env_ptr = psg->env_face ? 0 : 0x1f;
     break;
 
   case 14:
