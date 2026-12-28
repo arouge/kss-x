@@ -1,5 +1,27 @@
 KSS-X V1.x.x Change log
 
+Version 1.2.0
+=============
+
+KSS-X opens up: drag songs out, drop files in, and take every voice with you.
+
+NEW
+- Drag songs from the playlist to the Finder: they become WAV files that sound like your mix, equalizer and reverb included.
+- Hold Option while you drag to get a folder with one WAV per voice. In the Preferences, choose what the voices keep: volume, pan, equalizer, reverb and fade out.
+- Search the playlist by title (Cmd-F), and select several songs at once.
+- The spectrum of the music, behind the waveform. It follows the equalizer and the reverb.
+- Songs fade out at the end. If the playlist gives a fade time, KSS-X uses it.
+- Drop a file on the player, or on the KSS-X icon, to open it.
+
+IMPROVED
+- RANDOMIZE and IGNORE TIME are remembered the next time you open KSS-X.
+- Exported files are named after their place in the playlist: 08-Title.wav.
+
+FIXED
+- Double-clicking a song or a playlist in the Finder now plays it.
+- The Export window now respects the equalizer bypass.
+
+
 Version 1.1
 ===========
 
@@ -50,14 +72,14 @@ FIXED
    - Fix a cache issue with automatic update check
 1.0.3
    - change the application bundle domain to org.city-hunter.kss-x
-   * All saved settings are lost unless you rename the property file. 
+   * All saved settings are lost unless you rename the property file.
 1.0.2
    - Added automatic update check at launch
    - Added a user consent message to authorize the appliction to check for update automatically
-   * Note, the application connects to https://www.city-hunter.org/kss-x/update.json to check the update. 
+   * Note, the application connects to https://www.city-hunter.org/kss-x/update.json to check the update.
 1.0.1
    - Added Check for updates feature (Manual)
-1.0.0 
+1.0.0
    - New build using a better internal messaging system
    - Added 31 bands equalizer divided on 9 group (each slider impact various band)
    - Added a Core Audio Volume Slider
