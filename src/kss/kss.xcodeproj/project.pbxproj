@@ -8,39 +8,12 @@
 
 /* Begin PBXBuildFile section */
 		6603B08509E9AB3F001A13F8 /* mainMenu.m in Sources */ = {isa = PBXBuildFile; fileRef = 665A8A3809E9175A007E842C /* mainMenu.m */; };
-		660817512F695964004B49A9 /* msx-music.png in Resources */ = {isa = PBXBuildFile; fileRef = 660817502F695964004B49A9 /* msx-music.png */; };
 		6608468D0A07FF3500A330DF /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6608468C0A07FF3500A330DF /* CoreFoundation.framework */; };
-		662317C809F7F41D00B8BB58 /* switzerland.icns in Resources */ = {isa = PBXBuildFile; fileRef = 662317C709F7F41D00B8BB58 /* switzerland.icns */; };
-		662317DA09F7F77E00B8BB58 /* skip_forward_active.png in Resources */ = {isa = PBXBuildFile; fileRef = 662317D609F7F77E00B8BB58 /* skip_forward_active.png */; };
-		662317DB09F7F77E00B8BB58 /* skip_forward_blue.png in Resources */ = {isa = PBXBuildFile; fileRef = 662317D709F7F77E00B8BB58 /* skip_forward_blue.png */; };
-		662317DC09F7F77E00B8BB58 /* skip_previous_active.png in Resources */ = {isa = PBXBuildFile; fileRef = 662317D809F7F77E00B8BB58 /* skip_previous_active.png */; };
-		662317DD09F7F77E00B8BB58 /* skip_previous_blue.png in Resources */ = {isa = PBXBuildFile; fileRef = 662317D909F7F77E00B8BB58 /* skip_previous_blue.png */; };
-		662317E309F7F80000B8BB58 /* display.png in Resources */ = {isa = PBXBuildFile; fileRef = 662317E209F7F80000B8BB58 /* display.png */; };
-		662317E709F7F85500B8BB58 /* pause.png in Resources */ = {isa = PBXBuildFile; fileRef = 662317E409F7F85500B8BB58 /* pause.png */; };
-		662317E809F7F85500B8BB58 /* play_blue.png in Resources */ = {isa = PBXBuildFile; fileRef = 662317E509F7F85500B8BB58 /* play_blue.png */; };
-		662317E909F7F85500B8BB58 /* play.png in Resources */ = {isa = PBXBuildFile; fileRef = 662317E609F7F85500B8BB58 /* play.png */; };
-		662317EB09F7FA0B00B8BB58 /* stop.png in Resources */ = {isa = PBXBuildFile; fileRef = 662317EA09F7FA0B00B8BB58 /* stop.png */; };
-		662317ED09F7FA3300B8BB58 /* stop_blue.png in Resources */ = {isa = PBXBuildFile; fileRef = 662317EC09F7FA3300B8BB58 /* stop_blue.png */; };
-		662317F209F7FA6500B8BB58 /* previous_active.png in Resources */ = {isa = PBXBuildFile; fileRef = 662317F009F7FA6500B8BB58 /* previous_active.png */; };
-		662317F309F7FA6500B8BB58 /* previous_blue.png in Resources */ = {isa = PBXBuildFile; fileRef = 662317F109F7FA6500B8BB58 /* previous_blue.png */; };
-		662317F609F7FA7000B8BB58 /* next_active.png in Resources */ = {isa = PBXBuildFile; fileRef = 662317F409F7FA7000B8BB58 /* next_active.png */; };
-		662317F709F7FA7000B8BB58 /* next_blue.png in Resources */ = {isa = PBXBuildFile; fileRef = 662317F509F7FA7000B8BB58 /* next_blue.png */; };
-		662317FA09F7FA8700B8BB58 /* volume_high.png in Resources */ = {isa = PBXBuildFile; fileRef = 662317F809F7FA8700B8BB58 /* volume_high.png */; };
-		662317FB09F7FA8700B8BB58 /* volume_low.png in Resources */ = {isa = PBXBuildFile; fileRef = 662317F909F7FA8700B8BB58 /* volume_low.png */; };
-		6623180209F7FDD000B8BB58 /* playlistdrawer_active.png in Resources */ = {isa = PBXBuildFile; fileRef = 6623180009F7FDD000B8BB58 /* playlistdrawer_active.png */; };
-		6623180309F7FDD000B8BB58 /* playlistdrawer_blue.png in Resources */ = {isa = PBXBuildFile; fileRef = 6623180109F7FDD000B8BB58 /* playlistdrawer_blue.png */; };
 		6623180909F8061000B8BB58 /* kssPlayer.m in Sources */ = {isa = PBXBuildFile; fileRef = 6623180809F8061000B8BB58 /* kssPlayer.m */; };
-		6623196709F81C3000B8BB58 /* pause_blue.png in Resources */ = {isa = PBXBuildFile; fileRef = 6623196609F81C3000B8BB58 /* pause_blue.png */; };
-		6649788309ED91E600E59B09 /* preferences.nib in Resources */ = {isa = PBXBuildFile; fileRef = 6649788209ED91E600E59B09 /* preferences.nib */; };
 		6649788909ED939800E59B09 /* preferencesController.m in Sources */ = {isa = PBXBuildFile; fileRef = 6649788709ED939700E59B09 /* preferencesController.m */; };
 		664ADBBA10279D990069D8BA /* exportwave.m in Sources */ = {isa = PBXBuildFile; fileRef = 664D607D0C355EF7005456BC /* exportwave.m */; };
 		664E88040AE368B10027A4A8 /* kss.icns in Resources */ = {isa = PBXBuildFile; fileRef = 664E88030AE368B10027A4A8 /* kss.icns */; };
 		664FF52D09F3FD9F00B34D72 /* aboutWindow.m in Sources */ = {isa = PBXBuildFile; fileRef = 664FF52C09F3FD9F00B34D72 /* aboutWindow.m */; };
-		665A76620A026C8000D8503D /* equalizerdrawer_active.png in Resources */ = {isa = PBXBuildFile; fileRef = 665A76600A026C8000D8503D /* equalizerdrawer_active.png */; };
-		665A76630A026C8000D8503D /* equalizerdrawer_blue.png in Resources */ = {isa = PBXBuildFile; fileRef = 665A76610A026C8000D8503D /* equalizerdrawer_blue.png */; };
-		665A76660A026D4E00D8503D /* volumeslider_blue.png in Resources */ = {isa = PBXBuildFile; fileRef = 665A76640A026D4E00D8503D /* volumeslider_blue.png */; };
-		665A76670A026D4E00D8503D /* volumeslider_normal.png in Resources */ = {isa = PBXBuildFile; fileRef = 665A76650A026D4E00D8503D /* volumeslider_normal.png */; };
-		665A76690A026D5D00D8503D /* volumetrack.png in Resources */ = {isa = PBXBuildFile; fileRef = 665A76680A026D5D00D8503D /* volumetrack.png */; };
 		6665D50009E7072100114586 /* AudioUnit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6665D4FF09E7072100114586 /* AudioUnit.framework */; };
 		6665D51209E7076300114586 /* CoreAudio.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6665D51009E7076300114586 /* CoreAudio.framework */; };
 		6665D51D09E7079A00114586 /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6665D51C09E7079A00114586 /* AudioToolbox.framework */; };
@@ -52,12 +25,10 @@
 		668E162830E27C3400B1411B /* darkAlert.m in Sources */ = {isa = PBXBuildFile; fileRef = 668E162730E27C3400B1411B /* darkAlert.m */; };
 		669FEB7C114CEE4100918942 /* m3uParser.m in Sources */ = {isa = PBXBuildFile; fileRef = 669FEB7B114CEE4100918942 /* m3uParser.m */; };
 		66A8E2C82F6C02810042243D /* equalizer.m in Sources */ = {isa = PBXBuildFile; fileRef = 66A8E2C62F6C02810042243D /* equalizer.m */; };
-		66B2D45B2EB4F1CC0075FED8 /* icon.png in Resources */ = {isa = PBXBuildFile; fileRef = 66B2D45A2EB4F1CC0075FED8 /* icon.png */; };
 		66B7039D0ADC103B0005B78E /* credits.rtf in Resources */ = {isa = PBXBuildFile; fileRef = 66B7039C0ADC103B0005B78E /* credits.rtf */; };
 		66B93EA50AE3963A005A4622 /* kss-file.icns in Resources */ = {isa = PBXBuildFile; fileRef = 66B93EA40AE3963A005A4622 /* kss-file.icns */; };
 		66BB1B4D124BF8A400199B92 /* CoreMIDI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 66BB1B4C124BF8A400199B92 /* CoreMIDI.framework */; };
 		66DAB4F40EBB4CA60060298F /* k3u-file.icns in Resources */ = {isa = PBXBuildFile; fileRef = 66DAB4F30EBB4CA60060298F /* k3u-file.icns */; };
-		66DD8C4E103AB9F100D3C2A8 /* kssPlayer.xib in Resources */ = {isa = PBXBuildFile; fileRef = 66DD8C4D103AB9F100D3C2A8 /* kssPlayer.xib */; };
 		66DF0AE32F804C2C009852FD /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 66DF0AE22F804C2C009852FD /* MainMenu.xib */; };
 		66FA64210A2D6598003DED3B /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 29B97324FDCFA39411CA2CEA /* AppKit.framework */; };
 		786325AC1B868D47006412FC /* opllMidi.m in Sources */ = {isa = PBXBuildFile; fileRef = 786325AA1B868D47006412FC /* opllMidi.m */; };
@@ -76,32 +47,10 @@
 		29B97324FDCFA39411CA2CEA /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = /System/Library/Frameworks/AppKit.framework; sourceTree = "<absolute>"; };
 		29B97325FDCFA39411CA2CEA /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = /System/Library/Frameworks/Foundation.framework; sourceTree = "<absolute>"; };
 		32CA4F630368D1EE00C91783 /* kss_Prefix.pch */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = kss_Prefix.pch; sourceTree = "<group>"; };
-		660817502F695964004B49A9 /* msx-music.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "msx-music.png"; sourceTree = "<group>"; };
 		660846870A07FF1700A330DF /* Carbon.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Carbon.framework; path = /System/Library/Frameworks/Carbon.framework; sourceTree = "<absolute>"; };
 		6608468C0A07FF3500A330DF /* CoreFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreFoundation.framework; path = /System/Library/Frameworks/CoreFoundation.framework; sourceTree = "<absolute>"; };
-		662317C709F7F41D00B8BB58 /* switzerland.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = switzerland.icns; sourceTree = "<group>"; };
-		662317D609F7F77E00B8BB58 /* skip_forward_active.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = skip_forward_active.png; sourceTree = "<group>"; };
-		662317D709F7F77E00B8BB58 /* skip_forward_blue.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = skip_forward_blue.png; sourceTree = "<group>"; };
-		662317D809F7F77E00B8BB58 /* skip_previous_active.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = skip_previous_active.png; sourceTree = "<group>"; };
-		662317D909F7F77E00B8BB58 /* skip_previous_blue.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = skip_previous_blue.png; sourceTree = "<group>"; };
-		662317E209F7F80000B8BB58 /* display.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = display.png; sourceTree = "<group>"; };
-		662317E409F7F85500B8BB58 /* pause.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = pause.png; sourceTree = "<group>"; };
-		662317E509F7F85500B8BB58 /* play_blue.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = play_blue.png; sourceTree = "<group>"; };
-		662317E609F7F85500B8BB58 /* play.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = play.png; sourceTree = "<group>"; };
-		662317EA09F7FA0B00B8BB58 /* stop.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = stop.png; sourceTree = "<group>"; };
-		662317EC09F7FA3300B8BB58 /* stop_blue.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = stop_blue.png; sourceTree = "<group>"; };
-		662317F009F7FA6500B8BB58 /* previous_active.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = previous_active.png; sourceTree = "<group>"; };
-		662317F109F7FA6500B8BB58 /* previous_blue.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = previous_blue.png; sourceTree = "<group>"; };
-		662317F409F7FA7000B8BB58 /* next_active.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = next_active.png; sourceTree = "<group>"; };
-		662317F509F7FA7000B8BB58 /* next_blue.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = next_blue.png; sourceTree = "<group>"; };
-		662317F809F7FA8700B8BB58 /* volume_high.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = volume_high.png; sourceTree = "<group>"; };
-		662317F909F7FA8700B8BB58 /* volume_low.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = volume_low.png; sourceTree = "<group>"; };
-		6623180009F7FDD000B8BB58 /* playlistdrawer_active.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = playlistdrawer_active.png; sourceTree = "<group>"; };
-		6623180109F7FDD000B8BB58 /* playlistdrawer_blue.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = playlistdrawer_blue.png; sourceTree = "<group>"; };
 		6623180709F8061000B8BB58 /* kssPlayer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = kssPlayer.h; sourceTree = "<group>"; };
 		6623180809F8061000B8BB58 /* kssPlayer.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = kssPlayer.m; sourceTree = "<group>"; xcLanguageSpecificationIdentifier = xcode.lang.objc; };
-		6623196609F81C3000B8BB58 /* pause_blue.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = pause_blue.png; sourceTree = "<group>"; };
-		6649788209ED91E600E59B09 /* preferences.nib */ = {isa = PBXFileReference; lastKnownFileType = wrapper.nib; path = preferences.nib; sourceTree = "<group>"; };
 		6649788709ED939700E59B09 /* preferencesController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = preferencesController.m; sourceTree = "<group>"; };
 		6649788809ED939800E59B09 /* preferencesController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = preferencesController.h; sourceTree = "<group>"; };
 		664D607D0C355EF7005456BC /* exportwave.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = exportwave.m; sourceTree = "<group>"; };
@@ -110,11 +59,6 @@
 		664E88030AE368B10027A4A8 /* kss.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = kss.icns; sourceTree = "<group>"; };
 		664FF52B09F3FD9F00B34D72 /* aboutWindow.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = aboutWindow.h; sourceTree = "<group>"; };
 		664FF52C09F3FD9F00B34D72 /* aboutWindow.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = aboutWindow.m; sourceTree = "<group>"; };
-		665A76600A026C8000D8503D /* equalizerdrawer_active.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = equalizerdrawer_active.png; sourceTree = "<group>"; };
-		665A76610A026C8000D8503D /* equalizerdrawer_blue.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = equalizerdrawer_blue.png; sourceTree = "<group>"; };
-		665A76640A026D4E00D8503D /* volumeslider_blue.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = volumeslider_blue.png; sourceTree = "<group>"; };
-		665A76650A026D4E00D8503D /* volumeslider_normal.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = volumeslider_normal.png; sourceTree = "<group>"; };
-		665A76680A026D5D00D8503D /* volumetrack.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = volumetrack.png; sourceTree = "<group>"; };
 		665A8A3709E9175A007E842C /* mainMenu.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = mainMenu.h; sourceTree = "<group>"; };
 		665A8A3809E9175A007E842C /* mainMenu.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = mainMenu.m; sourceTree = "<group>"; };
 		6665D4FF09E7072100114586 /* AudioUnit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioUnit.framework; path = /System/Library/Frameworks/AudioUnit.framework; sourceTree = "<absolute>"; };
@@ -143,7 +87,6 @@
 		66A8E2C52F6C02810042243D /* equalizer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = equalizer.h; sourceTree = "<group>"; };
 		66A8E2C62F6C02810042243D /* equalizer.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = equalizer.m; sourceTree = "<group>"; };
 		66AC36DE2F6F630D00738D49 /* README.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = README.txt; sourceTree = "<group>"; };
-		66B2D45A2EB4F1CC0075FED8 /* icon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = icon.png; sourceTree = "<group>"; };
 		66B7039C0ADC103B0005B78E /* credits.rtf */ = {isa = PBXFileReference; lastKnownFileType = text.rtf; path = credits.rtf; sourceTree = "<group>"; };
 		66B93EA40AE3963A005A4622 /* kss-file.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = "kss-file.icns"; sourceTree = "<group>"; };
 		66BB1B4C124BF8A400199B92 /* CoreMIDI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMIDI.framework; path = /System/Library/Frameworks/CoreMIDI.framework; sourceTree = "<absolute>"; };
@@ -152,7 +95,6 @@
 		66DCA67B2F7A8A620088E117 /* changelog.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = changelog.txt; sourceTree = "<group>"; };
 		66DCA67F2F7A8A8E0088E117 /* README.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = README.txt; sourceTree = "<group>"; };
 		66DCA6812F7A8AAD0088E117 /* update.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = update.json; sourceTree = "<group>"; };
-		66DD8C4D103AB9F100D3C2A8 /* kssPlayer.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = kssPlayer.xib; sourceTree = "<group>"; };
 		66DF0AE22F804C2C009852FD /* MainMenu.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MainMenu.xib; sourceTree = "<group>"; };
 		786325A91B868D47006412FC /* opllMidi.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = opllMidi.h; sourceTree = "<group>"; };
 		786325AA1B868D47006412FC /* opllMidi.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = opllMidi.m; sourceTree = "<group>"; };
@@ -167,7 +109,6 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		6646D6C92EAE777F00EA5F7E /* drivers */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = drivers; sourceTree = "<group>"; };
 		66694BAF2F6E99320009892D /* KSS-Universal */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = "KSS-Universal"; sourceTree = "<group>"; };
 		668E15EA30E17A2800B1411B /* libkss */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = libkss; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -243,7 +184,6 @@
 			children = (
 				668E162930E287A300B1411B /* deploy.local.sh */,
 				668E161D30E1A12F00B1411B /* LICENSE.txt */,
-				6646D6C92EAE777F00EA5F7E /* drivers */,
 				66B7039C0ADC103B0005B78E /* credits.rtf */,
 				666E23AF09F4347A003F317E /* Images */,
 				080E96DDFE201D6D7F000001 /* Classes */,
@@ -295,19 +235,9 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
-		6623174C09F7F22D00B8BB58 /* flags */ = {
-			isa = PBXGroup;
-			children = (
-				662317C709F7F41D00B8BB58 /* switzerland.icns */,
-			);
-			name = flags;
-			sourceTree = "<group>";
-		};
 		663132250EC23779008468FF /* icons */ = {
 			isa = PBXGroup;
 			children = (
-				660817502F695964004B49A9 /* msx-music.png */,
-				66B2D45A2EB4F1CC0075FED8 /* icon.png */,
 				66DAB4F30EBB4CA60060298F /* k3u-file.icns */,
 				66B93EA40AE3963A005A4622 /* kss-file.icns */,
 				664E88030AE368B10027A4A8 /* kss.icns */,
@@ -324,12 +254,10 @@
 				66DF0AE22F804C2C009852FD /* MainMenu.xib */,
 				6649788709ED939700E59B09 /* preferencesController.m */,
 				6649788809ED939800E59B09 /* preferencesController.h */,
-				6649788209ED91E600E59B09 /* preferences.nib */,
 				664FF52B09F3FD9F00B34D72 /* aboutWindow.h */,
 				664FF52C09F3FD9F00B34D72 /* aboutWindow.m */,
 				6623180709F8061000B8BB58 /* kssPlayer.h */,
 				6623180809F8061000B8BB58 /* kssPlayer.m */,
-				66DD8C4D103AB9F100D3C2A8 /* kssPlayer.xib */,
 				664D607E0C355EF7005456BC /* exportwave.h */,
 				664D607D0C355EF7005456BC /* exportwave.m */,
 				66A8E2C52F6C02810042243D /* equalizer.h */,
@@ -346,41 +274,8 @@
 			isa = PBXGroup;
 			children = (
 				663132250EC23779008468FF /* icons */,
-				66C2BEC209FA2A55005A7F5F /* playerImages */,
-				6623174C09F7F22D00B8BB58 /* flags */,
 			);
 			name = Images;
-			sourceTree = "<group>";
-		};
-		66C2BEC209FA2A55005A7F5F /* playerImages */ = {
-			isa = PBXGroup;
-			children = (
-				665A76680A026D5D00D8503D /* volumetrack.png */,
-				665A76640A026D4E00D8503D /* volumeslider_blue.png */,
-				665A76650A026D4E00D8503D /* volumeslider_normal.png */,
-				665A76600A026C8000D8503D /* equalizerdrawer_active.png */,
-				665A76610A026C8000D8503D /* equalizerdrawer_blue.png */,
-				6623196609F81C3000B8BB58 /* pause_blue.png */,
-				6623180009F7FDD000B8BB58 /* playlistdrawer_active.png */,
-				6623180109F7FDD000B8BB58 /* playlistdrawer_blue.png */,
-				662317F809F7FA8700B8BB58 /* volume_high.png */,
-				662317F909F7FA8700B8BB58 /* volume_low.png */,
-				662317F409F7FA7000B8BB58 /* next_active.png */,
-				662317F509F7FA7000B8BB58 /* next_blue.png */,
-				662317F009F7FA6500B8BB58 /* previous_active.png */,
-				662317F109F7FA6500B8BB58 /* previous_blue.png */,
-				662317EC09F7FA3300B8BB58 /* stop_blue.png */,
-				662317EA09F7FA0B00B8BB58 /* stop.png */,
-				662317E409F7F85500B8BB58 /* pause.png */,
-				662317E509F7F85500B8BB58 /* play_blue.png */,
-				662317E609F7F85500B8BB58 /* play.png */,
-				662317E209F7F80000B8BB58 /* display.png */,
-				662317D609F7F77E00B8BB58 /* skip_forward_active.png */,
-				662317D709F7F77E00B8BB58 /* skip_forward_blue.png */,
-				662317D809F7F77E00B8BB58 /* skip_previous_active.png */,
-				662317D909F7F77E00B8BB58 /* skip_previous_blue.png */,
-			);
-			name = playerImages;
 			sourceTree = "<group>";
 		};
 		78A6C3BE1B8229CE0050B584 /* midi */ = {
@@ -416,7 +311,6 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				6646D6C92EAE777F00EA5F7E /* drivers */,
 				668E15EA30E17A2800B1411B /* libkss */,
 			);
 			name = "KSS-X";
@@ -457,43 +351,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				8D11072B0486CEB800E47090 /* InfoPlist.strings in Resources */,
-				6649788309ED91E600E59B09 /* preferences.nib in Resources */,
-				662317C809F7F41D00B8BB58 /* switzerland.icns in Resources */,
-				662317DA09F7F77E00B8BB58 /* skip_forward_active.png in Resources */,
-				662317DB09F7F77E00B8BB58 /* skip_forward_blue.png in Resources */,
-				662317DC09F7F77E00B8BB58 /* skip_previous_active.png in Resources */,
-				662317DD09F7F77E00B8BB58 /* skip_previous_blue.png in Resources */,
-				662317E309F7F80000B8BB58 /* display.png in Resources */,
-				662317E709F7F85500B8BB58 /* pause.png in Resources */,
-				662317E809F7F85500B8BB58 /* play_blue.png in Resources */,
-				662317E909F7F85500B8BB58 /* play.png in Resources */,
-				662317EB09F7FA0B00B8BB58 /* stop.png in Resources */,
 				66DF0AE32F804C2C009852FD /* MainMenu.xib in Resources */,
-				662317ED09F7FA3300B8BB58 /* stop_blue.png in Resources */,
-				662317F209F7FA6500B8BB58 /* previous_active.png in Resources */,
-				662317F309F7FA6500B8BB58 /* previous_blue.png in Resources */,
-				662317F609F7FA7000B8BB58 /* next_active.png in Resources */,
-				662317F709F7FA7000B8BB58 /* next_blue.png in Resources */,
-				662317FA09F7FA8700B8BB58 /* volume_high.png in Resources */,
-				662317FB09F7FA8700B8BB58 /* volume_low.png in Resources */,
 				786325AD1B868D47006412FC /* opllMidi.xib in Resources */,
-				6623180209F7FDD000B8BB58 /* playlistdrawer_active.png in Resources */,
 				78A6C3C31B822A040050B584 /* sccMidi.xib in Resources */,
-				6623180309F7FDD000B8BB58 /* playlistdrawer_blue.png in Resources */,
-				6623196709F81C3000B8BB58 /* pause_blue.png in Resources */,
-				665A76620A026C8000D8503D /* equalizerdrawer_active.png in Resources */,
-				665A76630A026C8000D8503D /* equalizerdrawer_blue.png in Resources */,
-				665A76660A026D4E00D8503D /* volumeslider_blue.png in Resources */,
-				665A76670A026D4E00D8503D /* volumeslider_normal.png in Resources */,
-				660817512F695964004B49A9 /* msx-music.png in Resources */,
-				665A76690A026D5D00D8503D /* volumetrack.png in Resources */,
 				66B7039D0ADC103B0005B78E /* credits.rtf in Resources */,
 				664E88040AE368B10027A4A8 /* kss.icns in Resources */,
 				66B93EA50AE3963A005A4622 /* kss-file.icns in Resources */,
 				66DAB4F40EBB4CA60060298F /* k3u-file.icns in Resources */,
-				66B2D45B2EB4F1CC0075FED8 /* icon.png in Resources */,
 				7875C3AC1BB1BC940051D5EE /* psgMidi.xib in Resources */,
-				66DD8C4E103AB9F100D3C2A8 /* kssPlayer.xib in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
