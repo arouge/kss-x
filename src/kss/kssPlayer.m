@@ -1,7 +1,10 @@
 #import "kssPlayer.h"
 #import "KSSArchive.h"
 #import "mixingDesk.h"
+#import "waveDrag.h"
+#import "soundSpectrum.h"
 #import <MediaPlayer/MediaPlayer.h>
+#import <objc/runtime.h>
 
 // ---------------------------------------------------------------------------
 // Couleurs et outils, les mêmes que ceux de la table de mixage
@@ -53,7 +56,7 @@ static BOOL windowShown(NSWindow *window)
 }
 
 // Géométrie (les vues sont retournées : y descend)
-static const CGFloat kMargin = 14, kDisplayH = 112, kControlsY = 136, kListY = 192;
+static const CGFloat kMargin = 14, kDisplayH = 112, kControlsY = 136, kListY = 192, kSearchH = 34;
 static const CGFloat kRowH = 32;
 
 // ---------------------------------------------------------------------------
@@ -285,13 +288,20 @@ static const double  kScrollWait  = 2;  // arrêt au début du texte, en seconde
 @end
 
 // ---------------------------------------------------------------------------
-// L'onde du mélange complet. Une vue à part : seule à être redessinée en continu.
+// L'onde du mélange complet, et derrière elle le spectre de ce qu'on entend, égaliseur compris.
+// Une vue à part : seule à être redessinée en continu.
 // ---------------------------------------------------------------------------
 #define WAVE_POINTS 240
+#define WAVE_BARS   59
+
+static const unsigned kSpectrumLow = 0x3a2bb8, kSpectrumHigh = 0xff4fa8; // du violet, en bas, au rose
+static const float kSpectrumFall = 1.1f; // hauteurs d'image par seconde, quand une barre retombe
 
 @interface kssPlayerWave : NSView
 {
     signed char points[WAVE_POINTS];
+    float bars[WAVE_BARS];
+    NSTimeInterval updated;
 }
 - (void)update;
 @end
@@ -306,9 +316,24 @@ static const double  kScrollWait  = 2;  // arrêt au début du texte, en seconde
 {
     signed char fresh[WAVE_POINTS];
     if (![mixingDesk mixWave:fresh count:WAVE_POINTS]) return; // en pause : l'image se fige
-    if (memcmp(points, fresh, sizeof(points)) == 0) return;
+    BOOL changed = memcmp(points, fresh, sizeof(points)) != 0;
     memcpy(points, fresh, sizeof(points));
-    [self setNeedsDisplay:YES];
+    
+    // Les barres montent d'un coup et retombent en douceur
+    float heights[WAVE_BARS];
+    if ([soundSpectrum readBars:heights count:WAVE_BARS])
+    {
+        NSTimeInterval now = [[NSProcessInfo processInfo] systemUptime];
+        float fall = kSpectrumFall * (float)MIN(now - updated, 0.5);
+        updated = now;
+        for (int i = 0; i < WAVE_BARS; i++)
+        {
+            float height = MAX(heights[i], bars[i] - fall);
+            if (height != bars[i]) changed = YES;
+            bars[i] = height;
+        }
+    }
+    if (changed) [self setNeedsDisplay:YES];
 }
 
 - (void)drawRect:(NSRect)dirty
@@ -316,6 +341,25 @@ static const double  kScrollWait  = 2;  // arrêt au début du texte, en seconde
     NSRect b = [self bounds];
     [rgb(kDark, 1) set];
     NSRectFill(b);
+    
+    // Le spectre : graves à gauche, aigus à droite
+    NSBezierPath *spectrum = [NSBezierPath bezierPath];
+    CGFloat pitch = (b.size.width + 2) / WAVE_BARS;
+    for (int i = 0; i < WAVE_BARS; i++)
+    {
+        CGFloat height = bars[i] * b.size.height;
+        if (height >= 0.5) [spectrum appendBezierPathWithRect:NSMakeRect(i * pitch, b.size.height - height, pitch - 2, height)];
+    }
+    if (![spectrum isEmpty])
+    {
+        // Le dégradé suit la hauteur de l'image, pas celle des barres : le rose reste réservé aux plus hautes
+        NSGradient *colors = [[NSGradient alloc] initWithStartingColor:rgb(kSpectrumHigh, 0.85) endingColor:rgb(kSpectrumLow, 0.85)];
+        [NSGraphicsContext saveGraphicsState];
+        [spectrum addClip];
+        [colors drawFromPoint:NSMakePoint(0, 0) toPoint:NSMakePoint(0, b.size.height) options:0];
+        [NSGraphicsContext restoreGraphicsState];
+        [colors release];
+    }
     
     CGFloat step = b.size.width / (WAVE_POINTS - 1), middle = b.size.height / 2, scale = (b.size.height - 3) / 2 / 127;
     NSBezierPath *line = [NSBezierPath bezierPath], *area = [NSBezierPath bezierPath];
@@ -499,6 +543,10 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
 // ---------------------------------------------------------------------------
 // La liste : une vraie NSTableView (flèches, défilement, VoiceOver), dont on dessine les lignes
 // ---------------------------------------------------------------------------
+@interface kssPlayer (Dragging)
+- (void)dragRows:(NSIndexSet *)rows from:(NSPoint)where event:(NSEvent *)event;
+@end
+
 @interface kssPlayerTable : NSTableView
 {
     NSArray  *tracks;    // non retenu : appartient au lecteur
@@ -515,6 +563,7 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
 {
     tracks = newTracks;
     playing = -1;
+    [self deselectAll:nil];
     [self reloadData];
 }
 
@@ -529,6 +578,14 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
     playing = row;
     stopped = isPaused;
     [self redrawRow:playing];
+}
+
+// Une liste vide parce que la recherche n'a rien trouvé : autant le dire
+- (void)drawBackgroundInClipRect:(NSRect)clip
+{
+    [super drawBackgroundInClipRect:clip];
+    if (tracks == nil || [tracks count]) return;
+    [@"No song found" drawAtPoint:NSMakePoint(54, 9) withAttributes:textStyle(13, NO, kSoft)];
 }
 
 - (void)highlightSelectionInClipRect:(NSRect)clip { } // dessinée dans drawRow:clipRect:
@@ -564,8 +621,13 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
         [number drawAtPoint:NSMakePoint(38 - size.width, round(middle - size.height / 2)) withAttributes:style];
     }
     
-    NSString *length = timeText([[track objectForKey:@"trackDuration"] intValue]);
-    NSDictionary *style = textStyle(11, NO, now ? kGreen : kSoft);
+    // Durée, ou avancement si le morceau est en train de devenir un WAV
+    double progress = [waveDrag progressOfTrack:track];
+    BOOL writing = progress >= 0;
+    NSString *length = writing ? [NSString stringWithFormat:@"WAV %.0f %%", progress * 100]
+                               : timeText([[track objectForKey:@"trackDuration"] intValue]);
+    NSDictionary *style = textStyle(11, NO, writing ? kAmber : now ? kGreen : kSoft);
+    if (writing) fillRound(NSMakeRect(54, NSMaxY(r) - 4, (right - 54) * progress, 2), 1, rgb(kAmber, 1));
     NSSize size = [length sizeWithAttributes:style];
     [length drawAtPoint:NSMakePoint(right - size.width, round(middle - size.height / 2)) withAttributes:style];
     
@@ -573,10 +635,43 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
     if ([name length] == 0) name = @"Untitled";
     style = textStyle(13, now, now ? kGreen : kText);
     CGFloat height = ceil([name sizeWithAttributes:style].height);
-    [name drawInRect:NSMakeRect(54, round(middle - height / 2), right - 54 - 56, height) withAttributes:style];
+    [name drawInRect:NSMakeRect(54, round(middle - height / 2), right - 54 - (writing ? 72 : 56), height) withAttributes:style];
 }
 
-// Entrée joue la ligne choisie
+// Un clic reste l'affaire de NSTableView. Mais si la souris part avec la ligne, c'est le lecteur
+// qui démarre le glisser : celui de NSTableView fait venir l'image de n'importe où.
+- (void)mouseDown:(NSEvent *)event
+{
+    NSPoint start = [self convertPoint:[event locationInWindow] fromView:nil];
+    NSInteger row = [self rowAtPoint:start];
+    // Cmd et maj ajoutent ou retirent des lignes : NSTableView sait faire
+    NSEventModifierFlags keys = NSEventModifierFlagControl | NSEventModifierFlagCommand | NSEventModifierFlagShift;
+    if (row < 0 || ([event modifierFlags] & keys))
+    {
+        [super mouseDown:event];
+        return;
+    }
+    
+    [[self window] makeFirstResponder:self];
+    // Une ligne déjà choisie : on va peut-être tirer toute la sélection, on n'y touche pas encore
+    if (![self isRowSelected:row]) [self selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
+    for (;;)
+    {
+        NSEvent *next = [[self window] nextEventMatchingMask:NSEventMaskLeftMouseDragged | NSEventMaskLeftMouseUp];
+        if ([next type] == NSEventTypeLeftMouseUp)
+        {
+            [NSApp postEvent:next atStart:YES]; // un simple clic, ou un double : NSTableView le termine
+            [super mouseDown:event];
+            return;
+        }
+        NSPoint now = [self convertPoint:[next locationInWindow] fromView:nil];
+        if (fabs(now.x - start.x) < 4 && fabs(now.y - start.y) < 4) continue; // la main a juste tremblé
+        [(kssPlayer *)[self target] dragRows:[self selectedRowIndexes] from:start event:event];
+        return;
+    }
+}
+
+// Entrée joue la ligne choisie (la première, s'il y en a plusieurs)
 - (void)keyDown:(NSEvent *)event
 {
     NSString *keys = [event charactersIgnoringModifiers];
@@ -599,6 +694,12 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
 - (void)setupRemoteCommands;
 - (void)updateNowPlaying;
 - (void)scheduleWave;
+- (void)sendTimes;
+- (void)showSearch:(NSString *)text;
+@end
+
+@interface NSObject (kssPlayerCoordinator)
+- (void)setSongTime:(NSInteger)seconds fadeOut:(NSInteger)fade; // mainMenu.m
 @end
 
 @implementation kssPlayer
@@ -647,7 +748,7 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
     [window setContentView:back];
     [window setTitle:@"KSS X"];
     [window setReleasedWhenClosed:NO];
-    [window setMinSize:NSMakeSize(470, 340)];
+    [window setMinSize:NSMakeSize(470, 340 + kSearchH)];
     [window setBackgroundColor:rgb(kBack, 1)];
 #ifdef __APPLE__
     [window setAppearance:[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]];
@@ -672,9 +773,28 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
     mixerButton = [self addButton:NSMakeRect(x -= 64, y, 58, 24) face:FaceText title:@"MIXER" action:@selector(showMixingDesk:) right:YES];
     kssPlayerButton *toggle = [self addButton:NSMakeRect(x -= 96, y, 90, 24) face:FaceText title:@"IGNORE TIME" action:@selector(respectTime:) right:YES];
     [toggle setToolTip:@"Ignore the playlist time: the song plays until you change it"];
-    [self addButton:NSMakeRect(x -= 90, y, 84, 24) face:FaceText title:@"RANDOMIZE" action:@selector(randomize:) right:YES];
+    kssPlayerButton *randomButton = [self addButton:NSMakeRect(x -= 90, y, 84, 24) face:FaceText title:@"RANDOMIZE" action:@selector(randomize:) right:YES];
     
-    NSRect list = NSMakeRect(kMargin + 2, kListY + 6, w - kMargin * 2 - 4, all.size.height - kListY - kMargin - 12);
+    // Comme à la dernière session
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    m_randomize = [defaults boolForKey:@"playerRandomize"];
+    m_respectTime = [defaults boolForKey:@"playerIgnoreTime"];
+    [randomButton setLit:m_randomize];
+    [toggle setLit:m_respectTime];
+    
+    // Recherche, en haut de la liste
+    searchField = [[[NSSearchField alloc] initWithFrame:NSMakeRect(kMargin + 10, kListY + 9, w - kMargin * 2 - 20, 24)] autorelease];
+    [searchField setAutoresizingMask:NSViewWidthSizable];
+    [searchField setFont:[NSFont systemFontOfSize:12]];
+    [searchField setFocusRingType:NSFocusRingTypeNone];
+    [[searchField cell] setPlaceholderString:@"Search a song"];
+    [[searchField cell] setSendsWholeSearchString:NO];
+    [searchField setTarget:self];
+    [searchField setAction:@selector(searchChanged:)]; // la croix qui efface passe par là
+    [searchField setDelegate:(id)self];
+    [back addSubview:searchField];
+    
+    NSRect list = NSMakeRect(kMargin + 2, kListY + 6 + kSearchH, w - kMargin * 2 - 4, all.size.height - kListY - kSearchH - kMargin - 12);
     NSScrollView *scroll = [[[NSScrollView alloc] initWithFrame:list] autorelease];
     [scroll setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
     [scroll setHasVerticalScroller:YES];
@@ -697,7 +817,7 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
     [table setRowHeight:kRowH];
     [table setBackgroundColor:rgb(kPanel, 1)];
     [table setColumnAutoresizingStyle:NSTableViewUniformColumnAutoresizingStyle];
-    [table setAllowsMultipleSelection:NO];
+    [table setAllowsMultipleSelection:YES];
     [table setFocusRingType:NSFocusRingTypeNone];
 #ifdef __APPLE__
     [table setStyle:NSTableViewStylePlain];
@@ -717,6 +837,7 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
     NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
     [center addObserver:self selector:@selector(windowsChanged:) name:@"mixingDeskOpened" object:nil];
     [center addObserver:self selector:@selector(windowsChanged:) name:NSWindowWillCloseNotification object:nil];
+    [center addObserver:self selector:@selector(waveProgressed:) name:waveDragProgressed object:nil];
 }
 
 - (void)windowsChanged:(NSNotification *)notification
@@ -749,8 +870,12 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
         [NSEvent removeMonitor:self.eventMonitor];
         self.eventMonitor = nil;
     }
+    [searchField setDelegate:nil];
+    [searchField setTarget:nil];
     [table setDataSource:nil];
     [table showTracks:nil];
+    [shownTracks release];
+    [searched release];
     [m3uArray release];
     [super dealloc];
 }
@@ -762,6 +887,7 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
 }
 
 // Barre d'espace : pause. Sauf dans un champ de texte, où elle doit écrire une espace.
+// Cmd-F : la recherche, quand le lecteur est au premier plan.
 - (void)setupEventMonitor
 {
     if (self.eventMonitor) [NSEvent removeMonitor:self.eventMonitor];
@@ -771,6 +897,13 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
         if ([[event characters] isEqualToString:@" "] && ![[[event window] firstResponder] isKindOfClass:[NSText class]])
         {
             if (![event isARepeat]) [self togglePause:nil];
+            return nil;
+        }
+        NSEventModifierFlags keys = NSEventModifierFlagControl | NSEventModifierFlagCommand | NSEventModifierFlagShift | NSEventModifierFlagOption;
+        if ([event window] == [self window] && ([event modifierFlags] & keys) == NSEventModifierFlagCommand &&
+            [[event charactersIgnoringModifiers] isEqualToString:@"f"])
+        {
+            [searchField selectText:nil];
             return nil;
         }
         return event;
@@ -799,13 +932,13 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
 
 - (void)showTime
 {
-    [display showElapsed:secondPlayed of:trackDuration endless:m_respectTime];
+    [display showElapsed:secondPlayed of:trackDuration + trackFade endless:m_respectTime];
 }
 
 - (void)showState
 {
     [playButton setFace:paused ? FacePlay : FacePause];
-    [table showPlaying:selectedPlayListItem paused:paused];
+    [table showPlaying:[self rowOfItem:selectedPlayListItem] paused:paused];
     [self showTime];
     [self updateNowPlaying];
     [self scheduleWave];
@@ -813,15 +946,183 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
 
 - (NSInteger)numberOfRowsInTableView:(NSTableView *)tableView
 {
-    return [m3uArray count];
+    return [shownTracks count];
 }
 
 // Le texte lu par VoiceOver ; à l'écran, c'est kssPlayerTable qui dessine
 - (id)tableView:(NSTableView *)tableView objectValueForTableColumn:(NSTableColumn *)column row:(NSInteger)row
 {
-    if (row < 0 || row >= (NSInteger)[m3uArray count]) return @"";
-    NSDictionary *track = [m3uArray objectAtIndex:row];
+    if (row < 0 || row >= (NSInteger)[shownTracks count]) return @"";
+    NSDictionary *track = [shownTracks objectAtIndex:row];
     return [NSString stringWithFormat:@"%@, %@", [track objectForKey:@"trackTitle"], timeText([[track objectForKey:@"trackDuration"] intValue])];
+}
+
+#pragma mark Recherche
+
+// La liste affichée peut être plus courte que la vraie : une ligne n'est pas toujours un numéro d'entrée.
+// La lecture, elle, suit toujours la vraie liste.
+- (NSInteger)itemOfRow:(NSInteger)row
+{
+    if (row < 0 || row >= (NSInteger)[shownTracks count]) return -1;
+    NSUInteger item = [m3uArray indexOfObjectIdenticalTo:[shownTracks objectAtIndex:row]];
+    return item == NSNotFound ? -1 : (NSInteger)item;
+}
+
+- (NSInteger)rowOfItem:(NSInteger)item
+{
+    if (item < 0 || item >= (NSInteger)[m3uArray count]) return -1;
+    NSUInteger row = [shownTracks indexOfObjectIdenticalTo:[m3uArray objectAtIndex:item]];
+    return row == NSNotFound ? -1 : (NSInteger)row;
+}
+
+// Tous les mots doivent être dans le titre, dans n'importe quel ordre, sans regarder majuscules ni accents
+static BOOL titleMatches(NSString *title, NSArray *words)
+{
+    NSStringCompareOptions options = NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch | NSWidthInsensitiveSearch;
+    for (NSString *word in words)
+        if ([word length] && (title == nil || [title rangeOfString:word options:options].location == NSNotFound)) return NO;
+    return YES;
+}
+
+- (void)showSearch:(NSString *)text
+{
+    NSArray *selection = [shownTracks objectsAtIndexes:[table selectedRowIndexes]];
+    NSArray *words = [text componentsSeparatedByCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    NSMutableArray *found = [NSMutableArray array];
+    for (NSDictionary *track in m3uArray)
+        if (titleMatches([track objectForKey:@"trackTitle"], words)) [found addObject:track];
+    
+    NSString *copy = [text copy];
+    [searched release];
+    searched = copy;
+    NSArray *old = shownTracks;
+    shownTracks = m3uArray ? [found retain] : nil;
+    [table showTracks:shownTracks];
+    [table showPlaying:[self rowOfItem:selectedPlayListItem] paused:paused];
+    
+    // Ce qui était choisi le reste, si la recherche le montre encore. Sinon : le morceau en cours.
+    NSMutableIndexSet *rows = [NSMutableIndexSet indexSet];
+    for (NSDictionary *track in selection)
+    {
+        NSUInteger row = [shownTracks indexOfObjectIdenticalTo:track];
+        if (row != NSNotFound) [rows addIndex:row];
+    }
+    NSInteger playing = [self rowOfItem:selectedPlayListItem];
+    if ([rows count] == 0 && playing >= 0) [rows addIndex:playing];
+    if ([rows count])
+    {
+        [table selectRowIndexes:rows byExtendingSelection:NO];
+        [table scrollRowToVisible:[rows firstIndex]];
+    }
+    [old release];
+}
+
+- (void)searchChanged:(id)sender
+{
+    NSString *text = [searchField stringValue];
+    if (![text isEqualToString:(searched ? searched : @"")]) [self showSearch:text];
+}
+
+- (void)controlTextDidChange:(NSNotification *)notification
+{
+    [self searchChanged:nil];
+}
+
+// Entrée joue le premier trouvé, flèche bas passe dans la liste, Échap efface la recherche
+- (BOOL)control:(NSControl *)control textView:(NSTextView *)textView doCommandBySelector:(SEL)command
+{
+    if (control != searchField) return NO;
+    [self searchChanged:nil];
+    
+    if (sel_isEqual(command, @selector(cancelOperation:)))
+    {
+        [searchField setStringValue:@""];
+        [self searchChanged:nil];
+    }
+    else if (sel_isEqual(command, @selector(insertNewline:)))
+    {
+        if ([searched length] == 0 || [shownTracks count] == 0) return YES;
+        [table deselectAll:nil];
+        [self playItem:[self itemOfRow:0]];
+    }
+    else if (sel_isEqual(command, @selector(moveDown:)))
+    {
+        if ([shownTracks count] == 0) return YES;
+        if ([table selectedRow] < 0) [table selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
+    }
+    else return NO;
+    
+    [[self window] makeFirstResponder:table]; // la barre d'espace redevient pause
+    return YES;
+}
+
+#pragma mark Glisser vers le Finder
+
+- (void)waveProgressed:(NSNotification *)notification
+{
+    [table setNeedsDisplay:YES];
+}
+
+// L'étiquette d'un morceau qu'on tire : le nom du fichier à venir
+- (NSImage *)labelWithName:(NSString *)name
+{
+    NSDictionary *style = textStyle(12, YES, kText);
+    NSSize size = NSMakeSize(MIN(ceil([name sizeWithAttributes:style].width), 260) + 24, 26);
+    return [NSImage imageWithSize:size flipped:YES drawingHandler:^BOOL(NSRect b) {
+        fillRound(b, 6, rgb(kGreen, 1));
+        fillRound(NSInsetRect(b, 1, 1), 5, rgb(kPanel, 1));
+        [name drawInRect:NSMakeRect(12, 5, b.size.width - 24, 17) withAttributes:style];
+        return YES;
+    }];
+}
+
+// Appelée par la liste quand on tire des lignes. where : l'endroit du clic, dans la liste
+- (void)dragRows:(NSIndexSet *)rows from:(NSPoint)where event:(NSEvent *)event
+{
+    NSMutableArray *items = [NSMutableArray array];
+    NSRect visible = [table visibleRect];
+    NSInteger grabbed = [table rowAtPoint:where], leader = 0;
+    BOOL voices = ([NSEvent modifierFlags] & NSEventModifierFlagOption) != 0; // Option : un dossier, avec un WAV par voix
+    
+    for (NSUInteger row = [rows firstIndex]; row != NSNotFound && row < [shownTracks count]; row = [rows indexGreaterThanIndex:row])
+    {
+        NSDictionary *track = [shownTracks objectAtIndex:row];
+        int seconds = [[track objectForKey:@"trackDuration"] intValue];
+        if (seconds <= 0) seconds = (int)[_coordinator defaultPlayTime]; // comme à la lecture
+        // Le numéro est la place dans la liste entière, même si la recherche n'en montre qu'une partie
+        NSString *name = [m3uParser nameOfTrack:track number:[m3uArray indexOfObjectIdenticalTo:track] + 1 of:[m3uArray count]];
+        id<NSPasteboardWriting> writer = [waveDrag writerForTrack:track name:name duration:seconds
+                                                             fade:[m3uParser fadeOfTrack:track duration:seconds] voices:voices];
+        if (writer == nil) continue;
+        
+        // L'étiquette part du titre ; si on a cliqué plus loin sur la ligne, elle part de sous la souris.
+        // Un morceau hors de vue part de la ligne qu'on tire.
+        NSImage *image = [self labelWithName:[name stringByAppendingString:(voices ? @"  (voices)" : @".wav")]];
+        NSSize size = [image size];
+        NSRect line = [table rectOfRow:row];
+        if (!NSIntersectsRect(line, visible)) line = [table rectOfRow:grabbed];
+        NSRect frame = NSMakeRect(54 - 12, NSMidY(line) - size.height / 2, size.width, size.height);
+        if (where.x < NSMinX(frame) || where.x > NSMaxX(frame)) frame.origin.x = where.x - size.width / 2;
+        
+        NSDraggingItem *item = [[[NSDraggingItem alloc] initWithPasteboardWriter:writer] autorelease];
+        [item setDraggingFrame:frame contents:image];
+        if ((NSInteger)row == grabbed) leader = [items count];
+        [items addObject:item];
+    }
+    if ([items count] == 0) return;
+    
+    NSDraggingSession *session = [table beginDraggingSessionWithItems:items event:event source:(id)self];
+    if ([items count] > 1)
+    {
+        [session setDraggingFormation:NSDraggingFormationPile]; // en paquet sous la souris
+        [session setDraggingLeaderIndex:leader];
+    }
+}
+
+// Une copie vers les autres applications, rien dans KSS-X
+- (NSDragOperation)draggingSession:(NSDraggingSession *)session sourceOperationMaskForDraggingContext:(NSDraggingContext)context
+{
+    return context == NSDraggingContextOutsideApplication ? NSDragOperationCopy : NSDragOperationNone;
 }
 
 #pragma mark Lecture
@@ -829,6 +1130,12 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
 - (int)aleatoire:(int)max
 {
     return arc4random_uniform(max + 1); // de 0 à max inclus
+}
+
+// Avec IGNORE TIME, le moteur ne doit pas baisser le son
+- (void)sendTimes
+{
+    [_coordinator setSongTime:(m_respectTime ? 0 : trackDuration) fadeOut:(m_respectTime ? 0 : trackFade)];
 }
 
 // Joue une entrée de la liste depuis le début
@@ -844,13 +1151,20 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
     secondPlayed = 0;
     trackDuration = [[track objectForKey:@"trackDuration"] intValue];
     if (trackDuration <= 0) trackDuration = (int)[_coordinator defaultPlayTime];
+    trackFade = [m3uParser fadeOfTrack:track duration:trackDuration];
     
     [_coordinator setfile:file];
     [_coordinator setTrack:[number intValue]]; // relance aussi la lecture après une pause
+    [self sendTimes];
     paused = false;
     
-    [table selectRowIndexes:[NSIndexSet indexSetWithIndex:item] byExtendingSelection:NO];
-    [table scrollRowToVisible:item];
+    // Un changement de morceau ne défait pas une sélection en cours
+    NSInteger row = [self rowOfItem:item]; // -1 si la recherche le cache
+    if (row >= 0)
+    {
+        if ([table numberOfSelectedRows] <= 1) [table selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
+        [table scrollRowToVisible:row];
+    }
     [display showTitle:([title length] ? title : @"Untitled")
                   file:[NSString stringWithFormat:@"%@  -  track %@", [file lastPathComponent], number]];
     [self showState];
@@ -859,8 +1173,9 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
 - (IBAction)onDoubleClick:(id)sender
 {
     // Un double-clic sous le dernier morceau ne désigne rien
-    if ([[NSApp currentEvent] type] == NSEventTypeLeftMouseUp && [table clickedRow] < 0) return;
-    [self playItem:[table selectedRow]];
+    BOOL mouse = [[NSApp currentEvent] type] == NSEventTypeLeftMouseUp;
+    NSUInteger first = [[table selectedRowIndexes] firstIndex];
+    [self playItem:[self itemOfRow:(mouse ? [table clickedRow] : first == NSNotFound ? -1 : (NSInteger)first)]];
 }
 
 - (IBAction)next:(id)sender
@@ -903,12 +1218,15 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
 - (IBAction)randomize:(id)sender
 {
     m_randomize = !m_randomize;
+    [[NSUserDefaults standardUserDefaults] setBool:m_randomize forKey:@"playerRandomize"];
     if ([sender isKindOfClass:[kssPlayerButton class]]) [sender setLit:m_randomize];
 }
 
 - (IBAction)respectTime:(id)sender
 {
     m_respectTime = !m_respectTime;
+    [[NSUserDefaults standardUserDefaults] setBool:m_respectTime forKey:@"playerIgnoreTime"];
+    [self sendTimes];
     if ([sender isKindOfClass:[kssPlayerButton class]]) [sender setLit:m_respectTime];
     [self showTime];
 }
@@ -916,7 +1234,7 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
 - (void)timeUpdated
 {
     secondPlayed++;
-    if (secondPlayed >= trackDuration && !m_respectTime) [self next:nil];
+    if (secondPlayed >= trackDuration + trackFade && !m_respectTime) [self next:nil];
     else [self showTime];
 }
 
@@ -1021,7 +1339,8 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
     selectedPlayListItem = -1;
     NSMutableArray *oldList = m3uArray;
     m3uArray = newList;
-    [table showTracks:m3uArray];
+    [searchField setStringValue:@""]; // nouvelle liste : on la montre en entier
+    [self showSearch:@""];
     [oldList release];
     
     [self playItem:0];
@@ -1042,7 +1361,7 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
                          @"No title specified", @"trackTitle",
                          [NSNumber numberWithInt:(int)[_coordinator defaultPlayTime]], @"trackDuration",
                          @"0", @"trackLoopTime",
-                         @"0", @"trackFadeOut", nil]];
+                         [NSNumber numberWithInt:-1], @"trackFadeOut", nil]];
     }
     return list;
 }
@@ -1111,7 +1430,7 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
         NSMutableDictionary *info = [NSMutableDictionary dictionary];
         [info setObject:(title ? title : @"KSS-X") forKey:MPMediaItemPropertyTitle];
         if (file) [info setObject:file forKey:MPMediaItemPropertyAlbumTitle];
-        [info setObject:[NSNumber numberWithDouble:trackDuration] forKey:MPMediaItemPropertyPlaybackDuration];
+        [info setObject:[NSNumber numberWithDouble:trackDuration + trackFade] forKey:MPMediaItemPropertyPlaybackDuration];
         [info setObject:[NSNumber numberWithDouble:secondPlayed] forKey:MPNowPlayingInfoPropertyElapsedPlaybackTime];
         [info setObject:[NSNumber numberWithDouble:(paused ? 0.0 : 1.0)] forKey:MPNowPlayingInfoPropertyPlaybackRate];
         

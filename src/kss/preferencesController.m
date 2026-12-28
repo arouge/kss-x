@@ -1,5 +1,6 @@
 #import "preferencesController.h"
 #import "AUDIOToolbox.h"
+#import "waveDrag.h"
 
 // Les méthodes de mainMenu utilisées ici
 @interface NSObject (preferencesCoordinator)
@@ -51,9 +52,9 @@ static void drawButton(NSRect r, NSString *title, BOOL lit, int color, BOOL down
 // ---------------------------------------------------------------------------
 // Le contenu de la fenêtre (vue retournée : y descend)
 // ---------------------------------------------------------------------------
-enum { ButtonNone = -1, ButtonUpdate = kSpeeds, ButtonCount }; // de 0 à 6 : les vitesses
+enum { ButtonNone = -1, ButtonUpdate = kSpeeds, ButtonVoice, ButtonCount = ButtonVoice + VoiceOptionCount }; // de 0 à 6 : les vitesses
 
-static const CGFloat kViewW = 480, kViewH = 231, kMargin = 14, kMiscY = 117;
+static const CGFloat kViewW = 480, kViewH = 334, kMargin = 14, kMiscY = 117, kVoicesY = 229;
 
 @interface preferencesView : NSView
 {
@@ -107,6 +108,11 @@ static const CGFloat kViewW = 480, kViewH = 231, kMargin = 14, kMiscY = 117;
 - (NSRect)rectOfButton:(int)button
 {
     if (button == ButtonUpdate) return NSMakeRect(kViewW - kMargin - 13 - 76, kMiscY + 60, 76, 24);
+    if (button >= ButtonVoice)
+    {
+        CGFloat wide = (kViewW - kMargin * 2 - 26 + 6) / VoiceOptionCount;
+        return NSMakeRect(kMargin + 13 + round((button - ButtonVoice) * wide), kVoicesY + 52, round(wide) - 6, 26);
+    }
     CGFloat step = (kViewW - kMargin * 2 - 26 + 6) / kSpeeds;
     return NSMakeRect(kMargin + 13 + round(button * step), 66, round(step) - 6, 26);
 }
@@ -180,6 +186,11 @@ static const CGFloat kViewW = 480, kViewH = 231, kMargin = 14, kMiscY = 117;
         NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
         [defaults setBool:![defaults boolForKey:kUpdateKey] forKey:kUpdateKey];
     }
+    else if (button >= ButtonVoice)
+    {
+        VoiceOption option = (VoiceOption)(button - ButtonVoice);
+        [waveDrag setKeeps:![waveDrag keeps:option] option:option];
+    }
     else if (kSpeed[button] != [[owner coordinator] getVdpSpeed]) // le moteur relance le morceau : pas pour rien
     {
         [[owner coordinator] setVdpSpeed:kSpeed[button]];
@@ -201,7 +212,7 @@ static const CGFloat kViewW = 480, kViewH = 231, kMargin = 14, kMiscY = 117;
     [rgb(0x15181c, 1) set];
     NSRectFill([self bounds]);
     fillRound(NSMakeRect(kMargin, kMargin, panelW, 91), 8, rgb(0x23272d, 1));
-    fillRound(NSMakeRect(kMargin, kMiscY, panelW, kViewH - kMiscY - kMargin), 8, rgb(0x23272d, 1));
+    fillRound(NSMakeRect(kMargin, kMiscY, panelW, 100), 8, rgb(0x23272d, 1));
     
     [self drawTitle:@"VDP speed" help:@"Auto follows the file: 60 Hz, or 50 Hz for PAL. A change restarts the song." y:kMargin + 10];
     NSInteger speed = [[owner coordinator] getVdpSpeed];
@@ -217,6 +228,12 @@ static const CGFloat kViewW = 480, kViewH = 231, kMargin = 14, kMiscY = 117;
     BOOL update = [[NSUserDefaults standardUserDefaults] boolForKey:kUpdateKey];
     [self drawTitle:@"Automatic update check" help:@"Looks for a new version of KSS-X at launch" y:kMiscY + 56];
     drawButton([self rectOfButton:ButtonUpdate], update ? @"ON" : @"OFF", update, 0x3ddc84, pressed == ButtonUpdate && inside);
+    
+    static NSString * const names[VoiceOptionCount] = { @"VOLUME", @"PAN", @"EQ", @"REVERB", @"FADE OUT" };
+    fillRound(NSMakeRect(kMargin, kVoicesY, panelW, 91), 8, rgb(0x23272d, 1));
+    [self drawTitle:@"Separate voices" help:@"Option-drag a song to get one WAV per voice. Choose what they keep:" y:kVoicesY + 10];
+    for (int i = 0; i < VoiceOptionCount; i++)
+        drawButton([self rectOfButton:ButtonVoice + i], names[i], [waveDrag keeps:(VoiceOption)i], 0x3ddc84, pressed == ButtonVoice + i && inside);
 }
 
 @end
@@ -247,6 +264,11 @@ static const CGFloat kViewW = 480, kViewH = 231, kMargin = 14, kMiscY = 117;
 #endif
         [window center];
         [window setFrameAutosaveName:@"preferencesWindow"];
+        
+        // La position est retrouvée, mais la taille enregistrée peut dater d'une version avec moins de réglages
+        NSRect old = [window frame], frame = [window frameRectForContentRect:NSMakeRect(0, 0, kViewW, kViewH)];
+        frame.origin = NSMakePoint(old.origin.x, NSMaxY(old) - frame.size.height);
+        [window setFrame:frame display:NO];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(closing:) name:NSWindowWillCloseNotification object:window];
     }
     return self;

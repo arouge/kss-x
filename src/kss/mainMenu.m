@@ -9,6 +9,8 @@
 #import "equalizer.h"
 #import "mixingDesk.h"
 #import "studioMode.h"
+#import "waveDrag.h"
+#import "soundSpectrum.h"
 #import "darkAlert.h"
 
 @implementation mainMenu
@@ -45,6 +47,8 @@
     
     [mixingDesk installWithEngine:myKSS];
     [studioMode install];
+    [waveDrag installWithEngine:myKSS];
+    [soundSpectrum installWithEngine:myKSS];
     
     // 3. Configuration du moteur
     [myKSS setSongNumber:0];
@@ -349,6 +353,13 @@
         [myKSS setSongNumber:(int)trackNumber];
         [myKSS play];
     }
+}
+
+// Durée et fondu de fin du morceau, en secondes. 0 et 0 : il tourne sans fin.
+- (void)setSongTime:(NSInteger)seconds fadeOut:(NSInteger)fade
+{
+    [myKSS setSongTime:(int)seconds];
+    [myKSS setFadeOutTime:(int)fade];
 }
 
 - (void)timeUpdated

@@ -11,6 +11,31 @@
 
 @implementation m3uParser
 
+// Le fondu de la liste d'abord, même s'il est de 0. Sinon 5 secondes, l'usage pour ces listes,
+// sauf pour un jingle : il se termine tout seul.
++ (int)fadeOfTrack:(NSDictionary *)track duration:(int)seconds
+{
+    id listed = [track objectForKey:@"trackFadeOut"];
+    if (listed && [listed intValue] >= 0) return [listed intValue];
+    return seconds >= 20 ? 5 : 0;
+}
+
++ (NSString *)nameOfTrack:(NSDictionary *)track number:(NSInteger)number of:(NSInteger)count
+{
+    NSString *title = [[track objectForKey:@"trackTitle"] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    
+    // Un .kss ouvert sans liste : ses morceaux n'ont pas de titre, seulement leur numéro. Jeu-012
+    if ([title length] == 0 || [title isEqualToString:@"No title specified"])
+        return [NSString stringWithFormat:@"%@-%03d", [[[track objectForKey:@"fileLocation"] lastPathComponent] stringByDeletingPathExtension],
+                [[track objectForKey:@"trackNumber"] intValue]];
+    
+    // "/" séparerait des dossiers et ":" est réservé
+    title = [title stringByReplacingOccurrencesOfString:@"/" withString:@"-"];
+    title = [title stringByReplacingOccurrencesOfString:@":" withString:@"-"];
+    if ([title length] > 80) title = [title substringToIndex:[title rangeOfComposedCharacterSequenceAtIndex:80].location];
+    return [NSString stringWithFormat:@"%0*d-%@", count > 99 ? 3 : 2, (int)number, title];
+}
+
 // Découpe aux virgules. "\," est une vraie virgule et "\\" une vraie barre, dans un titre par exemple.
 - (NSMutableArray *)splitFields:(NSString *)line
 {
@@ -95,6 +120,10 @@
         NSString *loopTime = [fields objectAtIndex:4];
         NSString *fadeOut = [fields objectAtIndex:5];
         
+        // Fondu : en secondes ou en h:mm:ss. -1 si la liste ne dit rien, à ne pas confondre avec 0, "pas de fondu"
+        fadeOut = [fadeOut stringByTrimmingCharactersInSet:blanks];
+        int fade = [fadeOut length] ? MAX(0, (int)[myAudioToolBox timeDecomp:fadeOut]) : -1;
+        
         // $1F : numéro de piste en hexadécimal
         if ([track hasPrefix:@"$"])
         {
@@ -113,7 +142,7 @@
                            [title length] ? title : [[file lastPathComponent] stringByDeletingPathExtension],
                            [NSNumber numberWithInt:seconds],
                            [loopTime length] ? loopTime : @"0",
-                           [fadeOut length] ? fadeOut : @"0",
+                           [NSNumber numberWithInt:fade],
                            nil];
         
         [thePlayListArray addObject:[NSMutableDictionary dictionaryWithObjects:values forKeys:keys]];

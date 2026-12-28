@@ -28,6 +28,8 @@
 		66B7039D0ADC103B0005B78E /* credits.rtf in Resources */ = {isa = PBXBuildFile; fileRef = 66B7039C0ADC103B0005B78E /* credits.rtf */; };
 		66B93EA50AE3963A005A4622 /* kss-file.icns in Resources */ = {isa = PBXBuildFile; fileRef = 66B93EA40AE3963A005A4622 /* kss-file.icns */; };
 		66BB1B4D124BF8A400199B92 /* CoreMIDI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 66BB1B4C124BF8A400199B92 /* CoreMIDI.framework */; };
+		66D055B730E2CBBB00679DDA /* waveDrag.m in Sources */ = {isa = PBXBuildFile; fileRef = 66D055B630E2CBBB00679DDA /* waveDrag.m */; };
+		66D055BA30E303C900679DDA /* soundSpectrum.m in Sources */ = {isa = PBXBuildFile; fileRef = 66D055B930E303C900679DDA /* soundSpectrum.m */; };
 		66DAB4F40EBB4CA60060298F /* k3u-file.icns in Resources */ = {isa = PBXBuildFile; fileRef = 66DAB4F30EBB4CA60060298F /* k3u-file.icns */; };
 		66DF0AE32F804C2C009852FD /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 66DF0AE22F804C2C009852FD /* MainMenu.xib */; };
 		66FA64210A2D6598003DED3B /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 29B97324FDCFA39411CA2CEA /* AppKit.framework */; };
@@ -90,6 +92,10 @@
 		66B7039C0ADC103B0005B78E /* credits.rtf */ = {isa = PBXFileReference; lastKnownFileType = text.rtf; path = credits.rtf; sourceTree = "<group>"; };
 		66B93EA40AE3963A005A4622 /* kss-file.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = "kss-file.icns"; sourceTree = "<group>"; };
 		66BB1B4C124BF8A400199B92 /* CoreMIDI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMIDI.framework; path = /System/Library/Frameworks/CoreMIDI.framework; sourceTree = "<absolute>"; };
+		66D055B530E2CBBB00679DDA /* waveDrag.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = waveDrag.h; sourceTree = "<group>"; };
+		66D055B630E2CBBB00679DDA /* waveDrag.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = waveDrag.m; sourceTree = "<group>"; };
+		66D055B830E303C900679DDA /* soundSpectrum.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = soundSpectrum.h; sourceTree = "<group>"; };
+		66D055B930E303C900679DDA /* soundSpectrum.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = soundSpectrum.m; sourceTree = "<group>"; };
 		66D61F840D96D9EA00CAF084 /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = /System/Library/Frameworks/IOKit.framework; sourceTree = "<absolute>"; };
 		66DAB4F30EBB4CA60060298F /* k3u-file.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = "k3u-file.icns"; sourceTree = "<group>"; };
 		66DCA67B2F7A8A620088E117 /* changelog.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = changelog.txt; sourceTree = "<group>"; };
@@ -264,6 +270,10 @@
 				668E162130E1D6A400B1411B /* mixingDesk.m */,
 				668E162630E27C3400B1411B /* darkAlert.h */,
 				668E162730E27C3400B1411B /* darkAlert.m */,
+				66D055B530E2CBBB00679DDA /* waveDrag.h */,
+				66D055B630E2CBBB00679DDA /* waveDrag.m */,
+				66D055B830E303C900679DDA /* soundSpectrum.h */,
+				66D055B930E303C900679DDA /* soundSpectrum.m */,
 			);
 			name = gui;
 			sourceTree = "<group>";
@@ -396,11 +406,13 @@
 				664FF52D09F3FD9F00B34D72 /* aboutWindow.m in Sources */,
 				6623180909F8061000B8BB58 /* kssPlayer.m in Sources */,
 				786325AC1B868D47006412FC /* opllMidi.m in Sources */,
+				66D055BA30E303C900679DDA /* soundSpectrum.m in Sources */,
 				6680DE2E0FD53DFC0030BCB6 /* main.m in Sources */,
 				664ADBBA10279D990069D8BA /* exportwave.m in Sources */,
 				669FEB7C114CEE4100918942 /* m3uParser.m in Sources */,
 				78A6C3C21B822A040050B584 /* sccMidi.m in Sources */,
 				66A8E2C82F6C02810042243D /* equalizer.m in Sources */,
+				66D055B730E2CBBB00679DDA /* waveDrag.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

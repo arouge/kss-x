@@ -16,13 +16,17 @@
     kssPlayerTable   *table;
     kssPlayerButton  *playButton;
     kssPlayerButton  *mixerButton;
+    NSSearchField    *searchField;
     NSTimer          *waveTimer;
     
     // Lecture
     NSMutableArray *m3uArray;
+    NSArray        *shownTracks;    // les morceaux affichés : toute la liste, ou ceux que la recherche a trouvés
+    NSString       *searched;       // la recherche en cours
     NSInteger selectedPlayListItem; // le morceau en cours, -1 : aucun
     int  secondPlayed;
     int  trackDuration;
+    int  trackFade; // fondu de fin, après la durée
     int  paused;
     BOOL m_randomize;
     BOOL m_respectTime;             // ignorer la durée de la liste

@@ -1,5 +1,6 @@
 #import "exportwave.h"
 #import "m3uParser.h"
+#import "libKss.h"
 #import "KSSArchive.h"
 
 // ---------------------------------------------------------------------------
@@ -36,6 +37,13 @@ static NSDictionary *textStyle(CGFloat size, BOOL bold, int color)
             bold ? [NSFont boldSystemFontOfSize:size] : [NSFont systemFontOfSize:size], NSFontAttributeName,
             rgb(color, 1), NSForegroundColorAttributeName,
             paragraph, NSParagraphStyleAttributeName, nil];
+}
+
+// Durée d'un morceau avec son fondu, en secondes. 0 : rien à exporter.
+static int lengthOfTrack(NSDictionary *track)
+{
+    int duration = [[track objectForKey:@"trackDuration"] intValue];
+    return duration > 0 ? duration + [m3uParser fadeOfTrack:track duration:duration] : 0;
 }
 
 static NSString *timeText(int seconds)
@@ -250,7 +258,6 @@ static const CGFloat kViewW = 560, kViewH = 236, kMargin = 14, kBottomY = 138;
 @interface exportwave ()
 - (void)updateView:(BOOL)finished;
 - (void)exportThread:(NSDictionary *)job;
-- (NSString *)outputFileNameForIndex:(int)i title:(NSString *)title folder:(NSString *)path;
 @end
 
 // ---------------------------------------------------------------------------
@@ -333,7 +340,7 @@ static const CGFloat kViewW = 560, kViewH = 236, kMargin = 14, kBottomY = 138;
     m3uArray = list;
     
     int total = 0, count = (int)[m3uArray count];
-    for (NSDictionary *track in m3uArray) total += [[track objectForKey:@"trackDuration"] intValue];
+    for (NSDictionary *track in m3uArray) total += lengthOfTrack(track);
     [view showPlaylist:[path lastPathComponent]
                details:[NSString stringWithFormat:@"%d track%@  -  %@", count, count > 1 ? @"s" : @"", timeText(total)]];
     [view showStatus:(folder ? @"Ready" : @"Choose a destination") fraction:0];
@@ -691,6 +698,17 @@ static OSStatus exportRenderCallback(void *inRefCon,
     }
 }
 
+// Le fondu de fin, avant l'égaliseur et la réverbération, comme à l'écoute
+- (void)fadeFrames:(UInt32)count at:(SInt64)first duration:(int)duration fade:(int)fade
+{
+    if (kssFadeGain(first + count, duration, fade) >= 1.0f) return;
+    for (UInt32 n = 0; n < count; n++)
+    {
+        float gain = kssFadeGain(first + n, duration, fade);
+        for (int i = 0; i < TOTAL_CHANNELS; i++) m_ChunkBuffer[n][i] *= gain;
+    }
+}
+
 - (BOOL)openEngine
 {
     kssplay = KSSPLAY_new(frequency, 2, 16);
@@ -726,7 +744,7 @@ static OSStatus exportRenderCallback(void *inRefCon,
     NSString *path = [job objectForKey:@"folder"], *problem = nil;
     int count = (int)[tracks count], written = 0;
     double total = 0, done = 0; // en secondes de musique
-    for (NSDictionary *track in tracks) total += [[track objectForKey:@"trackDuration"] intValue];
+    for (NSDictionary *track in tracks) total += lengthOfTrack(track);
     
     KSSPLAY_PER_CH_OUT *raw = malloc(EXPORT_CHUNK_SIZE * sizeof(KSSPLAY_PER_CH_OUT));
     Float32 *left = malloc(EXPORT_CHUNK_SIZE * sizeof(Float32)), *right = malloc(EXPORT_CHUNK_SIZE * sizeof(Float32));
@@ -751,7 +769,7 @@ static OSStatus exportRenderCallback(void *inRefCon,
         NSDictionary *track = [tracks objectAtIndex:i];
         NSString *title = [track objectForKey:@"trackTitle"];
         if ([title length] == 0) title = @"Untitled";
-        int duration = [[track objectForKey:@"trackDuration"] intValue];
+        int duration = [[track objectForKey:@"trackDuration"] intValue], length = lengthOfTrack(track);
         
         // Le chemin peut désigner un fichier dans un zip : /Musique/Jeu.zip/Jeu.kss
         const char *file = [[track objectForKey:@"fileLocation"] UTF8String];
@@ -759,12 +777,12 @@ static OSStatus exportRenderCallback(void *inRefCon,
         if (kss == NULL)
         {
             NSLog(@"Export : morceau ignoré (%s)", file ? file : "sans fichier");
-            done += duration > 0 ? duration : 0;
+            done += length;
             [trackPool release];
             continue;
         }
         
-        NSString *name = [self outputFileNameForIndex:i title:title folder:path];
+        NSString *name = [path stringByAppendingPathComponent:[[m3uParser nameOfTrack:track number:i + 1 of:count] stringByAppendingString:@".wav"]];
         AudioFileID audioFile = NULL;
         if (!succeeded(AudioFileCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:name], kAudioFileWAVEType, &asbd,
                                               kAudioFileFlags_EraseFile, &audioFile), "AudioFileCreateWithURL failed"))
@@ -780,13 +798,14 @@ static OSStatus exportRenderCallback(void *inRefCon,
             AudioUnitReset(m_ReverbUnit, kAudioUnitScope_Global, 0);
             
             NSString *text = [NSString stringWithFormat:@"%d / %d   %@", i + 1, count, title];
-            SInt64 position = 0, framesTotal = (SInt64)duration * frequency, framesDone = 0;
+            SInt64 position = 0, framesTotal = (SInt64)length * frequency, framesDone = 0;
             int shown = -1;
             while (framesDone < framesTotal && !stopAsked && !problem)
             {
                 UInt32 frames = (UInt32)MIN(framesTotal - framesDone, EXPORT_CHUNK_SIZE);
                 KSSPLAY_calc_per_ch(kssplay, raw, frames);
                 [self convertFrames:frames from:raw];
+                [self fadeFrames:frames at:framesDone duration:duration fade:length - duration];
                 m_CurrentChunkOffset = 0;
                 if (![self writeFrames:frames toFile:audioFile position:&position left:left right:right output:output])
                     problem = @"Export failed: check the free space on the disk";
@@ -804,7 +823,7 @@ static OSStatus exportRenderCallback(void *inRefCon,
             else written++;
         }
         KSS_delete(kss);
-        done += duration;
+        done += length;
         [trackPool release];
     }
     
@@ -831,15 +850,4 @@ static OSStatus exportRenderCallback(void *inRefCon,
     [pool release];
 }
 
-// 007-Titre.wav
-- (NSString *)outputFileNameForIndex:(int)i title:(NSString *)title folder:(NSString *)path
-{
-    // "/" séparerait des dossiers et ":" est réservé : un titre comme "Stage 1/2" ferait échouer l'export
-    title = [title stringByReplacingOccurrencesOfString:@"/" withString:@"-"];
-    title = [title stringByReplacingOccurrencesOfString:@":" withString:@"-"];
-    if ([title length] > 80) title = [title substringToIndex:[title rangeOfComposedCharacterSequenceAtIndex:80].location];
-    return [path stringByAppendingPathComponent:[NSString stringWithFormat:@"%03d-%@.wav", i, title]];
-}
-
 @end
-

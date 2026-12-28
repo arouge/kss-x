@@ -4,6 +4,15 @@
 #import "kssplay.h"
 #import "AUDIOToolbox.h"
 
+// Le fondu de fin commence quand la durée du morceau est atteinte. Le même pour l'écoute et pour les WAV.
+static inline float kssFadeGain(long long frame, int songTime, int fadeTime)
+{
+    long long start = songTime * 44100LL;
+    if (songTime <= 0 || fadeTime <= 0 || frame <= start) return 1.0f;
+    float left = 1.0f - (float)(frame - start) / (fadeTime * 44100.0f);
+    return left > 0.0f ? left * left : 0.0f; // au carré : l'oreille entend une descente régulière
+}
+
 @interface kssObject : NSObject
 {
     // Cette constante est utilisee pour convertir un short en float.
@@ -71,6 +80,7 @@
     NSString *m_m3uFileLocation;
     int fadeOutTime;
     int m_songTime;
+    long long m_framesDone; // échantillons calculés depuis le début du morceau
     UInt32 mBusCount;
 
     int shouldReadNote;
@@ -113,7 +123,7 @@
 -(void)play;
 -(void)pause;
 -(void)togglePause;
--(void)setFadeOutTime:(int)fadeTime;
+-(void)setFadeOutTime:(int)fadeTime; // en secondes, à partir de songTime. 0 : pas de fondu
 - (NSInteger)songNumber;
 - (void)setSongNumber:(NSInteger)songNumber;
 - (NSInteger)playTime;
@@ -124,7 +134,7 @@
 - (void)setFileOpen:(NSInteger)status;
 - (void)setVdpSpeed:(NSInteger)vdpSpeed;
 //- (void)resetSong;
-- (void)setSongTime:(int)songTime;
+- (void)setSongTime:(int)songTime;   // en secondes. 0 : sans limite
 
 - (NSString *)kssFile;
 - (BOOL)setKssFile:(NSString *)kssFile;

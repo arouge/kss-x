@@ -317,6 +317,7 @@ static BOOL moonInBuffer[2];
     m_playTime = 0;
     [self setPlayTime:0];
     framePlayed = 0;
+    m_framesDone = 0;
      
     if(![m_OutputUnit isRunning]) {
         [self togglePause];
@@ -483,6 +484,16 @@ static BOOL moonInBuffer[2];
     }
     if (!moon && moonInBuffer[buf]) memset(dest[MONO_BUSES], 0, sizeof(dest[0]) * OPL4_VOICES * 2);
     moonInBuffer[buf] = moon;
+    
+    // --- FONDU DE FIN ---
+    if (kssFadeGain(m_framesDone + bSize, m_songTime, fadeOutTime) < 1.0f) {
+        int channels = moon ? TOTAL_CHANNELS : MONO_BUSES;
+        for (int n = 0; n < bSize; n++) {
+            float gain = kssFadeGain(m_framesDone + n, m_songTime, fadeOutTime);
+            for (int i = 0; i < channels; i++) dest[i][n] *= gain;
+        }
+    }
+    m_framesDone += bSize;
     
     // 5. Mise à jour du timing pour l'UI / Progress Bar
     framePlayed += bSize;
