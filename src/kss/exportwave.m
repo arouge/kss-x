@@ -4,6 +4,7 @@
 #import "KSSArchive.h"
 #import "parametricEQ.h"
 #import "darkAlert.h"
+#import "patchBay.h"
 #import "localized.h"
 
 // ---------------------------------------------------------------------------
@@ -704,6 +705,11 @@ static OSStatus exportRenderCallback(void *inRefCon,
         rom = [support stringByAppendingPathComponent:@"KSS-X/yrw801.rom"];
     }
     KSSPLAY_load_opl4_rom(kssplay, [rom fileSystemRepresentation]);
+    
+    // Les câbles de la baie de brassage, tels qu'ils sont au début de l'export
+    ROUTES routes;
+    [patchBay readRoutes:&routes];
+    KSSPLAY_set_routes(kssplay, &routes);
     
     if (![self buildGraph]) return NO;
     [self loadSettings];

@@ -1,4 +1,5 @@
 #import "mixingDesk.h"
+#import "patchBay.h"
 #import "localized.h"
 #include <math.h>
 
@@ -91,8 +92,27 @@ typedef struct {
     return m_OutputUnit;
 }
 
+// Avec un câble de la baie de brassage, la piste joue les notes d'une autre : c'est cette note-là qu'on montre
+- (BOOL)deskPatched:(int)track hz:(float *)hz
+{
+    int source = [patchBay sourceOfTrack:track];
+    if (source == track) return NO;
+    *hz = source < 0 ? 0.0f : KSSPLAY_get_note(kssplay, source, NULL);
+    return YES;
+}
+
 - (void)deskPsgState:(DeskPsgState *)state voice:(int)voice
 {
+    float hz;
+    if ([self deskPatched:ROUTE_PSG + voice hz:&hz])
+    {
+        memset(state, 0, sizeof(*state));
+        if (hz <= 0.0f) return;
+        state->tone = 1;
+        state->period = (int)lroundf(3579545.0f / 32 / hz);
+        state->volume = 15;
+        return;
+    }
     const uint8_t *reg = kssplay->vm->psg->reg;
     state->tone        = !(reg[7] >> voice & 1);
     state->noise       = !(reg[7] >> (voice + 3) & 1);
@@ -109,11 +129,16 @@ typedef struct {
     if (!state->tone) state->period = 0;
 }
 
+static int cyclesInWave(const signed char *wave);
+
 - (void)deskSccState:(DeskSccState *)state voice:(int)voice
 {
     const SCC *scc = kssplay->vm->scc;
     memcpy(state->wave, scc->wave[voice], sizeof(state->wave));
     state->period = (scc->ch_enable >> voice & 1) && scc->volume[voice] ? (int)scc->freq[voice] : 0;
+    float hz;
+    if ([self deskPatched:ROUTE_SCC + voice hz:&hz])
+        state->period = hz > 0.0f ? (int)lroundf(3579545.0f / 32 / hz * cyclesInWave(state->wave)) - 1 : 0;
 }
 
 static int doubledMultiple(int ml)
@@ -144,6 +169,7 @@ static float fmPitch(float base, int mod, int car)
     state->car = doubledMultiple(opll->slot[voice * 2 + 1].patch->ML);
     if (state->instrument <= 15)
         state->hz = fmPitch(fnum * (3579545.0f / 72) / (1 << (19 - (high >> 1 & 7))), state->mod, state->car);
+    [self deskPatched:ROUTE_OPLL + voice hz:&state->hz];
 }
 
 - (void)deskOplState:(DeskFmState *)state voice:(int)voice
@@ -161,6 +187,7 @@ static float fmPitch(float base, int mod, int car)
     state->mod = doubledMultiple(opl->ch[voice]->mod->patch->ML);
     state->car = doubledMultiple(opl->ch[voice]->car->patch->ML);
     state->hz = fmPitch(fnum * (3579545.0f / 72) / (1 << (20 - (high >> 2 & 7))), state->mod, state->car);
+    [self deskPatched:ROUTE_OPL + voice hz:&state->hz];
 }
 
 - (void)deskMoonFmState:(DeskFmState *)state voice:(int)voice
@@ -192,6 +219,7 @@ static float fmPitch(float base, int mod, int car)
     }
     int high = reg[0xB0 + channel], fnum = reg[0xA0 + channel] | (high & 3) << 8;
     state->hz = fnum * (33868800.0f / 684) / (1 << (20 - (high >> 2 & 7))) * common / 2.0f;
+    [self deskPatched:ROUTE_MOON + voice hz:&state->hz];
 }
 
 - (void)deskMoonWaveState:(DeskFmState *)state voice:(int)voice
@@ -203,6 +231,7 @@ static float fmPitch(float base, int mod, int car)
 
     memset(state, 0, sizeof(*state));
     state->instrument = -1;
+    if ([patchBay sourceOfTrack:ROUTE_WAVE + voice] != ROUTE_WAVE + voice) return; // un sample de la baie de brassage
     if (!kssplay->vm->opl4->active || (!low && !high)) return;
     state->sample = ((low & 1) << 8 | reg[0x08 + voice]) + 1;
     state->ratio = ldexpf(1.0f + fnum / 1024.0f, octave);

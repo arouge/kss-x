@@ -1,6 +1,7 @@
 #import "waveDrag.h"
 #import "darkAlert.h"
 #import "parametricEQ.h"
+#import "patchBay.h"
 #import "localized.h"
 #import <AudioToolbox/AudioToolbox.h>
 #import <AudioUnit/AudioUnit.h>
@@ -40,6 +41,7 @@ typedef struct {
     uint32_t moonFm, moonWave;
     int    vdp, cpu;            // vitesses, 0 : automatique
     BOOL   silenced[DRAG_BUSES]; // ce que les solos font taire
+    ROUTES routes;              // câbles et sons de la baie de brassage
 } DragSettings;
 
 // ---------------------------------------------------------------------------
@@ -95,6 +97,7 @@ typedef struct {
     settings->moonWave = (uint32_t)m_opl4WaveMask;
     settings->vdp      = (int)m_vdpSpeed;
     settings->cpu      = (int)m_cpuSpeed;
+    [patchBay readRoutes:&settings->routes];
 }
 
 @end
@@ -263,6 +266,7 @@ static KSSPLAY *openEngine(KSS *kss, int song, const DragSettings *s)
     KSSPLAY_set_channel_mask(play, EDSC_OPLL, s->opll);
     KSSPLAY_set_channel_mask(play, EDSC_OPL4_FM,   s->moonFm);
     KSSPLAY_set_channel_mask(play, EDSC_OPL4_WAVE, s->moonWave);
+    KSSPLAY_set_routes(play, &s->routes);
     return play;
 }
 

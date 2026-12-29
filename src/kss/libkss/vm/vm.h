@@ -73,6 +73,12 @@ struct tagVM {
 
   OPL4 *opl4;           /* MoonSound */
   uint32_t opl4_enable; /* 7EH/7FH belong to the MoonSound in MSX mode, to the SN76489 in SEGA mode */
+
+  uint8_t fm_keys[60]; /* KSS-X : frappes de chaque voie, OPLL (9), OPL (9), MoonSound FM (18) puis Wave (24). Voir kssroute.c */
+  uint8_t drum_keys[5]; /* KSS-X : la rythmique de l'OPLL : HH, CYM, TOM, SD, BD, dans l'ordre des bits de 0EH */
+  uint8_t wave_used[512]; /* KSS-X : samples MoonSound deja joues */
+  uint32_t wave_sign[128]; /* ceux de la RAM : signature et note mesuree */
+  float wave_hz[128];
 };
 
 #define MSX_CLK (3579545)

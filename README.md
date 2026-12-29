@@ -2,24 +2,29 @@
 
 **The music of the MSX, on your Mac.**
 
-KSS-X plays the soundtracks of MSX games on macOS. Every voice is emulated, displayed, and yours to mix.
+KSS-X plays the soundtracks of MSX games on macOS. Every voice is emulated, displayed, and yours to mix. You can even play it with another instrument.
 
-[Website and download](https://www.city-hunter.org/kss-x/)
+[Website and download](https://www.city-hunter.org/kss-x/) · [User guide in seven languages](https://www.city-hunter.org/kss-x/guide.html)
 
 | Player | Mixing desk |
 | --- | --- |
 | ![The KSS-X player: current song, oscilloscope and playlist](docs/player.webp) | ![The KSS-X mixing desk: one strip for each PSG and SCC voice](docs/mixing-desk.webp) |
 
+![The KSS-X patchbay: cables between the voices, and the sound of the selected track](docs/patchbay.webp)
+
 ## Features
 
 - **Sound chips:** PSG, SCC and SCC+, OPLL (FM-PAC, MSX-MUSIC), OPL (MSX-AUDIO), OPL4 (MoonSound), SN76489.
+- **Patchbay:** plug one voice into another, and its notes play with a new sound. Draw SCC waves, build FM instruments, or load your own samples.
+- **MIDI:** send the notes to your synthesizers, to Logic or to GarageBand. The five OPLL drums too.
 - **Mixing desk:** volume, pan, mute, solo and peak meter for every voice. Drag a tab out to give it its own window.
 - **Live display:** waveforms, oscilloscopes and note names, voice by voice, and the spectrum of the final sound.
 - **Drag songs out:** drop them in the Finder to get WAV files that sound like your mix.
 - **One WAV per voice:** hold Option while dragging. Choose in the Preferences what the voices keep: volume, pan, equalizer, reverb, fade out.
 - **Playlist:** search by title, multiple selection, and fade out at the end of songs.
 - **Studio Mode:** a dark background on every screen, with the windows neatly arranged.
-- **Effects:** nine-fader equalizer and reverb.
+- **Effects:** parametric equalizer, with up to 12 points and six shapes over the live spectrum, and reverb.
+- **Seven languages:** English, French, Italian, Spanish, Portuguese, Japanese and Korean.
 - **Export:** a whole playlist to WAV files.
 - **Drop files in:** on the player, on the Dock icon, or with a double-click in the Finder.
 - **Files:** `kss`, `mgs`, `bgm`, `bgr`, `mbm`, `mpk`, `opx`, `m3u`, `k3u`, and `zip` archives without unpacking them.
@@ -28,7 +33,7 @@ KSS-X plays the soundtracks of MSX games on macOS. Every voice is emulated, disp
 
 macOS 12 or later.
 
-If macOS blocks the first launch, open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to KSS-X.
+The version on the website is signed and notarized by Apple. A version you build yourself is only signed on your Mac.
 
 ## Building
 
@@ -38,7 +43,11 @@ Open the project in Xcode and build the KSS-X target.
 - Links with `libz.tbd`, for zip archives.
 - Most files use manual reference counting, not ARC.
 
-The windows are drawn in code, in the same style: `kssPlayer`, `mixingDesk`, `equalizer`, `exportwave`, `preferencesController`, `aboutWindow`, `darkAlert` and `studioMode`.
+The windows are drawn in code, in the same style: `kssPlayer`, `mixingDesk`, `patchBay`, `equalizer`, `exportwave`, `preferencesController`, `aboutWindow`, `darkAlert` and `studioMode`.
+
+`patchBay` holds the cables. `libkss/kssroute` sends the notes from one chip to another, and `libkss/kssmidi` sends them to MIDI instruments.
+
+`parametricEQ` computes the equalizer. The texts are translated in `Localizable.xcstrings`.
 
 `waveDrag` turns dragged songs into WAV files, and `soundSpectrum` analyzes the sound at the end of the audio chain.
 
@@ -50,7 +59,7 @@ The 24 wave voices of the MoonSound need the YRW801 ROM (exactly 2 MB). It is co
 ~/Library/Application Support/KSS-X/
 ```
 
-Without it, the FM part plays normally. Please never add this file to the repository, or music you don't own.
+Without it, the FM part plays normally, and the patchbay can still use your own samples. Please never add this file to the repository, or music you don't own.
 
 ## Credits
 
@@ -58,6 +67,7 @@ Without it, the FM part plays normally. Please never add this file to the reposi
 | --- | --- | --- |
 | [libkss](https://github.com/digital-sound-antiques), emu2149, emu2212, emu2413, emu8950, emu76489 | Mitsutaka Okazaki | ISC-style and MIT |
 | [ymfm](https://github.com/aaronsgiles/ymfm) (modified for KSS-X) | Aaron Giles | BSD 3-Clause |
+| Table of the MoonSound instruments, from the Linux kernel | Clemens Ladisch | BSD 2-Clause |
 | [NEZplug](http://nezplug.sourceforge.net/), KMZ80, MBM2KSS | Mamiya | |
 | MGSDRV | GIGAMIX / Ain | belongs to its author |
 | KINROU5 | Keiichi Kuroda | belongs to its author |

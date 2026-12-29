@@ -1,5 +1,6 @@
 
 #import "libKss.h"
+#import "kssmidi.h"
 #import <pthread.h>
 #include <mach/mach_time.h>
 
@@ -21,6 +22,9 @@ BOOL bus_silenced[TOTAL_BUSES];
 
 // NO : ce buffer ne contient que du silence pour la MoonSound
 static BOOL moonInBuffer[2];
+
+// L'instant où commencera à s'entendre le buffer qu'on calcule, pour dater les notes MIDI
+static volatile uint64_t nextBufferTime;
 
 @implementation kssObject
 
@@ -377,12 +381,14 @@ static BOOL moonInBuffer[2];
 -(void)pause
 {
     [m_OutputUnit stop];
+    [kssMidi silence];
+    KSSPLAY_resume_midi(kssplay); // à la reprise, les notes tenues repartent
 }
 
 -(void)togglePause
 {
     if([m_OutputUnit isRunning])
-       [m_OutputUnit stop];
+       [self pause];
     else
         [m_OutputUnit start];
 }
@@ -493,6 +499,13 @@ static BOOL moonInBuffer[2];
             for (int i = 0; i < channels; i++) dest[i][n] *= gain;
         }
     }
+    // --- NOTES MIDI --- : ce buffer est calculé un peu avant d'être entendu, elles partent donc avec leur heure
+    static ROUTE_EVENT events[1024];
+    int count = KSSPLAY_take_midi(kssplay, events, 1024);
+    uint64_t start = nextBufferTime;
+    if (count > 0) [kssMidi playEvents:events count:count from:start];
+    [kssMidi fade:kssFadeGain(m_framesDone + bSize, m_songTime, fadeOutTime) at:start];
+    
     m_framesDone += bSize;
     
     // 5. Mise à jour du timing pour l'UI / Progress Bar
@@ -560,6 +573,10 @@ static BOOL moonInBuffer[2];
         position = currentPos;
         whichBuffer = currentBuf;
         if (needBuffer) {
+            // Le buffer d'avant commence à l'échantillon inNumberFrames - currentPos ; celui-ci viendra juste après lui
+            uint64_t now = (inTimeStamp->mFlags & kAudioTimeStampHostTimeValid) && inTimeStamp->mHostTime ? inTimeStamp->mHostTime : kssHostNow();
+            double wait = ((double)inNumberFrames - (double)currentPos + (double)bSize) / (double)m_frameRate;
+            nextBufferTime = now + kssHostTicks(wait > 0 ? wait : 0);
             dispatch_async(_audioQueue, ^{
                 [self generateBuffer];
             });

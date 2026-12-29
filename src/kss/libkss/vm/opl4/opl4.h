@@ -39,6 +39,10 @@ void OPL4_reset(OPL4 *opl4);
    Without ROM, the FM part and the samples uploaded to RAM still work. */
 int OPL4_set_rom(OPL4 *opl4, const uint8_t *data, uint32_t size);
 
+/* KSS-X */
+int OPL4_has_rom(const OPL4 *opl4);
+int OPL4_copy_rom(OPL4 *to, const OPL4 *from); /* 0 : tout va bien */
+
 /* C4H-C7H: FM, 7EH-7FH: wave */
 void OPL4_writeIO(OPL4 *opl4, uint32_t port, uint32_t data);
 uint32_t OPL4_readIO(OPL4 *opl4, uint32_t port);
@@ -50,6 +54,14 @@ void OPL4_calc(OPL4 *opl4);
    but neither rounded nor clipped. Masked voices are silent. Call it after OPL4_calc. */
 #define OPL4_VOICES 42
 void OPL4_voices(OPL4 *opl4, float out[OPL4_VOICES * 2]);
+
+/* KSS-X : un sample (0-511), ROM ou RAM. Renvoie sa longueur, et l'ecrit s'il y a out. loop : debut de la boucle, qui va
+   jusqu'a la fin */
+int OPL4_read_sample(OPL4 *opl4, int number, int16_t *out, int max, int *loop);
+
+/* KSS-X : attenuation de l'enveloppe du dernier operateur d'une voie FM (0-17), sans son volume. 0 a 1023, par 0,09375 dB */
+int OPL4_fm_envelope(const OPL4 *opl4, int channel);
+int OPL4_wave_envelope(const OPL4 *opl4, int channel); /* de meme, pour une voie d'ondes (0-23) */
 
 /* out=NULL returns the size. The state only holds the part of the RAM that was written. */
 int OPL4_save_state(OPL4 *opl4, uint8_t *out);

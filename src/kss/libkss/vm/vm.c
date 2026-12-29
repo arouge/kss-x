@@ -63,7 +63,32 @@ static uint32_t ioread(VM *vm, uint32_t a) {
   return 0xff;
 }
 
+/* KSS-X : une note relachee et refrappee dans la meme routine ne se voit plus dans les registres ensuite */
+static inline void count_key(VM *vm, int voice, uint32_t before, uint32_t d, uint32_t bit) {
+  if (d & bit && !(before & bit))
+    vm->fm_keys[voice]++;
+}
+
+static void count_drums(VM *vm, uint32_t before, uint32_t d) {
+  int i;
+  if (!(before & 0x20))
+    before = 0;
+  for (i = 0; i < 5 && d & 0x20; i++)
+    if (d >> i & 1 && !(before >> i & 1))
+      vm->drum_keys[i]++;
+}
+
 static void write_opl4(VM *vm, uint32_t a, uint32_t d) {
+  if (a == 0xC5 || a == 0xC7) {
+    const uint32_t reg = vm->opl4->fm_adr & 0xff, bank = vm->opl4->fm_adr >> 8;
+    if (0xB0 <= reg && reg <= 0xB8)
+      count_key(vm, 18 + reg - 0xB0 + bank * 9, vm->opl4->fm_reg[vm->opl4->fm_adr], d, 0x20);
+  }
+  if (a == 0x7F && 0x68 <= vm->opl4->wave_adr && vm->opl4->wave_adr <= 0x7F && d & 0x80) {
+    const uint8_t *reg = vm->opl4->wave_reg + vm->opl4->wave_adr - 0x68;
+    vm->wave_used[(reg[0x20] & 1) << 8 | reg[0x08]] = 1;
+    count_key(vm, 36 + vm->opl4->wave_adr - 0x68, reg[0x68], d, 0x80);
+  }
   OPL4_writeIO(vm->opl4, a, d);
   /* sample uploads (wave register 06H) would flood the loop detector */
   if (!(a == 0x7F && vm->opl4->wave_adr == 0x06))
@@ -132,6 +157,10 @@ static void iowrite(VM *vm, uint32_t a, uint32_t d) {
   case 0xF0:
   case 0xF1:
     if (vm->opll) {
+      if (a & 1 && 0x20 <= vm->opll->adr && vm->opll->adr <= 0x28)
+        count_key(vm, vm->opll->adr - 0x20, vm->opll->reg[vm->opll->adr], d, 0x10);
+      if (a & 1 && vm->opll->adr == 0x0e)
+        count_drums(vm, vm->opll->reg[0x0e], d);
       OPLL_writeIO(vm->opll, a, d);
       LPDETECT_write(vm->lpde, a, d);
     }
@@ -140,6 +169,8 @@ static void iowrite(VM *vm, uint32_t a, uint32_t d) {
   case 0xC0:
   case 0xC1:
     if (vm->opl) {
+      if (a & 1 && 0xB0 <= vm->opl->adr && vm->opl->adr <= 0xB8)
+        count_key(vm, 9 + vm->opl->adr - 0xB0, vm->opl->reg[vm->opl->adr], d, 0x20);
       OPL_writeIO(vm->opl, a, d);
       LPDETECT_write(vm->lpde, a, d);
     }
@@ -272,6 +303,10 @@ void VM_reset_device(VM *vm) {
   VM_set_OPL_type(vm, vm->opl_type);
   SNG_reset(vm->sng);
   OPL4_reset(vm->opl4);
+  memset(vm->wave_used, 0, sizeof(vm->wave_used));
+  memset(vm->fm_keys, 0, sizeof(vm->fm_keys));
+  memset(vm->drum_keys, 0, sizeof(vm->drum_keys));
+  memset(vm->wave_sign, 0, sizeof(vm->wave_sign));
 }
 
 void VM_set_PSG_type(VM *vm, uint32_t psg_type) {

@@ -43,6 +43,132 @@
         }
       }
     },
+    "%1$@ plays the notes of %2$@. Its own notes are silent." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ toca las notas de %2$@. Sus propias notas quedan en silencio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ joue les notes de %2$@. Ses propres notes se taisent."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ suona le note di %2$@. Le proprie note tacciono."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@は%2$@の音符を鳴らします。自分の音符は鳴りません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@의 음을 연주합니다. 자신의 음은 소리 나지 않습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ toca as notas de %2$@. As próprias notas ficam em silêncio."
+          }
+        }
+      }
+    },
+    "%1$@ plays the notes of %2$@. Its own notes go to %3$@." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ toca las notas de %2$@. Sus propias notas van a %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ joue les notes de %2$@. Ses propres notes vont vers %3$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ suona le note di %2$@. Le proprie note vanno a %3$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@は%2$@の音符を鳴らします。自分の音符は%3$@へ行きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@의 음을 연주합니다. 자신의 음은 %3$@로 갑니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ toca as notas de %2$@. As próprias notas vão para %3$@."
+          }
+        }
+      }
+    },
+    "%1$@ plays with the sound of %2$@." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ suena con el sonido de %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ joue avec le son de %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ suona con il timbro di %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@を%2$@の音色で鳴らします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@의 소리로 연주됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ toca com o som de %2$@."
+          }
+        }
+      }
+    },
     "%@  (voices)" : {
       "comment" : "Lecteur",
       "extractionState" : "manual",
@@ -211,6 +337,132 @@
         }
       }
     },
+    "A new cable from an FM track also brings its instrument" : {
+      "comment" : "Préférences",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un cable desde una pista FM trae también su instrumento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un câble tiré d’une piste FM apporte aussi son instrument"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un cavo da una traccia FM porta anche il suo strumento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FMトラックからつなぐと、その楽器も引き継ぎます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FM 트랙에서 연결하면 그 악기도 따라갑니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um cabo de uma faixa FM traz também o instrumento"
+          }
+        }
+      }
+    },
+    "A ready-made sound, different on each track." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un sonido ya preparado, distinto en cada pista."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un son tout prêt, différent sur chaque piste."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un suono già pronto, diverso su ogni traccia."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トラックごとに違う、用意された音色です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "트랙마다 다르게 준비된 소리입니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um som pronto, diferente em cada faixa."
+          }
+        }
+      }
+    },
+    "A simple sound plays." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suena un sonido simple."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un son simple est joué."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suona un timbro semplice."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シンプルな音が鳴ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "간단한 소리가 납니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca um som simples."
+          }
+        }
+      }
+    },
     "About" : {
       "comment" : "À propos",
       "extractionState" : "manual",
@@ -337,6 +589,90 @@
         }
       }
     },
+    "Add a MIDI instrument" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade un instrumento MIDI"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez un instrument MIDI"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi uno strumento MIDI"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MIDI楽器を追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MIDI 악기 추가"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione um instrumento MIDI"
+          }
+        }
+      }
+    },
+    "ADDITIVE" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADITIVO"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADDITIF"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADDITIVO"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加算"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가산"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADITIVO"
+          }
+        }
+      }
+    },
     "Allow" : {
       "comment" : "Mises à jour",
       "extractionState" : "manual",
@@ -375,6 +711,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Permitir"
+          }
+        }
+      }
+    },
+    "Attack: 15 is immediate, 1 is very slow." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ataque: 15 es inmediato, 1 muy lento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attaque : 15 est immédiate, 1 très lente."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attacco: 15 è immediato, 1 molto lento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アタック：15はすぐに、1はとてもゆっくり立ち上がります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "어택: 15는 즉시, 1은 아주 느립니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ataque: 15 é imediato, 1 é muito lento."
           }
         }
       }
@@ -547,6 +925,48 @@
         }
       }
     },
+    "Both operators are heard side by side, like organ pipes." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los dos operadores se oyen juntos, como tubos de órgano."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les deux opérateurs s’entendent ensemble, comme des tuyaux d’orgue."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I due operatori si sentono insieme, come canne d’organo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2つのオペレーターがオルガンのパイプのように同時に鳴ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "두 오퍼레이터가 오르간 파이프처럼 함께 울립니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os dois operadores soam juntos, como tubos de órgão."
+          }
+        }
+      }
+    },
     "Bring All to Front" : {
       "comment" : "Menus",
       "extractionState" : "manual",
@@ -627,6 +1047,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "BYPASS"
+          }
+        }
+      }
+    },
+    "Bypassed: the song plays as it was written." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omitido: la canción suena como se escribió."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contourné : le morceau joue comme il a été écrit."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bypass attivo: il brano suona come è stato scritto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バイパス中：曲は元のまま再生されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "바이패스 중: 곡이 원래대로 재생됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorado: a música toca como foi escrita."
           }
         }
       }
@@ -753,6 +1215,132 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Iniciais Maiúsculas"
+          }
+        }
+      }
+    },
+    "CARRIER" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PORTADORA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PORTEUSE"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PORTANTE"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャリア"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "캐리어"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PORTADORA"
+          }
+        }
+      }
+    },
+    "CHANNEL" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CANAL"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CANAL"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CANALE"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャンネル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채널"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CANAL"
+          }
+        }
+      }
+    },
+    "Channel %d" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canal %d"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canal %d"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canale %d"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャンネル%d"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채널 %d"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canal %d"
           }
         }
       }
@@ -1261,6 +1849,132 @@
         }
       }
     },
+    "Click a track to adjust its sound. Double-click to unplug it." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en una pista para ajustar su sonido. Doble clic para desconectarla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquez sur une piste pour régler son son. Double-cliquez pour la débrancher."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clic su una traccia per regolarne il suono. Doppio clic per scollegarla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トラックをクリックすると音色を調整できます。ダブルクリックでケーブルが外れます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "트랙을 클릭하면 소리를 조정합니다. 더블 클릭하면 케이블이 빠집니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique em uma faixa para ajustar o som. Clique duas vezes para desconectá-la."
+          }
+        }
+      }
+    },
+    "Click a track to adjust the sound it gives to the notes it receives." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en una pista para ajustar el sonido que da a las notas que recibe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquez sur une piste pour régler le son qu’elle donne aux notes qu’elle reçoit."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clic su una traccia per regolare il suono che dà alle note che riceve."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トラックをクリックすると、受け取った音符を鳴らす音色を調整できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "트랙을 클릭하면 받은 음을 연주하는 소리를 조정할 수 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique em uma faixa para ajustar o som que ela dá às notas que recebe."
+          }
+        }
+      }
+    },
+    "Click to set the start of the loop." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic para fijar el inicio del bucle."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquez pour placer le début de la boucle."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clic per impostare l’inizio del loop."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリックするとループの開始位置が決まります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클릭하면 반복 시작 위치가 정해집니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique para definir o início do loop."
+          }
+        }
+      }
+    },
     "Close" : {
       "comment" : "Menus",
       "extractionState" : "manual",
@@ -1429,6 +2143,54 @@
         }
       }
     },
+    "CUSTOM|sound" : {
+      "comment" : "Baie de brassage. Ce qui suit | précise le sens et ne s’affiche pas",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CUSTOM"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PROPIO"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PERSO"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PERSONALE"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カスタム"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용자"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PRÓPRIO"
+          }
+        }
+      }
+    },
     "Cut" : {
       "comment" : "Menus",
       "extractionState" : "manual",
@@ -1561,6 +2323,48 @@
         }
       }
     },
+    "Decay: how fast the sound falls after the attack." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caída: lo rápido que baja el sonido tras el ataque."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déclin : la vitesse à laquelle le son retombe après l’attaque."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decadimento: quanto velocemente cala il suono dopo l’attacco."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ディケイ：アタックの後に音が下がる速さです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "디케이: 어택 후 소리가 줄어드는 속도입니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decaimento: a rapidez com que o som cai após o ataque."
+          }
+        }
+      }
+    },
     "Default play time" : {
       "comment" : "Préférences",
       "extractionState" : "manual",
@@ -1683,6 +2487,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "DESTINO"
+          }
+        }
+      }
+    },
+    "DETUNE" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AFINAR"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ACCORD"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ACCORDO"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "微調整"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "미세 조정"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AFINAR"
           }
         }
       }
@@ -1981,6 +2827,174 @@
         }
       }
     },
+    "Drag a cable from one track to another: its notes will play with the sound of the other." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra un cable de una pista a otra: sus notas sonarán con el sonido de la otra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tirez un câble d’une piste à une autre : ses notes joueront avec le son de l’autre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trascina un cavo da una traccia a un’altra: le sue note suoneranno con il timbro dell’altra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トラックから別のトラックへケーブルをつなぐと、その音符が相手の音色で鳴ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한 트랙에서 다른 트랙으로 케이블을 끌면 그 음이 다른 트랙의 소리로 연주됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arraste um cabo de uma faixa para outra: as notas dela tocarão com o som da outra."
+          }
+        }
+      }
+    },
+    "Draw the waveform with the mouse." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dibuja la forma de onda con el ratón."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dessinez la forme d’onde à la souris."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disegna la forma d’onda con il mouse."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マウスで波形を描いてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마우스로 파형을 그리세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desenhe a forma de onda com o mouse."
+          }
+        }
+      }
+    },
+    "Drop the cable on the track whose sound you want." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suelta el cable en la pista cuyo sonido quieres."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lâchez le câble sur la piste dont vous voulez le son."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rilascia il cavo sulla traccia di cui vuoi il timbro."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使いたい音色のトラックでケーブルを放してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "원하는 소리의 트랙에 케이블을 놓으세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solte o cabo na faixa cujo som você quer."
+          }
+        }
+      }
+    },
+    "Drum kit" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batería"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batterie"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batteria"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ドラムキット"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "드럼 키트"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bateria"
+          }
+        }
+      }
+    },
     "DRUMS" : {
       "comment" : "Table de mixage",
       "extractionState" : "manual",
@@ -2065,6 +3079,48 @@
         }
       }
     },
+    "Drums are usually on channel 10." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La batería suele estar en el canal 10."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La batterie est en général sur le canal 10."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La batteria è di solito sul canale 10."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ドラムは通常チャンネル10です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "드럼은 보통 채널 10입니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bateria costuma estar no canal 10."
+          }
+        }
+      }
+    },
     "dry / wet" : {
       "comment" : "Égaliseur",
       "extractionState" : "manual",
@@ -2103,6 +3159,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "quantidade"
+          }
+        }
+      }
+    },
+    "DYNAMICS" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DINÁMICA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NUANCES"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DINAMICA"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "強弱"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "강약"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DINÂMICA"
           }
         }
       }
@@ -2527,6 +3625,48 @@
         }
       }
     },
+    "Feedback: the modulator modulates itself, from soft to noisy." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feedback: el modulador se modula a sí mismo, de suave a ruidoso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feedback : le modulateur se module lui-même, du doux au bruité."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feedback: il modulatore modula sé stesso, da morbido a rumoroso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フィードバック：モジュレーターが自分自身を変調します。大きいほどノイズに近づきます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "피드백: 모듈레이터가 자신을 변조합니다. 클수록 노이즈에 가까워집니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feedback: o modulador modula a si mesmo, de suave a ruidoso."
+          }
+        }
+      }
+    },
     "File" : {
       "comment" : "Menus",
       "extractionState" : "manual",
@@ -2779,6 +3919,48 @@
         }
       }
     },
+    "Fine tuning, in hundredths of a semitone. Double-click for zero." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afinación fina, en centésimas de semitono. Doble clic para cero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accord fin, en centièmes de demi-ton. Double-cliquez pour zéro."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accordatura fine, in centesimi di semitono. Doppio clic per zero."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "半音の100分の1単位の微調整です。ダブルクリックで0に戻ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "반음의 100분의 1 단위로 미세 조정합니다. 더블 클릭하면 0이 됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afinação fina, em centésimos de semitom. Clique duas vezes para zero."
+          }
+        }
+      }
+    },
     "Flute" : {
       "comment" : "Table de mixage",
       "extractionState" : "manual",
@@ -2817,6 +3999,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Flauta"
+          }
+        }
+      }
+    },
+    "FOLLOW" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SEGUIR"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SUIVRE"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SEGUI"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追従"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "따라가기"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SEGUIR"
           }
         }
       }
@@ -2901,6 +4125,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Congelar o espectro do equalizador"
+          }
+        }
+      }
+    },
+    "FROM THE SONG" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DE LA CANCIÓN"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DU MORCEAU"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DAL BRANO"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "曲から取り込む"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "곡에서 가져오기"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DA MÚSICA"
           }
         }
       }
@@ -3115,6 +4381,90 @@
         }
       }
     },
+    "High notes are shorter." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notas agudas son más cortas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notes aiguës sont plus courtes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le note acute sono più brevi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高い音ほど短くなります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "높은 음일수록 짧아집니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As notas agudas são mais curtas."
+          }
+        }
+      }
+    },
+    "High notes are softer." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notas agudas suenan más suaves."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notes aiguës sont plus douces."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le note acute sono più deboli."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高い音ほど小さくなります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "높은 음일수록 작아집니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As notas agudas são mais suaves."
+          }
+        }
+      }
+    },
     "HIGH SHELF" : {
       "comment" : "Égaliseur",
       "extractionState" : "manual",
@@ -3283,6 +4633,90 @@
         }
       }
     },
+    "In Logic or GarageBand, KSS-X appears as a MIDI input." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Logic o GarageBand, KSS-X aparece como entrada MIDI."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Logic ou GarageBand, KSS-X apparaît comme une entrée MIDI."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Logic o GarageBand, KSS-X appare come ingresso MIDI."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LogicやGarageBandでは、KSS-XがMIDI入力として表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logic이나 GarageBand에서 KSS-X가 MIDI 입력으로 나타납니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Logic ou no GarageBand, o KSS-X aparece como entrada MIDI."
+          }
+        }
+      }
+    },
+    "INSTRUMENT" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "INSTRUMENTO"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "INSTRUMENT"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "STRUMENTO"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "楽器"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "악기"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "INSTRUMENTO"
+          }
+        }
+      }
+    },
     "INVERT" : {
       "comment" : "Table de mixage. Petit bouton : pas plus long que « INVERSER »",
       "extractionState" : "manual",
@@ -3405,6 +4839,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O KSS-X %@ está disponível"
+          }
+        }
+      }
+    },
+    "KSS-X (for other applications)" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X (para otras aplicaciones)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X (pour les autres applications)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X (per altre applicazioni)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X（ほかのアプリ用）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X(다른 앱용)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X (para outros aplicativos)"
+          }
+        }
+      }
+    },
+    "KSS-X can't read this sound file." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X no puede leer este archivo de sonido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X ne peut pas lire ce fichier son."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X non può leggere questo file audio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-Xはこの音声ファイルを読み込めません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X가 이 소리 파일을 읽을 수 없습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O KSS-X não consegue ler este arquivo de som."
           }
         }
       }
@@ -3619,6 +5137,132 @@
         }
       }
     },
+    "Level of the carrier." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nivel de la portadora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niveau de la porteuse."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Livello della portante."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャリアのレベルです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "캐리어 레벨입니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nível da portadora."
+          }
+        }
+      }
+    },
+    "Level of the modulator: the higher, the brighter the sound." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nivel del modulador: cuanto más alto, más brillante es el sonido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niveau du modulateur : plus il est haut, plus le son est brillant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Livello del modulatore: più è alto, più il suono è brillante."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モジュレーターのレベル：大きいほど明るい音になります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모듈레이터 레벨: 높을수록 소리가 밝아집니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nível do modulador: quanto mais alto, mais brilhante o som."
+          }
+        }
+      }
+    },
+    "LOAD A FILE" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ABRIR ARCHIVO"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OUVRIR UN FICHIER"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "APRI UN FILE"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルを開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 열기"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ABRIR ARQUIVO"
+          }
+        }
+      }
+    },
     "Looks for a new version of KSS-X at launch" : {
       "comment" : "Préférences",
       "extractionState" : "manual",
@@ -3657,6 +5301,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Procura uma nova versão do KSS-X ao abrir"
+          }
+        }
+      }
+    },
+    "LOOP" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BUCLE"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BOUCLE"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LOOP"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ループ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "반복"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LOOP"
           }
         }
       }
@@ -4081,6 +5767,90 @@
         }
       }
     },
+    "MODULATOR" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MODULADOR"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MODULATEUR"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MODULATORE"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モジュレーター"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모듈레이터"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MODULADOR"
+          }
+        }
+      }
+    },
+    "Multiple: the pitch of the operator, compared with the note." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Múltiplo: la altura del operador respecto a la nota."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Multiple : la hauteur de l’opérateur par rapport à la note."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Multiplo: l’altezza dell’operatore rispetto alla nota."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "倍率：音符に対するオペレーターの音の高さです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "배수: 음에 대한 오퍼레이터의 높이입니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Múltiplo: a altura do operador em relação à nota."
+          }
+        }
+      }
+    },
     "MUTE" : {
       "comment" : "Table de mixage. Petit bouton : pas plus long que « MUTE »",
       "extractionState" : "manual",
@@ -4161,6 +5931,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Meu equalizador"
+          }
+        }
+      }
+    },
+    "My Patchbay" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mi patchbay"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mon patchbay"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il mio patchbay"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイパッチベイ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 패치베이"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meu patchbay"
           }
         }
       }
@@ -4329,6 +6141,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nenhuma lista encontrada"
+          }
+        }
+      }
+    },
+    "No sample in this song" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay muestras en esta canción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun sample dans ce morceau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun campione in questo brano"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この曲にはサンプルがありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 곡에는 샘플이 없습니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum sample nesta música"
           }
         }
       }
@@ -4635,6 +6489,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oboé"
+          }
+        }
+      }
+    },
+    "OCTAVE" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OCTAVA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OCTAVE"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OTTAVA"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オクターブ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "옥타브"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OITAVA"
           }
         }
       }
@@ -4993,6 +6889,48 @@
         }
       }
     },
+    "Open Patchbay" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir patchbay"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir un patchbay"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri patchbay"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パッチベイを開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "패치베이 열기"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Patchbay"
+          }
+        }
+      }
+    },
     "Open Recent" : {
       "comment" : "Menus",
       "extractionState" : "manual",
@@ -5073,6 +7011,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abrir…"
+          }
+        }
+      }
+    },
+    "OPLL Rhythm" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritmo OPLL"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rythmique OPLL"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritmica OPLL"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OPLLリズム"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OPLL 리듬"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritmo OPLL"
           }
         }
       }
@@ -5329,6 +7309,90 @@
         }
       }
     },
+    "Patchbay" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Patchbay"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Patchbay"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Patchbay"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パッチベイ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "패치베이"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Patchbay"
+          }
+        }
+      }
+    },
+    "Patchbay: follow the instrument" : {
+      "comment" : "Préférences",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Patchbay: seguir el instrumento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Patchbay : suivre l’instrument"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Patchbay: segui lo strumento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パッチベイ：楽器を引き継ぐ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "패치베이: 악기 따라가기"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Patchbay: seguir o instrumento"
+          }
+        }
+      }
+    },
     "Piano" : {
       "comment" : "Table de mixage",
       "extractionState" : "manual",
@@ -5371,6 +7435,48 @@
         }
       }
     },
+    "PITCH" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TONO"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HAUTEUR"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ALTEZZA"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ピッチ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "피치"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ALTURA"
+          }
+        }
+      }
+    },
     "Play / Pause" : {
       "comment" : "Lecteur",
       "extractionState" : "manual",
@@ -5409,6 +7515,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tocar / Pausar"
+          }
+        }
+      }
+    },
+    "Play a MoonSound song first: the samples it has played will be listed here." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproduce primero una canción de MoonSound: aquí aparecerán las muestras que haya tocado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lancez d’abord un morceau MoonSound : les samples qu’il a joués seront listés ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduci prima un brano MoonSound: qui appariranno i campioni che ha suonato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先にMoonSoundの曲を再生してください。使われたサンプルがここに並びます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먼저 MoonSound 곡을 재생하세요. 연주된 샘플이 여기에 표시됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque primeiro uma música MoonSound: os samples que ela tocou aparecerão aqui."
           }
         }
       }
@@ -5493,6 +7641,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "LISTA"
+          }
+        }
+      }
+    },
+    "Plays a note on the instrument." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca una nota en el instrumento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joue une note sur l’instrument."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suona una nota sullo strumento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "楽器で音を1つ鳴らします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "악기에서 음 하나를 연주합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca uma nota no instrumento."
           }
         }
       }
@@ -5875,6 +8065,132 @@
         }
       }
     },
+    "Release here to unplug the cable." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suelta aquí para desconectar el cable."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lâchez ici pour débrancher le câble."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rilascia qui per scollegare il cavo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここで放すとケーブルが外れます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기에 놓으면 케이블이 빠집니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solte aqui para desconectar o cabo."
+          }
+        }
+      }
+    },
+    "Release: how fast the sound dies away." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relajación: lo rápido que se apaga el sonido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relâchement : la vitesse à laquelle le son s’éteint."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rilascio: quanto velocemente si spegne il suono."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リリース：音が消える速さです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "릴리스: 소리가 사라지는 속도입니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liberação: a rapidez com que o som desaparece."
+          }
+        }
+      }
+    },
+    "REMOVE" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QUITAR"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RETIRER"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RIMUOVI"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "제거"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "REMOVER"
+          }
+        }
+      }
+    },
     "REVERB" : {
       "comment" : "Préférences. Petit bouton : pas plus long que « RIVERBERO »",
       "extractionState" : "manual",
@@ -6001,6 +8317,48 @@
         }
       }
     },
+    "RHYTHM" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RITMO"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RYTHME"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RITMO"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リズム"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "리듬"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RITMO"
+          }
+        }
+      }
+    },
     "SAVE" : {
       "comment" : "Égaliseur. Petit bouton : pas plus long que « GUARDAR »",
       "extractionState" : "manual",
@@ -6123,6 +8481,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salvar Equalizador"
+          }
+        }
+      }
+    },
+    "Save Patchbay" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar patchbay"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer le patchbay"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva patchbay"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パッチベイを保存"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "패치베이 저장"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar Patchbay"
           }
         }
       }
@@ -6291,6 +8691,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escolher a Pasta de Destino"
+          }
+        }
+      }
+    },
+    "Sends vibratos and slides. Turn it off if the instrument sounds out of tune." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envía vibratos y deslizamientos. Desactívalo si el instrumento desafina."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoie les vibratos et les glissés. À couper si l’instrument sonne faux."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia vibrati e glissati. Disattivalo se lo strumento suona stonato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビブラートやスライドを送ります。楽器の音程がずれるときはオフにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비브라토와 슬라이드를 보냅니다. 악기의 음정이 맞지 않으면 끄세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envia vibratos e deslizamentos. Desative se o instrumento soar desafinado."
           }
         }
       }
@@ -6757,6 +9199,138 @@
         }
       }
     },
+    "SONG|sound" : {
+      "comment" : "Baie de brassage. Ce qui suit | précise le sens et ne s’affiche pas",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SONG"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CANCIÓN"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MORCEAU"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BRANO"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "曲の音色"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "곡의 소리"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MÚSICA"
+          }
+        }
+      }
+    },
+    "SOUND" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SONIDO"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SON"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SUONO"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音色"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "소리"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SOM"
+          }
+        }
+      }
+    },
+    "Sound chosen on the instrument" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonido elegido en el instrumento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son choisi sur l’instrument"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suono scelto sullo strumento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "楽器側で選んだ音色"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "악기에서 고른 소리"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Som escolhido no instrumento"
+          }
+        }
+      }
+    },
     "Speech" : {
       "comment" : "Menus",
       "extractionState" : "manual",
@@ -7177,6 +9751,48 @@
         }
       }
     },
+    "Sustain level: where the decay stops. 0 is the loudest." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nivel de sostenido: donde se detiene la caída. 0 es el más fuerte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niveau de maintien : là où le déclin s’arrête. 0 est le plus fort."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Livello di sostegno: dove si ferma il decadimento. 0 è il più forte."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サステインレベル：ディケイが止まる音量です。0が最大です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서스테인 레벨: 디케이가 멈추는 음량입니다. 0이 가장 큽니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nível de sustentação: onde o decaimento para. 0 é o mais forte."
+          }
+        }
+      }
+    },
     "Syn Bass" : {
       "comment" : "Table de mixage",
       "extractionState" : "manual",
@@ -7261,6 +9877,90 @@
         }
       }
     },
+    "Takes a sample from the MoonSound song that is playing." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toma una muestra de la canción de MoonSound que suena."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prend un sample dans le morceau MoonSound en cours."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prende un campione dal brano MoonSound in riproduzione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生中のMoonSound曲からサンプルを取り込みます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생 중인 MoonSound 곡에서 샘플을 가져옵니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega um sample da música MoonSound que está tocando."
+          }
+        }
+      }
+    },
+    "TEST" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PROBAR"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TEST"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PROVA"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テスト"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "테스트"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TESTAR"
+          }
+        }
+      }
+    },
     "Text Replacement" : {
       "comment" : "Menus",
       "extractionState" : "manual",
@@ -7299,6 +9999,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Substituição de Texto"
+          }
+        }
+      }
+    },
+    "The .zip file is no longer there." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo .zip ya no está ahí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier .zip n’est plus là."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file .zip non c’è più."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ".zipファイルが見つかりません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ".zip 파일을 찾을 수 없습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O arquivo .zip não está mais lá."
+          }
+        }
+      }
+    },
+    "The 128 instruments of the MoonSound ROM." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los 128 instrumentos de la ROM de la MoonSound."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les 128 instruments de la ROM de la MoonSound."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I 128 strumenti della ROM della MoonSound."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MoonSoundのROMに入っている128種類の楽器です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MoonSound ROM에 들어 있는 128가지 악기입니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os 128 instrumentos da ROM da MoonSound."
           }
         }
       }
@@ -7513,6 +10297,90 @@
         }
       }
     },
+    "The five drums of the OPLL, on a single cable. MIDI and the MoonSound ROM play them all together, with a real drum kit. The other tracks play one at a time." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las cinco percusiones del OPLL, en un solo cable. El MIDI y la ROM de la MoonSound las tocan todas a la vez, con una batería de verdad. Las demás pistas tocan una cada vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les cinq percussions de l’OPLL, sur un seul câble. Le MIDI et la ROM de la MoonSound les jouent toutes ensemble, avec une vraie batterie. Les autres pistes en jouent une à la fois."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le cinque percussioni dell’OPLL, su un solo cavo. Il MIDI e la ROM della MoonSound le suonano tutte insieme, con una vera batteria. Le altre tracce ne suonano una alla volta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OPLLの5つの打楽器を1本のケーブルで送ります。MIDIとMoonSoundのROMでは、本物のドラムキットですべて同時に鳴ります。ほかのトラックでは一度に1つずつ鳴ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OPLL의 다섯 가지 타악기를 케이블 하나로 보냅니다. MIDI와 MoonSound의 ROM은 실제 드럼 키트로 모두 동시에 연주합니다. 다른 트랙은 한 번에 하나씩 연주합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As cinco percussões do OPLL, num só cabo. O MIDI e a ROM da MoonSound tocam todas juntas, com uma bateria de verdade. As outras faixas tocam uma de cada vez."
+          }
+        }
+      }
+    },
+    "The instrument of the source track, even when it changes during the song." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El instrumento de la pista de origen, aunque cambie durante la canción."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’instrument de la piste de départ, même quand il change en cours de morceau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo strumento della traccia di partenza, anche quando cambia durante il brano."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続元トラックの楽器です。曲の途中で変わっても追従します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "원본 트랙의 악기입니다. 곡 중간에 바뀌어도 따라갑니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O instrumento da faixa de origem, mesmo quando muda durante a música."
+          }
+        }
+      }
+    },
     "The KSS-X site could not be reached. Please try again later." : {
       "comment" : "Mises à jour",
       "extractionState" : "manual",
@@ -7597,6 +10465,384 @@
         }
       }
     },
+    "The note recorded in the sample. Change it if the melody is out of tune." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La nota grabada en la muestra. Cámbiala si la melodía desafina."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La note enregistrée dans le sample. Changez-la si la mélodie sonne faux."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La nota registrata nel campione. Cambiala se la melodia è stonata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サンプルに録音された音の高さです。メロディーの音程がずれるときに変えてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "샘플에 녹음된 음입니다. 멜로디의 음이 맞지 않으면 바꾸세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A nota gravada no sample. Mude-a se a melodia estiver desafinada."
+          }
+        }
+      }
+    },
+    "The other samples of the .zip file." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las demás muestras del archivo .zip."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les autres samples du fichier .zip."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli altri campioni del file .zip."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じ.zipファイル内のほかのサンプル。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "같은 .zip 파일의 다른 샘플."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os outros samples do arquivo .zip."
+          }
+        }
+      }
+    },
+    "The patchbay was not opened" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha abierto el patchbay"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le patchbay n’a pas été ouvert"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il patchbay non è stato aperto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パッチベイを開けませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "패치베이를 열지 못했습니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O patchbay não foi aberto"
+          }
+        }
+      }
+    },
+    "The patchbay was not saved" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha guardado el patchbay"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le patchbay n’a pas été enregistré"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il patchbay non è stato salvato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パッチベイを保存できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "패치베이를 저장하지 못했습니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O patchbay não foi salvo"
+          }
+        }
+      }
+    },
+    "The PSG only knows the square wave: its octave and its tuning are all there is to adjust." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El PSG solo conoce la onda cuadrada: solo se pueden ajustar la octava y la afinación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le PSG ne connaît que l’onde carrée : on ne peut régler que son octave et son accord."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il PSG conosce solo l’onda quadra: si possono regolare solo l’ottava e l’intonazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSGは矩形波しか出せません。調整できるのはオクターブと音程だけです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSG는 사각파만 낼 수 있어서 옥타브와 음정만 조정할 수 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PSG só conhece a onda quadrada: só dá para ajustar a oitava e a afinação."
+          }
+        }
+      }
+    },
+    "The sample was not loaded" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha cargado la muestra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le sample n’a pas été chargé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il campione non è stato caricato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サンプルを読み込めませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "샘플을 불러오지 못했습니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O sample não foi carregado"
+          }
+        }
+      }
+    },
+    "The sound asked of the instrument. The names are those of General MIDI." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El sonido que se pide al instrumento. Los nombres son los de General MIDI."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le son demandé à l’instrument. Les noms sont ceux du General MIDI."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il suono richiesto allo strumento. I nomi sono quelli del General MIDI."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "楽器に指定する音色です。名前はGeneral MIDIのものです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "악기에 요청하는 소리입니다. 이름은 General MIDI 기준입니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O som pedido ao instrumento. Os nomes são os do General MIDI."
+          }
+        }
+      }
+    },
+    "The sound holds as long as the note." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El sonido dura tanto como la nota."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le son tient aussi longtemps que la note."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il suono dura quanto la nota."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音符が続く間、音も続きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음이 이어지는 동안 소리도 이어집니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O som dura tanto quanto a nota."
+          }
+        }
+      }
+    },
+    "The sound this song gives to the track." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El sonido que la canción da a esta pista."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le son que le morceau donne à cette piste."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il timbro che il brano dà a questa traccia."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "曲がこのトラックに設定した音色です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "곡이 이 트랙에 지정한 소리입니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O som que a música dá a esta faixa."
+          }
+        }
+      }
+    },
     "The voices were not exported" : {
       "comment" : "Glisser vers le Finder",
       "extractionState" : "manual",
@@ -7639,6 +10885,90 @@
         }
       }
     },
+    "The volume follows the song all along the note. Good for strings and organs." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El volumen sigue la canción durante toda la nota. Ideal para cuerdas y órganos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le volume suit le morceau tout au long de la note. Idéal pour les cordes et les orgues."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il volume segue il brano per tutta la nota. Ideale per archi e organi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音符が続く間、曲の音量に合わせます。ストリングスやオルガンに向いています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음이 이어지는 동안 곡의 음량을 따릅니다. 현악기와 오르간에 좋습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O volume segue a música durante toda a nota. Ideal para cordas e órgãos."
+          }
+        }
+      }
+    },
+    "The volume of the instrument, next to the sound of KSS-X." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El volumen del instrumento, junto al sonido de KSS-X."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le volume de l’instrument, à côté du son de KSS-X."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il volume dello strumento, accanto al suono di KSS-X."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-Xの音に対する楽器の音量です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X 소리와 함께 들리는 악기의 음량입니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O volume do instrumento, junto ao som do KSS-X."
+          }
+        }
+      }
+    },
     "The WAV file was not created" : {
       "comment" : "Glisser vers le Finder",
       "extractionState" : "manual",
@@ -7677,6 +11007,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O arquivo WAV não foi criado"
+          }
+        }
+      }
+    },
+    "The waveform of the operator. 0 is a sine." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La forma de onda del operador. 0 es una senoidal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La forme d’onde de l’opérateur. 0 est une sinusoïde."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La forma d’onda dell’operatore. 0 è una sinusoide."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オペレーターの波形です。0はサイン波です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오퍼레이터의 파형입니다. 0은 사인파입니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A forma de onda do operador. 0 é uma senoide."
+          }
+        }
+      }
+    },
+    "There is no sound in this .zip file." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay ningún sonido en este archivo .zip."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’y a aucun son dans ce fichier .zip."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non c’è nessun suono in questo file .zip."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この.zipファイルには音声がありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 .zip 파일에는 소리가 없습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não há nenhum som neste arquivo .zip."
           }
         }
       }
@@ -7807,6 +11221,90 @@
         }
       }
     },
+    "This file is not a KSS-X patchbay." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este archivo no es un patchbay de KSS-X."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier n’est pas un patchbay de KSS-X."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo file non è un patchbay di KSS-X."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これはKSS-Xのパッチベイファイルではありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X 패치베이 파일이 아닙니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este arquivo não é um patchbay do KSS-X."
+          }
+        }
+      }
+    },
+    "This instrument is not connected: the track plugged here keeps its own sound." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este instrumento no está conectado: la pista conectada aquí conserva su propio sonido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet instrument n’est pas connecté : la piste branchée ici garde son propre son."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo strumento non è collegato: la traccia collegata qui mantiene il suo suono."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この楽器は接続されていません。ここにつないだトラックは元の音で鳴ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 악기는 연결되어 있지 않습니다. 여기에 연결된 트랙은 원래 소리를 유지합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este instrumento não está conectado: a faixa ligada aqui mantém o próprio som."
+          }
+        }
+      }
+    },
     "Transformations" : {
       "comment" : "Menus",
       "extractionState" : "manual",
@@ -7845,6 +11343,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transformações"
+          }
+        }
+      }
+    },
+    "Tremolo: the volume trembles." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trémolo: el volumen oscila."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trémolo : le volume tremble."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tremolo: il volume oscilla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トレモロ：音量が揺れます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "트레몰로: 음량이 떨립니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tremolo: o volume oscila."
           }
         }
       }
@@ -8227,6 +11767,48 @@
         }
       }
     },
+    "Vibrato: the pitch trembles." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibrato: la altura oscila."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibrato : la hauteur tremble."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibrato: l’altezza oscilla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビブラート：音の高さが揺れます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비브라토: 음높이가 떨립니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibrato: a altura oscila."
+          }
+        }
+      }
+    },
     "Violin" : {
       "comment" : "Table de mixage",
       "extractionState" : "manual",
@@ -8559,6 +12141,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Você tem a versão %@. Veja as novidades:"
+          }
+        }
+      }
+    },
+    "Your own sound, kept for all songs." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu propio sonido, guardado para todas las canciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre son, gardé pour tous les morceaux."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo suono, mantenuto per tutti i brani."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分の音色です。どの曲でもそのまま使われます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나만의 소리입니다. 모든 곡에 유지됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu próprio som, mantido para todas as músicas."
           }
         }
       }

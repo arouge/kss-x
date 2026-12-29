@@ -239,6 +239,9 @@ class pcm_channel
 	static constexpr uint32_t EG_QUIET = 0x280; // libkss: silent below -60dB, and the attack starts from there
 
 public:
+	// libkss: envelope of the voice, without its total level
+	uint32_t attenuation() const { return m_env_attenuation; }
+
 	using output_data = ymfm_output<pcm_registers::OUTPUTS>;
 
 	// constructor
@@ -335,6 +338,7 @@ public:
 
 	// return a reference to our registers
 	pcm_registers &regs() { return m_regs; }
+	uint32_t channel_attenuation(uint32_t chnum) const { return m_channel[chnum]->attenuation(); } // libkss
 
 private:
 	// internal state

@@ -30,18 +30,13 @@
 		66A3E78030E3F65B004977CA /* soundSpectrum.m in Sources */ = {isa = PBXBuildFile; fileRef = 66A3E77F30E3F65B004977CA /* soundSpectrum.m */; };
 		66A3E78330E4073B004977CA /* localized.m in Sources */ = {isa = PBXBuildFile; fileRef = 66A3E78230E4073B004977CA /* localized.m */; };
 		66A3E78530E40752004977CA /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 66A3E78430E40752004977CA /* Localizable.xcstrings */; };
+		66A3E78B30E42018004977CA /* patchBay.m in Sources */ = {isa = PBXBuildFile; fileRef = 66A3E78A30E42018004977CA /* patchBay.m */; };
 		66B7039D0ADC103B0005B78E /* credits.rtf in Resources */ = {isa = PBXBuildFile; fileRef = 66B7039C0ADC103B0005B78E /* credits.rtf */; };
 		66B93EA50AE3963A005A4622 /* kss-file.icns in Resources */ = {isa = PBXBuildFile; fileRef = 66B93EA40AE3963A005A4622 /* kss-file.icns */; };
 		66BB1B4D124BF8A400199B92 /* CoreMIDI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 66BB1B4C124BF8A400199B92 /* CoreMIDI.framework */; };
 		66DAB4F40EBB4CA60060298F /* k3u-file.icns in Resources */ = {isa = PBXBuildFile; fileRef = 66DAB4F30EBB4CA60060298F /* k3u-file.icns */; };
 		66DF0AE32F804C2C009852FD /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 66DF0AE22F804C2C009852FD /* MainMenu.xib */; };
 		66FA64210A2D6598003DED3B /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 29B97324FDCFA39411CA2CEA /* AppKit.framework */; };
-		786325AC1B868D47006412FC /* opllMidi.m in Sources */ = {isa = PBXBuildFile; fileRef = 786325AA1B868D47006412FC /* opllMidi.m */; };
-		786325AD1B868D47006412FC /* opllMidi.xib in Resources */ = {isa = PBXBuildFile; fileRef = 786325AB1B868D47006412FC /* opllMidi.xib */; };
-		7875C3AC1BB1BC940051D5EE /* psgMidi.xib in Resources */ = {isa = PBXBuildFile; fileRef = 7875C3AA1BB1BC940051D5EE /* psgMidi.xib */; };
-		7875C3AD1BB20F030051D5EE /* psgMidi.m in Sources */ = {isa = PBXBuildFile; fileRef = 7875C3A91BB1BC940051D5EE /* psgMidi.m */; };
-		78A6C3C21B822A040050B584 /* sccMidi.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A6C3C01B822A040050B584 /* sccMidi.m */; };
-		78A6C3C31B822A040050B584 /* sccMidi.xib in Resources */ = {isa = PBXBuildFile; fileRef = 78A6C3C11B822A040050B584 /* sccMidi.xib */; };
 		8D11072B0486CEB800E47090 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 089C165CFE840E0CC02AAC07 /* InfoPlist.strings */; };
 		8D11072F0486CEB800E47090 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */; };
 /* End PBXBuildFile section */
@@ -99,6 +94,8 @@
 		66A3E78130E4073B004977CA /* localized.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = localized.h; sourceTree = "<group>"; };
 		66A3E78230E4073B004977CA /* localized.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = localized.m; sourceTree = "<group>"; };
 		66A3E78430E40752004977CA /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		66A3E78930E42018004977CA /* patchBay.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = patchBay.h; sourceTree = "<group>"; };
+		66A3E78A30E42018004977CA /* patchBay.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = patchBay.m; sourceTree = "<group>"; };
 		66AC36DE2F6F630D00738D49 /* README.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = README.txt; sourceTree = "<group>"; };
 		66B7039C0ADC103B0005B78E /* credits.rtf */ = {isa = PBXFileReference; lastKnownFileType = text.rtf; path = credits.rtf; sourceTree = "<group>"; };
 		66B93EA40AE3963A005A4622 /* kss-file.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = "kss-file.icns"; sourceTree = "<group>"; };
@@ -110,15 +107,6 @@
 		66DCA67F2F7A8A8E0088E117 /* README.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = README.txt; sourceTree = "<group>"; };
 		66DCA6812F7A8AAD0088E117 /* update.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = update.json; sourceTree = "<group>"; };
 		66DF0AE22F804C2C009852FD /* MainMenu.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MainMenu.xib; sourceTree = "<group>"; };
-		786325A91B868D47006412FC /* opllMidi.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = opllMidi.h; sourceTree = "<group>"; };
-		786325AA1B868D47006412FC /* opllMidi.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = opllMidi.m; sourceTree = "<group>"; };
-		786325AB1B868D47006412FC /* opllMidi.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = opllMidi.xib; sourceTree = "<group>"; };
-		7875C3A81BB1BC940051D5EE /* psgMidi.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = psgMidi.h; sourceTree = "<group>"; };
-		7875C3A91BB1BC940051D5EE /* psgMidi.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = psgMidi.m; sourceTree = "<group>"; };
-		7875C3AA1BB1BC940051D5EE /* psgMidi.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = psgMidi.xib; sourceTree = "<group>"; };
-		78A6C3BF1B822A040050B584 /* sccMidi.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = sccMidi.h; sourceTree = "<group>"; };
-		78A6C3C01B822A040050B584 /* sccMidi.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = sccMidi.m; sourceTree = "<group>"; };
-		78A6C3C11B822A040050B584 /* sccMidi.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = sccMidi.xib; sourceTree = "<group>"; };
 		8D1107310486CEB800E47090 /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -263,7 +251,6 @@
 		666E23AA09F4345A003F317E /* gui */ = {
 			isa = PBXGroup;
 			children = (
-				78A6C3BE1B8229CE0050B584 /* midi */,
 				66DF0AE22F804C2C009852FD /* MainMenu.xib */,
 				6649788709ED939700E59B09 /* preferencesController.m */,
 				6649788809ED939800E59B09 /* preferencesController.h */,
@@ -287,6 +274,8 @@
 				66A3E77630E3F3EB004977CA /* waveDrag.m */,
 				66A3E77E30E3F65B004977CA /* soundSpectrum.h */,
 				66A3E77F30E3F65B004977CA /* soundSpectrum.m */,
+				66A3E78930E42018004977CA /* patchBay.h */,
+				66A3E78A30E42018004977CA /* patchBay.m */,
 			);
 			name = gui;
 			sourceTree = "<group>";
@@ -297,22 +286,6 @@
 				663132250EC23779008468FF /* icons */,
 			);
 			name = Images;
-			sourceTree = "<group>";
-		};
-		78A6C3BE1B8229CE0050B584 /* midi */ = {
-			isa = PBXGroup;
-			children = (
-				786325A91B868D47006412FC /* opllMidi.h */,
-				786325AA1B868D47006412FC /* opllMidi.m */,
-				786325AB1B868D47006412FC /* opllMidi.xib */,
-				78A6C3BF1B822A040050B584 /* sccMidi.h */,
-				78A6C3C01B822A040050B584 /* sccMidi.m */,
-				78A6C3C11B822A040050B584 /* sccMidi.xib */,
-				7875C3A81BB1BC940051D5EE /* psgMidi.h */,
-				7875C3A91BB1BC940051D5EE /* psgMidi.m */,
-				7875C3AA1BB1BC940051D5EE /* psgMidi.xib */,
-			);
-			name = midi;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -374,13 +347,10 @@
 				8D11072B0486CEB800E47090 /* InfoPlist.strings in Resources */,
 				66A3E78530E40752004977CA /* Localizable.xcstrings in Resources */,
 				66DF0AE32F804C2C009852FD /* MainMenu.xib in Resources */,
-				786325AD1B868D47006412FC /* opllMidi.xib in Resources */,
-				78A6C3C31B822A040050B584 /* sccMidi.xib in Resources */,
 				66B7039D0ADC103B0005B78E /* credits.rtf in Resources */,
 				664E88040AE368B10027A4A8 /* kss.icns in Resources */,
 				66B93EA50AE3963A005A4622 /* kss-file.icns in Resources */,
 				66DAB4F40EBB4CA60060298F /* k3u-file.icns in Resources */,
-				7875C3AC1BB1BC940051D5EE /* psgMidi.xib in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -402,7 +372,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# ==========================================\n# SCRIPT DE DÉPLOIEMENT AUTOMATISÉ KSS-X\n# ==========================================\nUPLOAD_ENABLED=\"FALSE\"\n\n# TRUE : signature Developer ID et contrôle par Apple. FALSE : signature locale, sans attente.\nSIGN_ENABLED=\"FALSE\"\n\n# Le nom donné au mot de passe Apple dans le trousseau (notarytool store-credentials)\nNOTARY_PROFILE=\"KSS-X\"\n\n# Le certificat qui signe les versions publiées\nDEVELOPER_ID=\"Developer ID Application\"\n\n# Les accès au serveur sont dans deploy.local.sh, à côté du projet.\n# Ce fichier est ignoré par git : il ne doit jamais aller sur GitHub.\nSITE_URL=\"https://www.city-hunter.org/kss-x\"\nif [ -f \"${SRCROOT}/deploy.local.sh\" ]; then . \"${SRCROOT}/deploy.local.sh\"; fi\n\n# Tout s'arrête à la première erreur : rien d'incomplet ne part sur le serveur\nset -e\nstop() { echo \"error: $1\"; exit 1; }      # Xcode affiche ces lignes en rouge...\nwarn() { echo \"warning: $1\"; }            # ...et celles-ci en jaune\n\n# 1. Préparation de l'environnement\n# ------------------------------------------\ncd \"${BUILT_PRODUCTS_DIR}\"\n\nAPP=\"${PRODUCT_NAME}.app\"\nif [ ! -d \"$APP\" ]; then APP=$(ls -d *.app 2>/dev/null | head -n 1); fi   # si le script est dans une cible à part\n[ -d \"$APP\" ] || stop \"Aucune application dans ${BUILT_PRODUCTS_DIR}\"\n\n# Extraction de la version (Bundle Version / CFBundleVersion)\nAPP_VERSION=$(/usr/libexec/PlistBuddy -c \"Print CFBundleVersion\" \"$APP/Contents/Info.plist\" | tr -d '[:space:]')\n[ -n \"$APP_VERSION\" ] || stop \"CFBundleVersion est vide\"\n\nZIP_NAME=\"KSS-X_v${APP_VERSION}.zip\"\nUPLOAD=\"FALSE\"\nif [ \"${UPLOAD_ENABLED}\" = \"TRUE\" ] && [ \"${CONFIGURATION}\" = \"Release\" ]; then UPLOAD=\"TRUE\"; fi\n\n# 2. Contrôles avant publication\n# ------------------------------------------\n# Aucune ROM (YRW801, FM-PAC...) ne doit partir avec l'application, même sous un autre nom (YRW801 : 2 Mo pile)\nROM=$(find \"$APP\" \\( -iname \"*.rom\" -o -iname \"*yrw801*\" -o \\( -type f -size 2097152c \\) \\) | head -n 1)\n[ -z \"$ROM\" ] || stop \"ROM trouvée dans l'application : $ROM. Retire-la du projet.\"\n\n# La signature. Xcode ne signe qu'après ce script : on travaille donc sur une copie.\n# Release, avec SIGN_ENABLED : signature Developer ID, puis contrôle par Apple. Il faut une connexion et quelques minutes.\n# Sinon : signature locale (« ad hoc »), sans certificat ni compte Apple.\nSTAGE=$(mktemp -d)\ntrap 'rm -rf \"$STAGE\"' EXIT\ncp -R -p \"$APP\" \"$STAGE/\"\nxattr -cr \"$STAGE/$APP\" 2>/dev/null || true   # les étiquettes du Finder feraient échouer la signature\n\nSIGNED=\"FALSE\"\nif [ \"$SIGN_ENABLED\" = \"TRUE\" ] && [ \"${CONFIGURATION}\" = \"Release\" ]; then\n    if codesign --force --options runtime --timestamp --sign \"$DEVELOPER_ID\" \"$STAGE/$APP\"; then\n        SIGNED=\"TRUE\"\n    else\n        echo \"Certificats visibles depuis Xcode :\"\n        security list-keychains || true\n        security find-identity -p codesigning || true\n    fi\nfi\n\nif [ \"$SIGNED\" = \"TRUE\" ]; then\n    codesign --verify --deep --strict \"$STAGE/$APP\" || stop \"La signature Developer ID n'est pas valide\"\n\n    echo \"Envoi à Apple, réponse en quelques minutes...\"\n    ditto -c -k --keepParent \"$STAGE/$APP\" \"$STAGE/notarize.zip\"\n    ANSWER=$(xcrun notarytool submit \"$STAGE/notarize.zip\" --keychain-profile \"$NOTARY_PROFILE\" --wait 2>&1) || true\n    rm -f \"$STAGE/notarize.zip\"\n    echo \"$ANSWER\"\n    if ! echo \"$ANSWER\" | grep -q \"status: Accepted\"; then\n        ID=$(echo \"$ANSWER\" | awk '$1 == \"id:\" { print $2; exit }')\n        if [ -n \"$ID\" ]; then xcrun notarytool log \"$ID\" --keychain-profile \"$NOTARY_PROFILE\" || true; fi\n        stop \"Apple n'a pas accepté l'application (détails au-dessus)\"\n    fi\n\n    xcrun stapler staple \"$STAGE/$APP\" || stop \"Impossible d'attacher le ticket d'Apple\"\n    spctl --assess --type execute --verbose \"$STAGE/$APP\" || stop \"macOS refuse l'application\"\n    echo \"Application signée et acceptée par Apple\"\nelse\n    [ \"$SIGN_ENABLED\" = \"FALSE\" ] || [ \"$UPLOAD\" = \"FALSE\" ] || stop \"Signature Developer ID impossible, rien n'est envoyé (raison au-dessus)\"\n    if [ \"$SIGN_ENABLED\" = \"TRUE\" ] && [ \"${CONFIGURATION}\" = \"Release\" ]; then warn \"Signature Developer ID impossible (raison au-dessus) : signature locale seulement\"; fi\n    codesign --force --deep --sign - \"$STAGE/$APP\" || stop \"Signature locale impossible\"\n    codesign --verify --deep --strict \"$STAGE/$APP\" || stop \"La signature locale n'est pas valide\"\n    echo \"Signature locale ajoutée\"\nfi\n\nfor F in changelog.txt readme.txt update.json; do\n    [ -f \"${SRCROOT}/$F\" ] || stop \"$F manque dans ${SRCROOT}\"\ndone\ngrep -qF \"$APP_VERSION\" \"${SRCROOT}/changelog.txt\" || warn \"changelog.txt ne parle pas de la version $APP_VERSION\"\n\n# 3. Mise à jour du fichier update.json\n# ------------------------------------------\nNEW_URL=\"${SITE_URL}/binary/${ZIP_NAME}\"\nsed -e \"s|\\\"version\\\": \\\"[^\\\"]*\\\"|\\\"version\\\": \\\"${APP_VERSION}\\\"|\" \\\n    -e \"s|\\\"download_url\\\": \\\"[^\\\"]*\\\"|\\\"download_url\\\": \\\"${NEW_URL}\\\"|\" \\\n    \"${SRCROOT}/update.json\" > update.json\n\nplutil -convert xml1 -o /dev/null update.json || stop \"update.json n'est pas un JSON valide\"\ngrep -qF \"\\\"version\\\": \\\"${APP_VERSION}\\\"\" update.json || stop \"Version introuvable dans update.json\"\ngrep -qF \"\\\"download_url\\\": \\\"${NEW_URL}\\\"\" update.json || stop \"download_url introuvable dans update.json\"\n\n# 4. Création de l'archive ZIP\n# ------------------------------------------\n# -y garde les liens symboliques : sans lui, la signature des frameworks casse\nrm -f KSS-X_v*.zip\ncp \"${SRCROOT}/changelog.txt\" \"${SRCROOT}/readme.txt\" \"$STAGE/\"\n(cd \"$STAGE\" && zip -qry \"${BUILT_PRODUCTS_DIR}/${ZIP_NAME}\" \"$APP\" changelog.txt readme.txt -x \"*.DS_Store\")\n\n# 5. Affichage des statistiques\n# ------------------------------------------\necho \"-----------------------------------------------\"\necho \"RELEASE TERMINÉE : ${ZIP_NAME}\"\necho \"VERSION EXTRAITE : ${APP_VERSION}\"\necho \"CONFIGURATION    : ${CONFIGURATION}\"\necho \"TAILLE DU ZIP    : $(wc -c < \"${ZIP_NAME}\" | tr -d ' ') bytes\"\necho \"DOSSIER          : ${BUILT_PRODUCTS_DIR}\"\necho \"-----------------------------------------------\"\n\n# 6. DÉPLOIEMENT SSH\n# ------------------------------------------\nif [ \"$UPLOAD\" = \"TRUE\" ]; then\n    [ -n \"$SSH_USER\" ] && [ -n \"$SSH_HOST\" ] && [ -n \"$REMOTE_PATH\" ] || stop \"deploy.local.sh manque ou est incomplet\"\n    echo \"--- DÉBUT DE L'UPLOAD SSH ---\"\n    TARGET=\"${SSH_USER}@${SSH_HOST}:${REMOTE_PATH}\"\n    SCP=\"scp -o BatchMode=yes\"            # échoue au lieu d'attendre un mot de passe invisible dans Xcode\n\n    $SCP \"${ZIP_NAME}\" \"${TARGET}/binary/${ZIP_NAME}\" || stop \"Envoi du zip impossible\"\n    $SCP \"${ZIP_NAME}\" \"${TARGET}/binary/KSS-X.zip\"   || stop \"Envoi de KSS-X.zip impossible\"\n\n    # update.json en dernier, et seulement si le téléchargement répond vraiment\n    curl -sfIL \"${NEW_URL}\" > /dev/null || stop \"${NEW_URL} ne répond pas : update.json n'est pas envoyé\"\n    $SCP \"${SRCROOT}/changelog.txt\" \"${TARGET}/changelog.txt\" || stop \"Envoi du changelog impossible\"\n    $SCP update.json \"${TARGET}/update.json\" || stop \"Envoi de update.json impossible\"\n\n    echo \"--- DÉPLOIEMENT SERVEUR RÉUSSI ---\"\nfi\n";
+			shellScript = "# ==========================================\n# SCRIPT DE DÉPLOIEMENT AUTOMATISÉ KSS-X\n# ==========================================\nUPLOAD_ENABLED=\"TRUE\"\n\n# TRUE : signature Developer ID et contrôle par Apple. FALSE : signature locale, sans attente.\nSIGN_ENABLED=\"TRUE\"\n\n# Le nom donné au mot de passe Apple dans le trousseau (notarytool store-credentials)\nNOTARY_PROFILE=\"KSS-X\"\n\n# Le certificat qui signe les versions publiées\nDEVELOPER_ID=\"Developer ID Application\"\n\n# Les accès au serveur sont dans deploy.local.sh, à côté du projet.\n# Ce fichier est ignoré par git : il ne doit jamais aller sur GitHub.\nSITE_URL=\"https://www.city-hunter.org/kss-x\"\nif [ -f \"${SRCROOT}/deploy.local.sh\" ]; then . \"${SRCROOT}/deploy.local.sh\"; fi\n\n# Tout s'arrête à la première erreur : rien d'incomplet ne part sur le serveur\nset -e\nstop() { echo \"error: $1\"; exit 1; }      # Xcode affiche ces lignes en rouge...\nwarn() { echo \"warning: $1\"; }            # ...et celles-ci en jaune\n\n# 1. Préparation de l'environnement\n# ------------------------------------------\ncd \"${BUILT_PRODUCTS_DIR}\"\n\nAPP=\"${PRODUCT_NAME}.app\"\nif [ ! -d \"$APP\" ]; then APP=$(ls -d *.app 2>/dev/null | head -n 1); fi   # si le script est dans une cible à part\n[ -d \"$APP\" ] || stop \"Aucune application dans ${BUILT_PRODUCTS_DIR}\"\n\n# Extraction de la version (Bundle Version / CFBundleVersion)\nAPP_VERSION=$(/usr/libexec/PlistBuddy -c \"Print CFBundleVersion\" \"$APP/Contents/Info.plist\" | tr -d '[:space:]')\n[ -n \"$APP_VERSION\" ] || stop \"CFBundleVersion est vide\"\n\nZIP_NAME=\"KSS-X_v${APP_VERSION}.zip\"\nUPLOAD=\"FALSE\"\nif [ \"${UPLOAD_ENABLED}\" = \"TRUE\" ] && [ \"${CONFIGURATION}\" = \"Release\" ]; then UPLOAD=\"TRUE\"; fi\n\n# 2. Contrôles avant publication\n# ------------------------------------------\n# Aucune ROM (YRW801, FM-PAC...) ne doit partir avec l'application, même sous un autre nom (YRW801 : 2 Mo pile)\nROM=$(find \"$APP\" \\( -iname \"*.rom\" -o -iname \"*yrw801*\" -o \\( -type f -size 2097152c \\) \\) | head -n 1)\n[ -z \"$ROM\" ] || stop \"ROM trouvée dans l'application : $ROM. Retire-la du projet.\"\n\n# La signature. Xcode ne signe qu'après ce script : on travaille donc sur une copie.\n# Release, avec SIGN_ENABLED : signature Developer ID, puis contrôle par Apple. Il faut une connexion et quelques minutes.\n# Sinon : signature locale (« ad hoc »), sans certificat ni compte Apple.\nSTAGE=$(mktemp -d)\ntrap 'rm -rf \"$STAGE\"' EXIT\ncp -R -p \"$APP\" \"$STAGE/\"\nxattr -cr \"$STAGE/$APP\" 2>/dev/null || true   # les étiquettes du Finder feraient échouer la signature\n\nSIGNED=\"FALSE\"\nif [ \"$SIGN_ENABLED\" = \"TRUE\" ] && [ \"${CONFIGURATION}\" = \"Release\" ]; then\n    if codesign --force --options runtime --timestamp --sign \"$DEVELOPER_ID\" \"$STAGE/$APP\"; then\n        SIGNED=\"TRUE\"\n    else\n        echo \"Certificats visibles depuis Xcode :\"\n        security list-keychains || true\n        security find-identity -p codesigning || true\n    fi\nfi\n\nif [ \"$SIGNED\" = \"TRUE\" ]; then\n    codesign --verify --deep --strict \"$STAGE/$APP\" || stop \"La signature Developer ID n'est pas valide\"\n\n    echo \"Envoi à Apple, réponse en quelques minutes...\"\n    ditto -c -k --keepParent \"$STAGE/$APP\" \"$STAGE/notarize.zip\"\n    ANSWER=$(xcrun notarytool submit \"$STAGE/notarize.zip\" --keychain-profile \"$NOTARY_PROFILE\" --wait 2>&1) || true\n    rm -f \"$STAGE/notarize.zip\"\n    echo \"$ANSWER\"\n    if ! echo \"$ANSWER\" | grep -q \"status: Accepted\"; then\n        ID=$(echo \"$ANSWER\" | awk '$1 == \"id:\" { print $2; exit }')\n        if [ -n \"$ID\" ]; then xcrun notarytool log \"$ID\" --keychain-profile \"$NOTARY_PROFILE\" || true; fi\n        stop \"Apple n'a pas accepté l'application (détails au-dessus)\"\n    fi\n\n    xcrun stapler staple \"$STAGE/$APP\" || stop \"Impossible d'attacher le ticket d'Apple\"\n    spctl --assess --type execute --verbose \"$STAGE/$APP\" || stop \"macOS refuse l'application\"\n    echo \"Application signée et acceptée par Apple\"\nelse\n    [ \"$SIGN_ENABLED\" = \"FALSE\" ] || [ \"$UPLOAD\" = \"FALSE\" ] || stop \"Signature Developer ID impossible, rien n'est envoyé (raison au-dessus)\"\n    if [ \"$SIGN_ENABLED\" = \"TRUE\" ] && [ \"${CONFIGURATION}\" = \"Release\" ]; then warn \"Signature Developer ID impossible (raison au-dessus) : signature locale seulement\"; fi\n    codesign --force --deep --sign - \"$STAGE/$APP\" || stop \"Signature locale impossible\"\n    codesign --verify --deep --strict \"$STAGE/$APP\" || stop \"La signature locale n'est pas valide\"\n    echo \"Signature locale ajoutée\"\nfi\n\nfor F in changelog.txt readme.txt update.json; do\n    [ -f \"${SRCROOT}/$F\" ] || stop \"$F manque dans ${SRCROOT}\"\ndone\ngrep -qF \"$APP_VERSION\" \"${SRCROOT}/changelog.txt\" || warn \"changelog.txt ne parle pas de la version $APP_VERSION\"\n\n# 3. Mise à jour du fichier update.json\n# ------------------------------------------\nNEW_URL=\"${SITE_URL}/binary/${ZIP_NAME}\"\nsed -e \"s|\\\"version\\\": \\\"[^\\\"]*\\\"|\\\"version\\\": \\\"${APP_VERSION}\\\"|\" \\\n    -e \"s|\\\"download_url\\\": \\\"[^\\\"]*\\\"|\\\"download_url\\\": \\\"${NEW_URL}\\\"|\" \\\n    \"${SRCROOT}/update.json\" > update.json\n\nplutil -convert xml1 -o /dev/null update.json || stop \"update.json n'est pas un JSON valide\"\ngrep -qF \"\\\"version\\\": \\\"${APP_VERSION}\\\"\" update.json || stop \"Version introuvable dans update.json\"\ngrep -qF \"\\\"download_url\\\": \\\"${NEW_URL}\\\"\" update.json || stop \"download_url introuvable dans update.json\"\n\n# 4. Création de l'archive ZIP\n# ------------------------------------------\n# -y garde les liens symboliques : sans lui, la signature des frameworks casse\nrm -f KSS-X_v*.zip\ncp \"${SRCROOT}/changelog.txt\" \"${SRCROOT}/readme.txt\" \"$STAGE/\"\n(cd \"$STAGE\" && zip -qry \"${BUILT_PRODUCTS_DIR}/${ZIP_NAME}\" \"$APP\" changelog.txt readme.txt -x \"*.DS_Store\")\n\n# 5. Affichage des statistiques\n# ------------------------------------------\necho \"-----------------------------------------------\"\necho \"RELEASE TERMINÉE : ${ZIP_NAME}\"\necho \"VERSION EXTRAITE : ${APP_VERSION}\"\necho \"CONFIGURATION    : ${CONFIGURATION}\"\necho \"TAILLE DU ZIP    : $(wc -c < \"${ZIP_NAME}\" | tr -d ' ') bytes\"\necho \"DOSSIER          : ${BUILT_PRODUCTS_DIR}\"\necho \"-----------------------------------------------\"\n\n# 6. DÉPLOIEMENT SSH\n# ------------------------------------------\nif [ \"$UPLOAD\" = \"TRUE\" ]; then\n    [ -n \"$SSH_USER\" ] && [ -n \"$SSH_HOST\" ] && [ -n \"$REMOTE_PATH\" ] || stop \"deploy.local.sh manque ou est incomplet\"\n    echo \"--- DÉBUT DE L'UPLOAD SSH ---\"\n    TARGET=\"${SSH_USER}@${SSH_HOST}:${REMOTE_PATH}\"\n    SCP=\"scp -o BatchMode=yes\"            # échoue au lieu d'attendre un mot de passe invisible dans Xcode\n\n    $SCP \"${ZIP_NAME}\" \"${TARGET}/binary/${ZIP_NAME}\" || stop \"Envoi du zip impossible\"\n    $SCP \"${ZIP_NAME}\" \"${TARGET}/binary/KSS-X.zip\"   || stop \"Envoi de KSS-X.zip impossible\"\n\n    # update.json en dernier, et seulement si le téléchargement répond vraiment\n    curl -sfIL \"${NEW_URL}\" > /dev/null || stop \"${NEW_URL} ne répond pas : update.json n'est pas envoyé\"\n    $SCP \"${SRCROOT}/changelog.txt\" \"${TARGET}/changelog.txt\" || stop \"Envoi du changelog impossible\"\n    $SCP update.json \"${TARGET}/update.json\" || stop \"Envoi de update.json impossible\"\n\n    echo \"--- DÉPLOIEMENT SERVEUR RÉUSSI ---\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -411,7 +381,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				7875C3AD1BB20F030051D5EE /* psgMidi.m in Sources */,
 				6649788909ED939800E59B09 /* preferencesController.m in Sources */,
 				668E162230E1D6A400B1411B /* mixingDesk.m in Sources */,
 				668E162530E275FC00B1411B /* studioMode.m in Sources */,
@@ -420,15 +389,14 @@
 				6623180909F8061000B8BB58 /* kssPlayer.m in Sources */,
 				66A3E78030E3F65B004977CA /* soundSpectrum.m in Sources */,
 				66A3E78330E4073B004977CA /* localized.m in Sources */,
+				66A3E78B30E42018004977CA /* patchBay.m in Sources */,
 				66A3E76B30E3F3BB004977CA /* equalizer.m in Sources */,
 				66A3E76C30E3F3BB004977CA /* exportwave.m in Sources */,
-				786325AC1B868D47006412FC /* opllMidi.m in Sources */,
 				66A3E77730E3F3EB004977CA /* waveDrag.m in Sources */,
 				66A3E77430E3F3D7004977CA /* parametricEQ.m in Sources */,
 				66A3E77530E3F3D7004977CA /* mainMenu.m in Sources */,
 				6680DE2E0FD53DFC0030BCB6 /* main.m in Sources */,
 				669FEB7C114CEE4100918942 /* m3uParser.m in Sources */,
-				78A6C3C21B822A040050B584 /* sccMidi.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -468,7 +436,7 @@
 					"$(SRCROOT)",
 				);
 				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
-				MARKETING_VERSION = 1.2.1;
+				MARKETING_VERSION = 1.3.0;
 				ONLY_ACTIVE_ARCH = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = "org.city-hunter.kss-x";
 				PRODUCT_NAME = "KSS-X";
@@ -496,7 +464,7 @@
 					"$(SRCROOT)",
 				);
 				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
-				MARKETING_VERSION = 1.2.1;
+				MARKETING_VERSION = 1.3.0;
 				ONLY_ACTIVE_ARCH = NO;
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = "org.city-hunter.kss-x";

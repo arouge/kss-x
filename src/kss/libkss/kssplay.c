@@ -195,6 +195,7 @@ void KSSPLAY_reset(KSSPLAY *kssplay, uint32_t song, uint32_t cpu_speed) {
   }
 
   VM_reset_device(kssplay->vm);
+  ROUTER_reset(kssplay->router);
   VM_reset(kssplay->vm, getclk(kssplay), kssplay->kss->init_adr, kssplay->kss->play_adr, kssplay->vsync_freq, song,
            kssplay->kss->DA8_enable);
 
@@ -231,6 +232,12 @@ KSSPLAY *KSSPLAY_new(uint32_t rate, uint32_t nch, uint32_t bps) {
   memset(kssplay, 0, sizeof(KSSPLAY));
 
   if (!(kssplay->vm = VM_new(rate))) {
+    free(kssplay);
+    return NULL;
+  }
+
+  if (!(kssplay->router = ROUTER_new(rate))) {
+    VM_delete(kssplay->vm);
     free(kssplay);
     return NULL;
   }
@@ -328,6 +335,7 @@ void KSSPLAY_delete(KSSPLAY *kssplay) {
 
   if (kssplay) {
     VM_delete(kssplay->vm);
+    ROUTER_delete(kssplay->router);
 
     for (i = 0; i < 2; i++) {
       for (j = 0; j < EDSC_MAX; j++) {
@@ -449,6 +457,37 @@ static inline void copy_opl4(KSSPLAY *kssplay, int16_t *out) {
   }
 }
 
+/* KSS-X : une voie deplacee ne s'entend plus, mais la puce la calcule encore : son enveloppe sert a l'autre piste.
+   Sur la MoonSound, la puce coupe elle-meme les voies deplacees ou remplacees. */
+static void apply_masks(KSSPLAY *kssplay) {
+  VM *vm = kssplay->vm;
+  const uint32_t *mask = kssplay->channel_mask;
+  PSG_setMask(vm->psg, mask[0]);
+  SCC_setMask(vm->scc, mask[1] & ~ROUTER_moved(kssplay->router, 1));
+  OPLL_setMask(vm->opll, mask[2] & ~ROUTER_moved(kssplay->router, 2));
+  OPL_setMask(vm->opl, mask[3] & ~ROUTER_moved(kssplay->router, 3));
+  vm->opl4->fm_mask = mask[4] | ROUTER_busy(kssplay->router, 4);
+  vm->opl4->wave_mask = mask[5] | ROUTER_busy(kssplay->router, 5);
+}
+
+static inline void route(KSSPLAY *kssplay, KSSPLAY_PER_CH_OUT *out) {
+  int16_t *track[ROUTE_MOON];
+  int32_t moon[4] = {0, 0, 0, 0};
+  const int sega = kssplay->kss->sn76489 != 0;
+  int i;
+  for (i = 0; i < 3; i++)
+    track[ROUTE_PSG + i] = sega ? out->sng + i : out->psg + i;
+  for (i = 0; i < 5; i++)
+    track[ROUTE_SCC + i] = out->scc + i;
+  for (i = 0; i < 9; i++) {
+    track[ROUTE_OPLL + i] = out->opll + i;
+    track[ROUTE_OPL + i] = out->opl + i;
+  }
+  ROUTER_calc(kssplay->router, kssplay->vm, sega, kssplay->channel_mask, track, moon);
+  for (i = 0; i < 4; i++)
+    out->opl4[i] = clip(-32768, out->opl4[i] + moon[i], 32767);
+}
+
 static inline void calc_per_ch(KSSPLAY *kssplay, KSSPLAY_PER_CH_OUT *out) {
 
   kssplay->step_left += kssplay->step_rest;
@@ -460,6 +499,8 @@ static inline void calc_per_ch(KSSPLAY *kssplay, KSSPLAY_PER_CH_OUT *out) {
   }
 
   memset(out, 0, sizeof(*out));
+  ROUTER_update(kssplay->router);
+  apply_masks(kssplay);
 
   if (kssplay->kss->msx_audio && !kssplay->device_mute[EDSC_OPL]) {
     OPL_calc(kssplay->vm->opl);
@@ -491,6 +532,8 @@ static inline void calc_per_ch(KSSPLAY *kssplay, KSSPLAY_PER_CH_OUT *out) {
     copy_opl4(kssplay, out->opl4);
   }
 
+  route(kssplay, out);
+
   out->dac[0] = kssplay->vm->DA1;
   out->dac[1] = kssplay->vm->DA8;
 
@@ -506,9 +549,16 @@ void KSSPLAY_calc_per_ch(KSSPLAY *kssplay, KSSPLAY_PER_CH_OUT *out, uint32_t len
 
 int KSSPLAY_get_opl4_voices(KSSPLAY *kssplay, float out[84]) {
   int i;
-  if (!kssplay->vm->opl4->active || kssplay->fade_flag == KSSPLAY_FADE_END)
+  float routed[84];
+  const int extra = ROUTER_moon_voices(kssplay->router, routed);
+  if ((!kssplay->vm->opl4->active && !extra) || kssplay->fade_flag == KSSPLAY_FADE_END)
     return 0;
-  OPL4_voices(kssplay->vm->opl4, out);
+  if (kssplay->vm->opl4->active)
+    OPL4_voices(kssplay->vm->opl4, out);
+  else
+    memset(out, 0, sizeof(float) * 84);
+  for (i = 0; extra && i < 84; i++)
+    out[i] += routed[i];
   if (kssplay->device_mute[EDSC_OPL4_FM])
     memset(out, 0, sizeof(float) * 36);
   if (kssplay->device_mute[EDSC_OPL4_WAVE])
@@ -736,32 +786,57 @@ void KSSPLAY_set_opll_patch(KSSPLAY *kssplay, uint8_t *data) {
 void KSSPLAY_set_channel_mask(KSSPLAY *kssplay, uint32_t device, uint32_t mask) {
   switch (device) {
   case EDSC_PSG:
-    if (kssplay->vm->psg) {
-      PSG_setMask(kssplay->vm->psg, mask);
-    }
+    kssplay->channel_mask[0] = mask;
     break;
   case EDSC_SCC:
-    if (kssplay->vm->scc) {
-      SCC_setMask(kssplay->vm->scc, mask);
-    }
+    kssplay->channel_mask[1] = mask;
     break;
   case EDSC_OPLL:
-    if (kssplay->vm->opll) {
-      OPLL_setMask(kssplay->vm->opll, mask);
-    }
+    kssplay->channel_mask[2] = mask;
     break;
   case EDSC_OPL:
-    if (kssplay->vm->opl) {
-      OPL_setMask(kssplay->vm->opl, mask);
-    }
+    kssplay->channel_mask[3] = mask;
     break;
   case EDSC_OPL4_FM:
-    kssplay->vm->opl4->fm_mask = mask;
+    kssplay->channel_mask[4] = mask;
     break;
   case EDSC_OPL4_WAVE:
-    kssplay->vm->opl4->wave_mask = mask;
+    kssplay->channel_mask[5] = mask;
     break;
   }
+  apply_masks(kssplay);
+}
+
+void KSSPLAY_set_routes(KSSPLAY *kssplay, const ROUTES *routes) {
+  ROUTER_use_rom(kssplay->router, kssplay->vm->opl4);
+  ROUTER_set(kssplay->router, routes);
+}
+
+int KSSPLAY_has_opl4_rom(KSSPLAY *kssplay) { return OPL4_has_rom(kssplay->vm->opl4); }
+
+int KSSPLAY_get_instrument(KSSPLAY *kssplay, int track, ROUTE_SOUND *sound, int *nearest) {
+  return ROUTE_read_instrument(kssplay->vm, track, sound, nearest);
+}
+
+int KSSPLAY_get_samples(KSSPLAY *kssplay, uint8_t used[512]) {
+  int i, count = 0;
+  for (i = 0; i < 512; i++)
+    count += used[i] = kssplay->vm->wave_used[i];
+  return count;
+}
+
+int KSSPLAY_read_sample(KSSPLAY *kssplay, int number, int16_t *out, int max, int *loop) {
+  return OPL4_read_sample(kssplay->vm->opl4, number, out, max, loop);
+}
+
+int KSSPLAY_take_midi(KSSPLAY *kssplay, ROUTE_EVENT *out, int max) { return ROUTER_take_events(kssplay->router, out, max); }
+
+void KSSPLAY_resume_midi(KSSPLAY *kssplay) { ROUTER_resume_midi(kssplay->router); }
+
+float KSSPLAY_get_note(KSSPLAY *kssplay, int track, float *level) {
+  if (level)
+    *level = 0.0f;
+  return kssplay->kss ? ROUTE_note(kssplay->vm, kssplay->kss->sn76489 != 0, track, level) : 0.0f;
 }
 
 void KSSPLAY_set_opl4_enable(KSSPLAY *kssplay, int enable) {
@@ -801,3 +876,5 @@ void KSSPLAY_set_memwrite_handler(KSSPLAY *kssplay, void *context, void (*handle
   kssplay->vm->memwrite_handler_context = context ? context : kssplay;
   kssplay->vm->memwrite_handler = (void (*)(void *, uint32_t, uint32_t))handler;
 }
+
+void KSSPLAY_get_drums(KSSPLAY *kssplay, float level[ROUTE_DRUMS]) { ROUTE_drum_levels(kssplay->vm, level); }

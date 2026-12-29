@@ -109,6 +109,11 @@ public:
       m_load_remaining--;
   }
 
+  /* the engine always creates its 36 operators; channel c uses c%3 + 6*(c/3) and the one 3 further */
+  int envelope(int c) const { return m_fm.debug_operator(c % 3 + 6 * (c / 3) + 3)->debug_eg_attenuation(); }
+
+  int waveEnvelope(int c) const { return m_pcm.channel_attenuation(c); }
+
   void voices(float *out, uint32_t fm_mask, uint32_t wave_mask) {
     static const int16_t scale[8] = {0x7fa, 0x5a4, 0x3fd, 0x2d2, 0x1fe, 0x169, 0xff, 0};
     const float k = 1.0f / (2048 * OUTPUT_DIV), kw = k * 0x5a8 / 0x400;
@@ -223,6 +228,36 @@ void OPL4_reset(OPL4 *o) {
 
 void OPL4_voices(OPL4 *o, float *out) { impl(o)->chip->voices(out, o->fm_mask, o->wave_mask); }
 
+int OPL4_wave_envelope(const OPL4 *o, int channel) {
+  return static_cast<const Impl *>(o->impl)->chip->waveEnvelope(channel);
+}
+
+int OPL4_read_sample(OPL4 *o, int number, int16_t *out, int max, int *loop) {
+  Bus &bus = impl(o)->bus;
+  const auto byte = [&bus](uint32_t a) -> uint32_t { return bus.ymfm_external_read(ymfm::ACCESS_PCM, a); };
+  const uint32_t bank = o->wave_reg[2] >> 2 & 7;
+  const uint32_t head = number >= 384 && bank ? bank * 0x80000 + (number - 384) * 12 : number * 12;
+  const uint32_t format = byte(head) >> 6, base = (byte(head) & 63) << 16 | byte(head + 1) << 8 | byte(head + 2);
+  const int start = (int)(byte(head + 3) << 8 | byte(head + 4)), length = 0x10000 - (int)(byte(head + 5) << 8 | byte(head + 6));
+  if (loop)
+    *loop = start;
+  for (int i = 0; out && i < length && i < max; i++) {
+    uint32_t v;
+    if (format == 0) {
+      v = byte(base + i) << 8;
+    } else if (format == 1) {
+      const uint32_t a = base + i / 2 * 3;
+      v = i & 1 ? byte(a + 2) << 8 | (byte(a + 1) & 0xf0) : byte(a) << 8 | (byte(a + 1) << 4 & 0xf0);
+    } else {
+      v = byte(base + i * 2) << 8 | byte(base + i * 2 + 1);
+    }
+    out[i] = (int16_t)v;
+  }
+  return length;
+}
+
+int OPL4_fm_envelope(const OPL4 *o, int channel) { return static_cast<const Impl *>(o->impl)->chip->envelope(channel); }
+
 int OPL4_set_rom(OPL4 *o, const uint8_t *data, uint32_t size) {
   if (!data || !size) {
     std::vector<uint8_t>().swap(impl(o)->bus.rom);
@@ -234,6 +269,13 @@ int OPL4_set_rom(OPL4 *o, const uint8_t *data, uint32_t size) {
     return 1;
   }
   return 0;
+}
+
+int OPL4_has_rom(const OPL4 *o) { return !static_cast<const Impl *>(o->impl)->bus.rom.empty(); }
+
+int OPL4_copy_rom(OPL4 *to, const OPL4 *from) {
+  const std::vector<uint8_t> &rom = static_cast<const Impl *>(from->impl)->bus.rom;
+  return OPL4_set_rom(to, rom.data(), (uint32_t)rom.size());
 }
 
 void OPL4_writeIO(OPL4 *o, uint32_t port, uint32_t data) {

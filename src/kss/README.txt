@@ -1,23 +1,27 @@
 ============================================================
-KSS-X 1.2 | The music of the MSX, on your Mac
+KSS-X 1.3 | The music of the MSX, on your Mac
 ============================================================
 
 Thank you for downloading KSS-X!
 
 KSS-X plays the soundtracks of MSX games. Every voice of every
-sound chip is emulated, displayed, and yours to mix.
+sound chip is emulated, displayed, and yours to mix. You can
+even play it with another instrument.
+
+The complete user guide, in seven languages:
+
+  https://www.city-hunter.org/kss-x/guide.html
 
 Requires macOS 12 or later.
 
 
 INSTALLING
 ------------------------------------------------------------
-Drag KSS-X to your Applications folder.
+Drag KSS-X to your Applications folder. The first time, macOS
+tells you that it was downloaded from the internet: click Open.
 
-If macOS blocks the first launch:
-  1. Open System Settings > Privacy & Security.
-  2. Scroll down.
-  3. Click "Open Anyway" next to KSS-X.
+KSS-X speaks English, French, Italian, Spanish, Portuguese,
+Japanese and Korean. It follows the language of your Mac.
 
 
 PLAYING MUSIC
@@ -47,8 +51,8 @@ and publishers.
 MAKING WAV FILES
 ------------------------------------------------------------
 Drag songs from the playlist to the Finder. You get what you
-hear, with the mixing desk, the equalizer and the reverb. Only
-the main volume is left out.
+hear, with the patchbay, the mixing desk, the equalizer and the
+reverb. Only the main volume is left out.
 
   08-Title.wav       one song, numbered as in the playlist
   Option + drag      a folder with one WAV per voice
@@ -62,14 +66,38 @@ The Export window turns a whole playlist into WAV files. It
 ignores the volumes of the mixing desk.
 
 
+THE PATCHBAY
+------------------------------------------------------------
+Play the notes of one voice with the sound of another. Drag a
+cable from a track to the one whose sound you want. Double-click
+a track to unplug it.
+
+Click a track to change its sound:
+
+  SCC          draw the wave
+  FM           build an instrument
+  Wave         one of the 128 instruments of the MoonSound ROM,
+               or your own samples, even a whole zip of them
+
+MIDI: click +, then plug a track into your synthesizer. With
+"KSS-X (for other applications)", Logic and GarageBand can play
+the music too. The five OPLL drums share a single cable, called
+RHYTHM.
+
+The cables stay from one song to the next. BYPASS plays the song
+as it was written, and CLEAR unplugs everything.
+
+
 THE WINDOWS
 ------------------------------------------------------------
 Player        The current song, its waveform and spectrum, and
               the playlist, which you can search by title.
 Mixing Desk   Volume, pan, mute, solo and peak meter for every
               voice. Drag a tab out to give it its own window.
-Equalizer     Nine faders, reverb and main volume. Double-click
-              an equalizer fader to set it back to zero.
+Patchbay      Plays each voice with the sound of another one, or
+              on your MIDI instruments.
+Equalizer     Up to 12 points over the live spectrum, reverb and
+              main volume. Double-click adds or removes a point.
 Export        Turns a whole playlist into WAV files.
 Studio Mode   A dark background on every screen, with your
               windows neatly arranged. Press Esc to leave.
@@ -83,6 +111,7 @@ Cmd F          Search the playlist
 Cmd A          Select all the songs
 Cmd 1          Player
 Cmd 2          Mixing Desk
+Cmd 3          Patchbay
 Cmd 7          Equalizer
 Cmd 8          Export
 Shift Cmd F    Studio Mode
@@ -107,7 +136,8 @@ yrw801.rom and put it in this folder of your home:
 
   Library/Application Support/KSS-X
 
-Without it, the FM part of the MoonSound plays normally.
+Without it, the FM part of the MoonSound plays normally, and
+the wave tracks of the patchbay still play your own samples.
 
 
 FREE SOFTWARE
@@ -119,6 +149,7 @@ KSS-X is free, and its code is released under the MIT license.
 
 It is built on the work of Mitsutaka Okazaki (libkss and the
 sound chip emulators), Aaron Giles (ymfm) and Mamiya (NEZplug).
+The table of MoonSound instruments is by Clemens Ladisch.
 The complete credits and licenses are in KSS-X > About KSS-X.
 
 ------------------------------------------------------------

@@ -3,12 +3,10 @@
 #import "kssPlayer.h"
 #import "preferencesController.h"
 #import "exportwave.h"
-#import "psgMidi.h"
-#import "sccMidi.h"
-#import "opllMidi.h"
 #import "equalizer.h"
 #import "mixingDesk.h"
 #import "studioMode.h"
+#import "patchBay.h"
 #import "waveDrag.h"
 #import "soundSpectrum.h"
 #import "darkAlert.h"
@@ -50,6 +48,7 @@
     [myKSS createAudio];
     
     [mixingDesk installWithEngine:myKSS];
+    [patchBay installWithEngine:myKSS];
     [studioMode install];
     [waveDrag installWithEngine:myKSS];
     [soundSpectrum installWithEngine:myKSS];
@@ -206,61 +205,7 @@
     defaultPlayTime = time;
     [defaults setInteger:defaultPlayTime forKey:playTimeKey];
 }
-/*
-- (IBAction)displayOpllMidi:(id)sender
-{
-    dispatch_async(dispatch_get_main_queue(),^ {
-        if (_opllMidi == nil)
-        {
-            _opllMidi = [[opllMidi alloc] initWithWindowNibName:@"opllMidi"];
-        }
-        if([[_opllMidi window] isVisible])
-        {
-            [[_opllMidi window] close];
-        }
-        else
-        {
-            [_opllMidi showWindow:self];
-        }
-    });
-}
 
-- (IBAction)displayPsgMidi:(id)sender
-{
-    dispatch_async(dispatch_get_main_queue(),^ {
-        if (_psgMidi == nil)
-        {
-            _psgMidi = [[psgMidi alloc] initWithWindowNibName:@"psgMidi"];
-        }
-        if([[_psgMidi window] isVisible])
-        {
-            [[_psgMidi window] close];
-        }
-        else
-        {
-            [_psgMidi showWindow:self];
-        }
-    });
-}
-
-- (IBAction)displaySccMidi:(id)sender
-{
-    dispatch_async(dispatch_get_main_queue(),^ {
-        if (_sccMidi == nil)
-        {
-            _sccMidi = [[sccMidi alloc] initWithWindowNibName:@"sccMidi"];
-        }
-        if([[_sccMidi window] isVisible])
-        {
-            [[_sccMidi window] close];
-        }
-        else
-        {
-            [_sccMidi showWindow:self];
-        }
-    });
-}
-*/
 - (IBAction)displayAboutBox:(id)sender
 {
     dispatch_async(dispatch_get_main_queue(),^ {

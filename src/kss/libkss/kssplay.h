@@ -8,6 +8,7 @@
 #include "filters/dc_filter.h"
 #include "kss/kss.h"
 #include "vm/vm.h"
+#include "kssroute.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -62,6 +63,9 @@ struct tagKSSPLAY {
   int opll_stereo;
 
   uint32_t opl4_disable;
+
+  ROUTER *router;           /* KSS-X : voir kssroute.h */
+  uint32_t channel_mask[ROUTE_DEVICES]; /* PSG, SCC, OPLL, OPL, MoonSound FM et Wave : ce que l'utilisateur a coupe */
 };
 
 /**
@@ -143,6 +147,32 @@ int KSSPLAY_load_opl4_rom(KSSPLAY *, const char *filename);
 
 /* Plug (1, default) or unplug (0) the MoonSound. To be called before KSSPLAY_reset. */
 void KSSPLAY_set_opl4_enable(KSSPLAY *, int enable);
+
+/* KSS-X : les notes d'une piste, jouees avec le son d'une autre. Voir kssroute.h. NULL : aucune.
+   Seul KSSPLAY_calc_per_ch en tient compte. Garde d'un morceau a l'autre. */
+void KSSPLAY_set_routes(KSSPLAY *kssplay, const ROUTES *routes);
+
+/* Pour les appareils MIDI : voir ROUTER_take_events et ROUTER_resume_midi */
+int KSSPLAY_take_midi(KSSPLAY *kssplay, ROUTE_EVENT *out, int max);
+void KSSPLAY_resume_midi(KSSPLAY *kssplay);
+
+/* La note que le morceau demande a une piste, en Hz, 0 si elle se tait. level : de 0 a 1 */
+float KSSPLAY_get_note(KSSPLAY *kssplay, int track, float *level);
+
+/* Voir ROUTE_drum_levels */
+void KSSPLAY_get_drums(KSSPLAY *kssplay, float level[ROUTE_DRUMS]);
+
+/* 1 : la ROM d'ondes est la, donc ses instruments aussi */
+int KSSPLAY_has_opl4_rom(KSSPLAY *kssplay);
+
+/* L'instrument que joue une piste FM : voir ROUTE_read_instrument */
+int KSSPLAY_get_instrument(KSSPLAY *kssplay, int track, ROUTE_SOUND *sound, int *nearest);
+
+/* Les samples MoonSound du morceau. used : 1 pour chacun de ceux qu'il a deja joues, sur 512. Renvoie leur nombre */
+int KSSPLAY_get_samples(KSSPLAY *kssplay, uint8_t used[512]);
+
+/* Un de ces samples, a 44100 Hz. out : NULL pour sa seule longueur. loop : debut de la boucle, qui va jusqu'a la fin */
+int KSSPLAY_read_sample(KSSPLAY *kssplay, int number, int16_t *out, int max, int *loop);
 
 /* Delete KSSPLAY object */
 void KSSPLAY_delete(KSSPLAY *);

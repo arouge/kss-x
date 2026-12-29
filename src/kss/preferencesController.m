@@ -14,6 +14,7 @@
 
 static NSString * const kUpdateKey = @"AllowAutoUpdate";
 static NSString * const kFallsKey = @"EQ_SpectrumFalls"; // lu par equalizer.m ; absent : le spectre se fige en pause
+static NSString * const kKeepsKey = @"patchKeepsSound"; // lu par patchBay.m ; absent : l'instrument vient avec le câble
 
 // 0 : la vitesse voulue par le fichier
 enum { kSpeeds = 7 };
@@ -54,9 +55,9 @@ static void drawButton(NSRect r, NSString *title, BOOL lit, int color, BOOL down
 // ---------------------------------------------------------------------------
 // Le contenu de la fenêtre (vue retournée : y descend)
 // ---------------------------------------------------------------------------
-enum { ButtonNone = -1, ButtonUpdate = kSpeeds, ButtonFreeze, ButtonVoice, ButtonCount = ButtonVoice + VoiceOptionCount }; // de 0 à 6 : les vitesses
+enum { ButtonNone = -1, ButtonUpdate = kSpeeds, ButtonFreeze, ButtonFollow, ButtonVoice, ButtonCount = ButtonVoice + VoiceOptionCount }; // de 0 à 6 : les vitesses
 
-static const CGFloat kViewW = 480, kViewH = 381, kMargin = 14, kMiscY = 117, kVoicesY = 276;
+static const CGFloat kViewW = 480, kViewH = 428, kMargin = 14, kMiscY = 117, kVoicesY = 323;
 
 @interface preferencesView : NSView
 {
@@ -111,6 +112,7 @@ static const CGFloat kViewW = 480, kViewH = 381, kMargin = 14, kMiscY = 117, kVo
 {
     if (button == ButtonUpdate) return NSMakeRect(kViewW - kMargin - 13 - 76, kMiscY + 60, 76, 24);
     if (button == ButtonFreeze) return NSMakeRect(kViewW - kMargin - 13 - 76, kMiscY + 107, 76, 24);
+    if (button == ButtonFollow) return NSMakeRect(kViewW - kMargin - 13 - 76, kMiscY + 154, 76, 24);
     if (button >= ButtonVoice)
     {
         CGFloat wide = (kViewW - kMargin * 2 - 26 + 6) / VoiceOptionCount;
@@ -184,10 +186,10 @@ static const CGFloat kViewW = 480, kViewH = 381, kMargin = 14, kMiscY = 117, kVo
     [self setNeedsDisplay:YES];
     if (button == ButtonNone || [self buttonAt:event] != button) return;
     
-    if (button == ButtonUpdate || button == ButtonFreeze)
+    if (button == ButtonUpdate || button == ButtonFreeze || button == ButtonFollow)
     {
         NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-        NSString *key = button == ButtonUpdate ? kUpdateKey : kFallsKey;
+        NSString *key = button == ButtonUpdate ? kUpdateKey : button == ButtonFreeze ? kFallsKey : kKeepsKey;
         [defaults setBool:![defaults boolForKey:key] forKey:key];
     }
     else if (button >= ButtonVoice)
@@ -216,7 +218,7 @@ static const CGFloat kViewW = 480, kViewH = 381, kMargin = 14, kMiscY = 117, kVo
     [rgb(0x15181c, 1) set];
     NSRectFill([self bounds]);
     fillRound(NSMakeRect(kMargin, kMargin, panelW, 91), 8, rgb(0x23272d, 1));
-    fillRound(NSMakeRect(kMargin, kMiscY, panelW, 147), 8, rgb(0x23272d, 1));
+    fillRound(NSMakeRect(kMargin, kMiscY, panelW, 194), 8, rgb(0x23272d, 1));
     
     [self drawTitle:L(@"VDP speed") help:L(@"Auto follows the file: 60 Hz, or 50 Hz for PAL. A change restarts the song.") y:kMargin + 10];
     NSInteger speed = [[owner coordinator] getVdpSpeed];
@@ -229,6 +231,7 @@ static const CGFloat kViewW = 480, kViewH = 381, kMargin = 14, kMiscY = 117, kVo
     [rgb(0x15181c, 1) set];
     NSRectFill(NSMakeRect(kMargin + 13, kMiscY + 49, panelW - 26, 1));
     NSRectFill(NSMakeRect(kMargin + 13, kMiscY + 96, panelW - 26, 1));
+    NSRectFill(NSMakeRect(kMargin + 13, kMiscY + 143, panelW - 26, 1));
     
     BOOL update = [[NSUserDefaults standardUserDefaults] boolForKey:kUpdateKey];
     [self drawTitle:L(@"Automatic update check") help:L(@"Looks for a new version of KSS-X at launch") y:kMiscY + 56];
@@ -237,6 +240,10 @@ static const CGFloat kViewW = 480, kViewH = 381, kMargin = 14, kMiscY = 117, kVo
     BOOL freeze = ![[NSUserDefaults standardUserDefaults] boolForKey:kFallsKey];
     [self drawTitle:L(@"Freeze the equalizer spectrum") help:L(@"When paused, the last image stays on screen") y:kMiscY + 103];
     drawButton([self rectOfButton:ButtonFreeze], freeze ? L(@"ON|setting") : L(@"OFF|setting"), freeze, 0x3ddc84, pressed == ButtonFreeze && inside);
+    
+    BOOL follow = ![[NSUserDefaults standardUserDefaults] boolForKey:kKeepsKey];
+    [self drawTitle:L(@"Patchbay: follow the instrument") help:L(@"A new cable from an FM track also brings its instrument") y:kMiscY + 150];
+    drawButton([self rectOfButton:ButtonFollow], follow ? L(@"ON|setting") : L(@"OFF|setting"), follow, 0x3ddc84, pressed == ButtonFollow && inside);
     
     static NSString * const names[VoiceOptionCount] = { @"VOLUME", @"PAN", @"EQ", @"REVERB", @"FADE OUT" };
     fillRound(NSMakeRect(kMargin, kVoicesY, panelW, 91), 8, rgb(0x23272d, 1));

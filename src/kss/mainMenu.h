@@ -10,9 +10,6 @@
 //@class mixerController; // Forward declaration of our controller subclass
 @class exportwave;
 @class kssPlayer;
-@class psgMidi;
-@class sccMidi;
-@class opllMidi;
 @class equalizer;
 //@class mixer;
 
@@ -46,9 +43,6 @@
     //devicesController            *_devController;
     aboutWindow                    *_aboutController;
     kssPlayer                    *_playerController;
-    psgMidi                     *_psgMidi;
-    sccMidi                     *_sccMidi;
-    opllMidi                    *_opllMidi;
     equalizer                   *_equalizer;
    // mixer                       *_mixerController;
     
@@ -66,7 +60,6 @@
 - (IBAction)displayAboutBox:(id)sender;
 - (IBAction)displayPreferencesWindow:(id)sender;
 - (IBAction)displayExport:(id)sender;
-- (IBAction)displayPsgMidi:(id)sender;
 - (IBAction)displayEqualizer:(id)sender;
 - (IBAction)displayMixer:(id)sender;
 
