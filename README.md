@@ -31,7 +31,7 @@ KSS-X plays the soundtracks of MSX games on macOS. Every voice is emulated, disp
 
 ## Requirements
 
-macOS 12 or later.
+macOS 14 or later.
 
 The version on the website is signed and notarized by Apple. A version you build yourself is only signed on your Mac.
 

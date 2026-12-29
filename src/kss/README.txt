@@ -12,7 +12,7 @@ The complete user guide, in seven languages:
 
   https://www.city-hunter.org/kss-x/guide.html
 
-Requires macOS 12 or later.
+Requires macOS 14 or later.
 
 
 INSTALLING
