@@ -1,5 +1,18 @@
 KSS-X V1.x.x Change log
 
+Version 1.2.1
+=============
+
+KSS-X is now signed and checked by Apple: it opens without a trip to the System Settings.
+
+IMPROVED
+- KSS-X is signed with an Apple Developer ID and notarized. The first time, macOS only asks you to confirm.
+- Closing the mixing desk with the MIXER button also hides the tabs you dragged out. They come back when you open it again.
+
+FIXED
+- The MIXER button lights up again while the mixing desk is open.
+
+
 Version 1.2.0
 =============
 

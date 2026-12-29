@@ -1,3 +1,4 @@
+
 // Table de mixage : PSG et SCC, OPLL, OPL, MoonSound.
 // La fenêtre est entièrement dessinée en code : pas de fichier .xib.
 
@@ -20,6 +21,7 @@
 
 // Pour le lecteur (kssPlayer.m)
 + (void)toggleDesk;                                          // ouvre ou ferme la table
++ (BOOL)deskIsOpen;
 + (BOOL)mixWave:(signed char *)points count:(int)count;      // l'onde de tout ce qu'on entend ; NO en pause
 
 @end

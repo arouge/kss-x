@@ -1965,7 +1965,7 @@ static void saveDetached(void)
         if (menu == nil) menu = [[[NSApp mainMenu] itemAtIndex:0] submenu]; // pas de menu Fenêtre : celui de l'application
 
         NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:@"Mixing Desk" action:@selector(toggle:) keyEquivalent:@"2"];
-       // [item setKeyEquivalentModifierMask:NSEventModifierFlagCommand | NSEventModifierFlagControl];
+        // [item setKeyEquivalentModifierMask:NSEventModifierFlagCommand | NSEventModifierFlagControl];
         [item setTarget:sharedDesk];
         [menu insertItem:item atIndex:3];
     });
@@ -1973,8 +1973,17 @@ static void saveDetached(void)
 
 + (void)toggleDesk
 {
-    if (sharedDesk) [sharedDesk toggle:nil];
-    else NSBeep(); // installWithEngine: n'a pas été appelé
+    if (sharedDesk == nil)
+    {
+        NSBeep(); // installWithEngine: n'a pas été appelé
+        return;
+    }
+    [sharedDesk toggle:nil];
+}
+
++ (BOOL)deskIsOpen
+{
+    return sharedDesk && [[sharedDesk window] isVisible];
 }
 
 + (BOOL)mixWave:(signed char *)points count:(int)count
@@ -2039,6 +2048,9 @@ static void saveDetached(void)
 {
     if ([[self window] isVisible])
     {
+        // Les fenêtres détachées se cachent aussi, mais restent détachées pour la prochaine ouverture.
+        // La principale se ferme en dernier : c'est elle qui coupe les solos quand il ne reste rien.
+        for (int p = 0; p < DeskPageCount; p++) [[otherDesks[p] window] orderOut:nil];
         [[self window] close];
         return;
     }
@@ -2046,6 +2058,7 @@ static void saveDetached(void)
     for (int p = 0; p < DeskPageCount; p++)
         if (detachedPage[p]) [[mixingDesk deskOfPage:(DeskPage)p] showWindow:sender];
     [self showWindow:sender];
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"mixingDeskOpened" object:self]; // pour le bouton MIXER du lecteur
 }
 
 + (mixingDesk *)deskOfPage:(DeskPage)page
