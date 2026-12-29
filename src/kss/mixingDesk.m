@@ -1,4 +1,5 @@
 #import "mixingDesk.h"
+#import "localized.h"
 #include <math.h>
 
 // ---------------------------------------------------------------------------
@@ -881,12 +882,12 @@ static NSString *multipleText(int doubled)
     static NSString * const names[16] = { @"User", @"Violin", @"Guitar", @"Piano", @"Flute", @"Clarinet", @"Oboe", @"Trumpet",
                                           @"Organ", @"Horn", @"Synth", @"Harpsich.", @"Vibraph.", @"Syn Bass", @"Ac Bass", @"El Guitar" };
     if (state->sampleRate > 0.0f) return [NSString stringWithFormat:@"%.1f kHz", state->sampleRate / 1000.0f];
-    if (state->instrument > 15) return @"Drums";
+    if (state->instrument > 15) return L(@"Drums");
     if (state->sample > 384) return [NSString stringWithFormat:@"RAM %d", state->sample - 385]; // déposé par le morceau
     if (state->sample > 0) return [NSString stringWithFormat:@"ROM %d", state->sample - 1];
     if (state->fourOp == 2) return @"(4-OP)";
     if (state->hz <= 0.0f) return @"";
-    if (state->instrument >= 0) return names[state->instrument];
+    if (state->instrument >= 0) return L(names[state->instrument]);
     if (state->fourOp) return @"4-OP";
     return [NSString stringWithFormat:@"%@ %@:%@", state->additive ? @"ADD" : @"FM", multipleText(state->mod), multipleText(state->car)];
 }
@@ -1808,7 +1809,7 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
     [mark stroke];
 
     int percent = (int)lroundf(fabsf(s->pan) * 100.0f);
-    NSString *text = percent == 0 ? @"C" : [NSString stringWithFormat:@"%@%d", s->pan < 0 ? @"L" : @"R", percent];
+    NSString *text = percent == 0 ? L(@"C|pan") : [NSString stringWithFormat:(s->pan < 0 ? L(@"L%d") : L(@"R%d")), percent];
     [self drawText:text center:NSMakePoint(c.x, c.y + 27) size:10 bold:NO color:rgb(0xc3c9d2, 1)];
 }
 
@@ -1833,7 +1834,7 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
     NSRectFill(NSMakeRect(cx - 12, y - 0.75, 24, 1.5));
 
     float db = gainToDb(s->volume);
-    NSString *text = db < -99.0f ? @"off" : [NSString stringWithFormat:@"%.1f dB", db > -0.05f ? 0.0f : db];
+    NSString *text = db < -99.0f ? L(@"off|volume") : [NSString stringWithFormat:@"%.1f dB", db > -0.05f ? 0.0f : db];
     [self drawText:text center:NSMakePoint([self xOfStrip:strip] + [self widthOfStrip:strip] / 2, kValueY + 12) size:10 bold:NO color:rgb(0xc3c9d2, 1)];
 }
 
@@ -1842,8 +1843,8 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
     const DeskPadSetInfo *s = &kPadSets[set];
     NSRect r = [self rectOfPadSet:set];
     [self fillRound:r radius:8 color:rgb(0x23272d, 1)];
-    [self drawText:s->title x:r.origin.x + 13 y:r.origin.y + 19 size:13];
-    [self drawButton:[self invertRectOfPadSet:set] title:@"INVERT" lit:NO color:0 size:10];
+    [self drawText:L(s->title) x:r.origin.x + 13 y:r.origin.y + 19 size:13];
+    [self drawButton:[self invertRectOfPadSet:set] title:L(@"INVERT") lit:NO color:0 size:10];
 
     for (int n = 0; n < s->count; n++)
     {
@@ -1863,8 +1864,8 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
     NSRectFill([self bounds]);
 
     for (int t = 0; t < DeskPageCount; t++)
-        if ([self hasTab:t]) [self drawButton:[self rectOfTab:t] title:kPageNames[t] lit:t == (int)page color:0xd6dae0 size:11];
-    if (anySolo()) [self drawButton:[self clearSoloRect] title:@"CLEAR SOLO" lit:YES color:0xffc83d size:9];
+        if ([self hasTab:t]) [self drawButton:[self rectOfTab:t] title:L(kPageNames[t]) lit:t == (int)page color:0xd6dae0 size:11];
+    if (anySolo()) [self drawButton:[self clearSoloRect] title:L(@"CLEAR SOLO") lit:YES color:0xffc83d size:9];
 
     for (int p = 0; p < DeskPadSetCount; p++)
         if (kPadSets[p].page == page) [self drawPadSet:(DeskPadSet)p];
@@ -1874,8 +1875,8 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
         if (kGroups[g].page != page) continue;
         NSRect r = [self rectOfGroup:g];
         [self fillRound:r radius:8 color:rgb(0x23272d, 1)];
-        [self drawText:[NSString stringWithUTF8String:kGroups[g].title] x:r.origin.x + 13 y:r.origin.y + 19 size:14];
-        [self drawButton:[self invertRectOfGroup:g] title:@"INVERT" lit:NO color:0 size:10];
+        [self drawText:L([NSString stringWithUTF8String:kGroups[g].title]) x:r.origin.x + 13 y:r.origin.y + 19 size:14];
+        [self drawButton:[self invertRectOfGroup:g] title:L(@"INVERT") lit:NO color:0 size:10];
     }
 
     for (int i = 0; i < DESK_STRIPS; i++)
@@ -1895,8 +1896,8 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
         [self drawText:name
                 center:NSMakePoint(x + w / 2, kTop + kHeaderH + 12) size:11 bold:YES
                  color:strips[i].on && !strips[i].silenced ? rgb(0xf2f4f7, 1) : rgb(0x8d95a0, 1)];
-        [self drawButton:[self rectOfPart:PartOn strip:i] title:(strips[i].on ? @"ON" : @"MUTE") lit:strips[i].on color:0x3ddc84 size:(kGroups[g].narrow ? 10 : 11)];
-        [self drawButton:[self rectOfPart:PartSolo strip:i] title:@"SOLO" lit:strips[i].solo color:0xffc83d size:9];
+        [self drawButton:[self rectOfPart:PartOn strip:i] title:(strips[i].on ? L(@"ON") : L(@"MUTE")) lit:strips[i].on color:0x3ddc84 size:(kGroups[g].narrow ? 10 : 11)];
+        [self drawButton:[self rectOfPart:PartSolo strip:i] title:L(@"SOLO") lit:strips[i].solo color:0xffc83d size:9];
         [self drawPan:i];
         [self drawFader:i];
     }
@@ -1964,7 +1965,7 @@ static void saveDetached(void)
         NSMenu *menu = [NSApp windowsMenu];
         if (menu == nil) menu = [[[NSApp mainMenu] itemAtIndex:0] submenu]; // pas de menu Fenêtre : celui de l'application
 
-        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:@"Mixing Desk" action:@selector(toggle:) keyEquivalent:@"2"];
+        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:L(@"Mixing Desk") action:@selector(toggle:) keyEquivalent:@"2"];
         // [item setKeyEquivalentModifierMask:NSEventModifierFlagCommand | NSEventModifierFlagControl];
         [item setTarget:sharedDesk];
         [menu insertItem:item atIndex:3];
@@ -2011,7 +2012,7 @@ static void saveDetached(void)
     if (self)
     {
         deskView = [[mixingDeskView alloc] initWithEngine:engine page:(DeskPage)page alone:(onlyPage >= 0)];
-        [window setTitle:(onlyPage >= 0 ? [NSString stringWithFormat:@"Mixing Desk - %@", kPageNames[page]] : @"Mixing Desk")];
+        [window setTitle:(onlyPage >= 0 ? [NSString stringWithFormat:L(@"Mixing Desk - %@"), L(kPageNames[page])] : L(@"Mixing Desk"))];
 #ifdef __APPLE__
         [window setAppearance:[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]];
 #endif

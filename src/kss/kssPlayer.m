@@ -3,6 +3,8 @@
 #import "mixingDesk.h"
 #import "waveDrag.h"
 #import "soundSpectrum.h"
+#import "darkAlert.h"
+#import "localized.h"
 #import <MediaPlayer/MediaPlayer.h>
 #import <objc/runtime.h>
 
@@ -283,7 +285,7 @@ static const double  kScrollWait  = 2;  // arrêt au début du texte, en seconde
         file = [[[kssPlayerLine alloc] initWithFrame:NSMakeRect(14, 32, width, 16) style:textStyle(11, NO, kSoft)] autorelease];
         [self addSubview:title];
         [self addSubview:file];
-        [self showTitle:@"KSS X" file:@"Open a .kss, .k3u, .m3u or .zip file"];
+        [self showTitle:@"KSS X" file:L(@"Open a .kss, .k3u, .m3u or .zip file")];
     }
     return self;
 }
@@ -329,7 +331,7 @@ static const double  kScrollWait  = 2;  // arrêt au début du texte, en seconde
         BOOL left = remaining && !endless;
         NSString *now = left ? [@"-" stringByAppendingString:timeText(duration - elapsed)] : timeText(elapsed);
         [self drawRight:now y:6 style:textStyle(20, YES, kGreen)];
-        [self drawRight:(endless ? @"no limit" : timeText(duration)) y:32 style:textStyle(11, NO, kSoft)];
+        [self drawRight:(endless ? L(@"no limit") : timeText(duration)) y:32 style:textStyle(11, NO, kSoft)];
     }
     
     // Progression
@@ -642,7 +644,7 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
 {
     [super drawBackgroundInClipRect:clip];
     if (tracks == nil || [tracks count]) return;
-    [@"No song found" drawAtPoint:NSMakePoint(54, 9) withAttributes:textStyle(13, NO, kSoft)];
+    [L(@"No song found") drawAtPoint:NSMakePoint(54, 9) withAttributes:textStyle(13, NO, kSoft)];
 }
 
 - (void)highlightSelectionInClipRect:(NSRect)clip { } // dessinée dans drawRow:clipRect:
@@ -688,8 +690,7 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
     NSSize size = [length sizeWithAttributes:style];
     [length drawAtPoint:NSMakePoint(right - size.width, round(middle - size.height / 2)) withAttributes:style];
     
-    NSString *name = [track objectForKey:@"trackTitle"];
-    if ([name length] == 0) name = @"Untitled";
+    NSString *name = shownTitle([track objectForKey:@"trackTitle"]);
     style = textStyle(13, now, now ? kGreen : kText);
     CGFloat height = ceil([name sizeWithAttributes:style].height);
     [name drawInRect:NSMakeRect(54, round(middle - height / 2), right - 54 - (writing ? 72 : 56), height) withAttributes:style];
@@ -822,16 +823,16 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
     [wave setAutoresizingMask:NSViewWidthSizable];
     [display addSubview:wave];
     
-    [self addButton:NSMakeRect(kMargin, kControlsY + 4, 36, 36) face:FacePrevious title:@"Previous" action:@selector(previous:) right:NO];
-    playButton = [self addButton:NSMakeRect(kMargin + 44, kControlsY, 44, 44) face:FacePlay title:@"Play / Pause" action:@selector(togglePause:) right:NO];
-    [self addButton:NSMakeRect(kMargin + 96, kControlsY + 4, 36, 36) face:FaceNext title:@"Next" action:@selector(next:) right:NO];
+    [self addButton:NSMakeRect(kMargin, kControlsY + 4, 36, 36) face:FacePrevious title:L(@"Previous") action:@selector(previous:) right:NO];
+    playButton = [self addButton:NSMakeRect(kMargin + 44, kControlsY, 44, 44) face:FacePlay title:L(@"Play / Pause") action:@selector(togglePause:) right:NO];
+    [self addButton:NSMakeRect(kMargin + 96, kControlsY + 4, 36, 36) face:FaceNext title:L(@"Next") action:@selector(next:) right:NO];
     
     CGFloat y = kControlsY + 10, x = w - kMargin;
-    [self addButton:NSMakeRect(x -= 52, y, 52, 24) face:FaceText title:@"OPEN" action:@selector(openFromButton:) right:YES];
-    mixerButton = [self addButton:NSMakeRect(x -= 64, y, 58, 24) face:FaceText title:@"MIXER" action:@selector(showMixingDesk:) right:YES];
-    kssPlayerButton *toggle = [self addButton:NSMakeRect(x -= 96, y, 90, 24) face:FaceText title:@"IGNORE TIME" action:@selector(respectTime:) right:YES];
-    [toggle setToolTip:@"Ignore the playlist time: the song plays until you change it"];
-    kssPlayerButton *randomButton = [self addButton:NSMakeRect(x -= 90, y, 84, 24) face:FaceText title:@"RANDOMIZE" action:@selector(randomize:) right:YES];
+    [self addButton:NSMakeRect(x -= 52, y, 52, 24) face:FaceText title:L(@"OPEN") action:@selector(openFromButton:) right:YES];
+    mixerButton = [self addButton:NSMakeRect(x -= 64, y, 58, 24) face:FaceText title:L(@"MIXER") action:@selector(showMixingDesk:) right:YES];
+    kssPlayerButton *toggle = [self addButton:NSMakeRect(x -= 96, y, 90, 24) face:FaceText title:L(@"IGNORE TIME") action:@selector(respectTime:) right:YES];
+    [toggle setToolTip:L(@"Ignore the playlist time: the song plays until you change it")];
+    kssPlayerButton *randomButton = [self addButton:NSMakeRect(x -= 90, y, 84, 24) face:FaceText title:L(@"RANDOMIZE") action:@selector(randomize:) right:YES];
     
     // Comme à la dernière session
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
@@ -845,7 +846,7 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
     [searchField setAutoresizingMask:NSViewWidthSizable];
     [searchField setFont:[NSFont systemFontOfSize:12]];
     [searchField setFocusRingType:NSFocusRingTypeNone];
-    [[searchField cell] setPlaceholderString:@"Search a song"];
+    [[searchField cell] setPlaceholderString:L(@"Search a song")];
     [[searchField cell] setSendsWholeSearchString:NO];
     [searchField setTarget:self];
     [searchField setAction:@selector(searchChanged:)]; // la croix qui efface passe par là
@@ -1012,7 +1013,7 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
 {
     if (row < 0 || row >= (NSInteger)[shownTracks count]) return @"";
     NSDictionary *track = [shownTracks objectAtIndex:row];
-    return [NSString stringWithFormat:@"%@, %@", [track objectForKey:@"trackTitle"], timeText([[track objectForKey:@"trackDuration"] intValue])];
+    return [NSString stringWithFormat:@"%@, %@", shownTitle([track objectForKey:@"trackTitle"]), timeText([[track objectForKey:@"trackDuration"] intValue])];
 }
 
 #pragma mark Recherche
@@ -1048,7 +1049,7 @@ static BOOL titleMatches(NSString *title, NSArray *words)
     NSArray *words = [text componentsSeparatedByCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     NSMutableArray *found = [NSMutableArray array];
     for (NSDictionary *track in m3uArray)
-        if (titleMatches([track objectForKey:@"trackTitle"], words)) [found addObject:track];
+        if (titleMatches(shownTitle([track objectForKey:@"trackTitle"]), words)) [found addObject:track];
     
     NSString *copy = [text copy];
     [searched release];
@@ -1155,7 +1156,7 @@ static BOOL titleMatches(NSString *title, NSArray *words)
         
         // L'étiquette part du titre ; si on a cliqué plus loin sur la ligne, elle part de sous la souris.
         // Un morceau hors de vue part de la ligne qu'on tire.
-        NSImage *image = [self labelWithName:[name stringByAppendingString:(voices ? @"  (voices)" : @".wav")]];
+        NSImage *image = [self labelWithName:[NSString stringWithFormat:(voices ? L(@"%@  (voices)") : @"%@.wav"), name]];
         NSSize size = [image size];
         NSRect line = [table rectOfRow:row];
         if (!NSIntersectsRect(line, visible)) line = [table rectOfRow:grabbed];
@@ -1223,8 +1224,8 @@ static BOOL titleMatches(NSString *title, NSArray *words)
         if ([table numberOfSelectedRows] <= 1) [table selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
         [table scrollRowToVisible:row];
     }
-    [display showTitle:([title length] ? title : @"Untitled")
-                  file:[NSString stringWithFormat:@"%@  -  track %@", [file lastPathComponent], number]];
+    [display showTitle:shownTitle(title)
+                  file:[NSString stringWithFormat:L(@"%@  -  track %@"), [file lastPathComponent], number]];
     [self showState];
 }
 
@@ -1354,7 +1355,7 @@ static BOOL titleMatches(NSString *title, NSArray *words)
     NSOpenPanel *op = [NSOpenPanel openPanel];
     [op setAllowedFileTypes:musicExtensions()];
     
-    if ([op runModal] == NSModalResponseOK)
+    if (runPanel(op, musicFolder) == NSModalResponseOK)
     {
         NSString *filePath = [[op URL] path];
         
@@ -1502,7 +1503,7 @@ static BOOL titleMatches(NSString *title, NSArray *words)
         NSString *file = [[track objectForKey:@"fileLocation"] lastPathComponent];
         
         NSMutableDictionary *info = [NSMutableDictionary dictionary];
-        [info setObject:(title ? title : @"KSS-X") forKey:MPMediaItemPropertyTitle];
+        [info setObject:shownTitle(title) forKey:MPMediaItemPropertyTitle];
         if (file) [info setObject:file forKey:MPMediaItemPropertyAlbumTitle];
         [info setObject:[NSNumber numberWithDouble:trackDuration + trackFade] forKey:MPMediaItemPropertyPlaybackDuration];
         [info setObject:[NSNumber numberWithDouble:secondPlayed] forKey:MPNowPlayingInfoPropertyElapsedPlaybackTime];

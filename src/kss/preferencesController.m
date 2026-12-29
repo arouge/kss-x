@@ -1,6 +1,7 @@
 #import "preferencesController.h"
 #import "AUDIOToolbox.h"
 #import "waveDrag.h"
+#import "localized.h"
 
 // Les méthodes de mainMenu utilisées ici
 @interface NSObject (preferencesCoordinator)
@@ -12,6 +13,7 @@
 @end
 
 static NSString * const kUpdateKey = @"AllowAutoUpdate";
+static NSString * const kFallsKey = @"EQ_SpectrumFalls"; // lu par equalizer.m ; absent : le spectre se fige en pause
 
 // 0 : la vitesse voulue par le fichier
 enum { kSpeeds = 7 };
@@ -52,9 +54,9 @@ static void drawButton(NSRect r, NSString *title, BOOL lit, int color, BOOL down
 // ---------------------------------------------------------------------------
 // Le contenu de la fenêtre (vue retournée : y descend)
 // ---------------------------------------------------------------------------
-enum { ButtonNone = -1, ButtonUpdate = kSpeeds, ButtonVoice, ButtonCount = ButtonVoice + VoiceOptionCount }; // de 0 à 6 : les vitesses
+enum { ButtonNone = -1, ButtonUpdate = kSpeeds, ButtonFreeze, ButtonVoice, ButtonCount = ButtonVoice + VoiceOptionCount }; // de 0 à 6 : les vitesses
 
-static const CGFloat kViewW = 480, kViewH = 334, kMargin = 14, kMiscY = 117, kVoicesY = 229;
+static const CGFloat kViewW = 480, kViewH = 381, kMargin = 14, kMiscY = 117, kVoicesY = 276;
 
 @interface preferencesView : NSView
 {
@@ -108,6 +110,7 @@ static const CGFloat kViewW = 480, kViewH = 334, kMargin = 14, kMiscY = 117, kVo
 - (NSRect)rectOfButton:(int)button
 {
     if (button == ButtonUpdate) return NSMakeRect(kViewW - kMargin - 13 - 76, kMiscY + 60, 76, 24);
+    if (button == ButtonFreeze) return NSMakeRect(kViewW - kMargin - 13 - 76, kMiscY + 107, 76, 24);
     if (button >= ButtonVoice)
     {
         CGFloat wide = (kViewW - kMargin * 2 - 26 + 6) / VoiceOptionCount;
@@ -181,10 +184,11 @@ static const CGFloat kViewW = 480, kViewH = 334, kMargin = 14, kMiscY = 117, kVo
     [self setNeedsDisplay:YES];
     if (button == ButtonNone || [self buttonAt:event] != button) return;
     
-    if (button == ButtonUpdate)
+    if (button == ButtonUpdate || button == ButtonFreeze)
     {
         NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-        [defaults setBool:![defaults boolForKey:kUpdateKey] forKey:kUpdateKey];
+        NSString *key = button == ButtonUpdate ? kUpdateKey : kFallsKey;
+        [defaults setBool:![defaults boolForKey:key] forKey:key];
     }
     else if (button >= ButtonVoice)
     {
@@ -212,28 +216,33 @@ static const CGFloat kViewW = 480, kViewH = 334, kMargin = 14, kMiscY = 117, kVo
     [rgb(0x15181c, 1) set];
     NSRectFill([self bounds]);
     fillRound(NSMakeRect(kMargin, kMargin, panelW, 91), 8, rgb(0x23272d, 1));
-    fillRound(NSMakeRect(kMargin, kMiscY, panelW, 100), 8, rgb(0x23272d, 1));
+    fillRound(NSMakeRect(kMargin, kMiscY, panelW, 147), 8, rgb(0x23272d, 1));
     
-    [self drawTitle:@"VDP speed" help:@"Auto follows the file: 60 Hz, or 50 Hz for PAL. A change restarts the song." y:kMargin + 10];
+    [self drawTitle:L(@"VDP speed") help:L(@"Auto follows the file: 60 Hz, or 50 Hz for PAL. A change restarts the song.") y:kMargin + 10];
     NSInteger speed = [[owner coordinator] getVdpSpeed];
     for (int i = 0; i < kSpeeds; i++)
-        drawButton([self rectOfButton:i], i ? [NSString stringWithFormat:@"%d Hz", kSpeed[i]] : @"AUTO",
+        drawButton([self rectOfButton:i], i ? [NSString stringWithFormat:@"%d Hz", kSpeed[i]] : L(@"AUTO"),
                    kSpeed[i] == speed, 0xd6dae0, pressed == i && inside);
     
-    [self drawTitle:@"Default play time" help:@"For music opened without a playlist (h:mm:ss)" y:kMiscY + 10];
+    [self drawTitle:L(@"Default play time") help:L(@"For music opened without a playlist (h:mm:ss)") y:kMiscY + 10];
     fillRound([self timeRect], 5, rgb(0x0d0f12, 1));
     [rgb(0x15181c, 1) set];
     NSRectFill(NSMakeRect(kMargin + 13, kMiscY + 49, panelW - 26, 1));
+    NSRectFill(NSMakeRect(kMargin + 13, kMiscY + 96, panelW - 26, 1));
     
     BOOL update = [[NSUserDefaults standardUserDefaults] boolForKey:kUpdateKey];
-    [self drawTitle:@"Automatic update check" help:@"Looks for a new version of KSS-X at launch" y:kMiscY + 56];
-    drawButton([self rectOfButton:ButtonUpdate], update ? @"ON" : @"OFF", update, 0x3ddc84, pressed == ButtonUpdate && inside);
+    [self drawTitle:L(@"Automatic update check") help:L(@"Looks for a new version of KSS-X at launch") y:kMiscY + 56];
+    drawButton([self rectOfButton:ButtonUpdate], update ? L(@"ON|setting") : L(@"OFF|setting"), update, 0x3ddc84, pressed == ButtonUpdate && inside);
+    
+    BOOL freeze = ![[NSUserDefaults standardUserDefaults] boolForKey:kFallsKey];
+    [self drawTitle:L(@"Freeze the equalizer spectrum") help:L(@"When paused, the last image stays on screen") y:kMiscY + 103];
+    drawButton([self rectOfButton:ButtonFreeze], freeze ? L(@"ON|setting") : L(@"OFF|setting"), freeze, 0x3ddc84, pressed == ButtonFreeze && inside);
     
     static NSString * const names[VoiceOptionCount] = { @"VOLUME", @"PAN", @"EQ", @"REVERB", @"FADE OUT" };
     fillRound(NSMakeRect(kMargin, kVoicesY, panelW, 91), 8, rgb(0x23272d, 1));
-    [self drawTitle:@"Separate voices" help:@"Option-drag a song to get one WAV per voice. Choose what they keep:" y:kVoicesY + 10];
+    [self drawTitle:L(@"Separate voices") help:L(@"Option-drag a song to get one WAV per voice. Choose what they keep:") y:kVoicesY + 10];
     for (int i = 0; i < VoiceOptionCount; i++)
-        drawButton([self rectOfButton:ButtonVoice + i], names[i], [waveDrag keeps:(VoiceOption)i], 0x3ddc84, pressed == ButtonVoice + i && inside);
+        drawButton([self rectOfButton:ButtonVoice + i], L(names[i]), [waveDrag keeps:(VoiceOption)i], 0x3ddc84, pressed == ButtonVoice + i && inside);
 }
 
 @end
@@ -253,7 +262,7 @@ static const CGFloat kViewW = 480, kViewH = 334, kMargin = 14, kMiscY = 117, kVo
         self.coordinator = coordinator;
         [self setShouldCascadeWindows:NO];
         view = [[[preferencesView alloc] initWithOwner:self] autorelease];
-        [window setTitle:@"Preferences"];
+        [window setTitle:L(@"Preferences")];
         [window setReleasedWhenClosed:NO];
         [window setContentView:view];
         [window setInitialFirstResponder:view];

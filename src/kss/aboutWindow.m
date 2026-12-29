@@ -1,5 +1,6 @@
 #import "aboutWindow.h"
 #import "mixingDesk.h"
+#import "localized.h"
 
 static NSString * const kCopyright = @"Copyright 2006-2026 Alex Rouge";
 
@@ -50,7 +51,7 @@ static void drawCentered(NSString *text, CGFloat x, CGFloat y, CGFloat size, BOO
         [icon setSize:NSMakeSize(104, 104)];
         NSString *number = [[[NSBundle mainBundle] infoDictionary] objectForKey:@"CFBundleVersion"];
         number = [number stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-        version = [[NSString alloc] initWithFormat:@"Version %@", [number length] ? number : @"?"];
+        version = [[NSString alloc] initWithFormat:L(@"Version %@"), [number length] ? number : @"?"];
     }
     return self;
 }
@@ -172,7 +173,7 @@ static void drawCentered(NSString *text, CGFloat x, CGFloat y, CGFloat size, BOO
     {
         [self setShouldCascadeWindows:NO];
         aboutBack *back = [[[aboutBack alloc] initWithFrame:all] autorelease];
-        [window setTitle:@"About"];
+        [window setTitle:L(@"About")];
         [window setReleasedWhenClosed:NO];
         [window setContentView:back];
         [window setBackgroundColor:rgb(0x15181c, 1)];

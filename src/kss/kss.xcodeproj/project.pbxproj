@@ -28,6 +28,8 @@
 		66A3E77530E3F3D7004977CA /* mainMenu.m in Sources */ = {isa = PBXBuildFile; fileRef = 66A3E76E30E3F3D7004977CA /* mainMenu.m */; };
 		66A3E77730E3F3EB004977CA /* waveDrag.m in Sources */ = {isa = PBXBuildFile; fileRef = 66A3E77630E3F3EB004977CA /* waveDrag.m */; };
 		66A3E78030E3F65B004977CA /* soundSpectrum.m in Sources */ = {isa = PBXBuildFile; fileRef = 66A3E77F30E3F65B004977CA /* soundSpectrum.m */; };
+		66A3E78330E4073B004977CA /* localized.m in Sources */ = {isa = PBXBuildFile; fileRef = 66A3E78230E4073B004977CA /* localized.m */; };
+		66A3E78530E40752004977CA /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 66A3E78430E40752004977CA /* Localizable.xcstrings */; };
 		66B7039D0ADC103B0005B78E /* credits.rtf in Resources */ = {isa = PBXBuildFile; fileRef = 66B7039C0ADC103B0005B78E /* credits.rtf */; };
 		66B93EA50AE3963A005A4622 /* kss-file.icns in Resources */ = {isa = PBXBuildFile; fileRef = 66B93EA40AE3963A005A4622 /* kss-file.icns */; };
 		66BB1B4D124BF8A400199B92 /* CoreMIDI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 66BB1B4C124BF8A400199B92 /* CoreMIDI.framework */; };
@@ -94,6 +96,9 @@
 		66A3E77630E3F3EB004977CA /* waveDrag.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = waveDrag.m; sourceTree = "<group>"; };
 		66A3E77E30E3F65B004977CA /* soundSpectrum.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = soundSpectrum.h; sourceTree = "<group>"; };
 		66A3E77F30E3F65B004977CA /* soundSpectrum.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = soundSpectrum.m; sourceTree = "<group>"; };
+		66A3E78130E4073B004977CA /* localized.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = localized.h; sourceTree = "<group>"; };
+		66A3E78230E4073B004977CA /* localized.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = localized.m; sourceTree = "<group>"; };
+		66A3E78430E40752004977CA /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		66AC36DE2F6F630D00738D49 /* README.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = README.txt; sourceTree = "<group>"; };
 		66B7039C0ADC103B0005B78E /* credits.rtf */ = {isa = PBXFileReference; lastKnownFileType = text.rtf; path = credits.rtf; sourceTree = "<group>"; };
 		66B93EA40AE3963A005A4622 /* kss-file.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = "kss-file.icns"; sourceTree = "<group>"; };
@@ -144,6 +149,8 @@
 		080E96DDFE201D6D7F000001 /* Classes */ = {
 			isa = PBXGroup;
 			children = (
+				66A3E78130E4073B004977CA /* localized.h */,
+				66A3E78230E4073B004977CA /* localized.m */,
 				669FEB7A114CEE4100918942 /* m3uParser.h */,
 				669FEB7B114CEE4100918942 /* m3uParser.m */,
 				666E23AA09F4345A003F317E /* gui */,
@@ -190,6 +197,7 @@
 		29B97314FDCFA39411CA2CEA /* kss */ = {
 			isa = PBXGroup;
 			children = (
+				66A3E78430E40752004977CA /* Localizable.xcstrings */,
 				668E162930E287A300B1411B /* deploy.local.sh */,
 				668E161D30E1A12F00B1411B /* LICENSE.txt */,
 				66B7039C0ADC103B0005B78E /* credits.rtf */,
@@ -364,6 +372,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				8D11072B0486CEB800E47090 /* InfoPlist.strings in Resources */,
+				66A3E78530E40752004977CA /* Localizable.xcstrings in Resources */,
 				66DF0AE32F804C2C009852FD /* MainMenu.xib in Resources */,
 				786325AD1B868D47006412FC /* opllMidi.xib in Resources */,
 				78A6C3C31B822A040050B584 /* sccMidi.xib in Resources */,
@@ -410,6 +419,7 @@
 				664FF52D09F3FD9F00B34D72 /* aboutWindow.m in Sources */,
 				6623180909F8061000B8BB58 /* kssPlayer.m in Sources */,
 				66A3E78030E3F65B004977CA /* soundSpectrum.m in Sources */,
+				66A3E78330E4073B004977CA /* localized.m in Sources */,
 				66A3E76B30E3F3BB004977CA /* equalizer.m in Sources */,
 				66A3E76C30E3F3BB004977CA /* exportwave.m in Sources */,
 				786325AC1B868D47006412FC /* opllMidi.m in Sources */,

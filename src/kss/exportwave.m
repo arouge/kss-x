@@ -3,6 +3,8 @@
 #import "libKss.h"
 #import "KSSArchive.h"
 #import "parametricEQ.h"
+#import "darkAlert.h"
+#import "localized.h"
 
 // ---------------------------------------------------------------------------
 // Une erreur audio arrête l'export, pas l'application
@@ -85,7 +87,7 @@ static const CGFloat kViewW = 560, kViewH = 236, kMargin = 14, kBottomY = 138;
     {
         owner = anOwner;
         pressed = ButtonNone;
-        status = @"Choose a playlist and a destination";
+        status = [L(@"Choose a playlist and a destination") copy];
     }
     return self;
 }
@@ -143,7 +145,12 @@ static const CGFloat kViewW = 560, kViewH = 236, kMargin = 14, kBottomY = 138;
     {
         case ButtonPlaylist: return NSMakeRect(right - 76, 32, 76, 24);
         case ButtonFolder:   return NSMakeRect(right - 76, 84, 76, 24);
-        case ButtonShow:     return NSMakeRect(right - 76 - 8 - 116, kBottomY + 14, 116, 24);
+        case ButtonShow:
+        {
+            CGFloat wide = ceil([L(@"SHOW IN FINDER") sizeWithAttributes:textStyle(10, YES, 0)].width) + 18;
+            if (wide < 116) wide = 116;
+            return NSMakeRect(right - 76 - 8 - wide, kBottomY + 14, wide, 24);
+        }
         default:             return NSMakeRect(right - 76, kBottomY + 14, 76, 24);
     }
 }
@@ -224,15 +231,15 @@ static const CGFloat kViewW = 560, kViewH = 236, kMargin = 14, kBottomY = 138;
     
     // Source et destination
     NSDictionary *label = textStyle(10, YES, 0x8d95a0);
-    [@"PLAYLIST" drawAtPoint:NSMakePoint(left, 25) withAttributes:label];
+    [L(@"PLAYLIST") drawAtPoint:NSMakePoint(left, 25) withAttributes:label];
     if (details) [self drawRight:details x:left + textW y:25 style:textStyle(10, NO, 0x8d95a0)];
-    [(playlist ? playlist : @"None") drawInRect:NSMakeRect(left, 40, textW, 18) withAttributes:textStyle(13, NO, playlist ? 0xf2f4f7 : 0x6b7480)];
-    [@"DESTINATION" drawAtPoint:NSMakePoint(left, 77) withAttributes:label];
-    [(folder ? folder : @"None") drawInRect:NSMakeRect(left, 92, textW, 18) withAttributes:textStyle(13, NO, folder ? 0xf2f4f7 : 0x6b7480)];
+    [(playlist ? playlist : L(@"None|playlist")) drawInRect:NSMakeRect(left, 40, textW, 18) withAttributes:textStyle(13, NO, playlist ? 0xf2f4f7 : 0x6b7480)];
+    [L(@"DESTINATION") drawAtPoint:NSMakePoint(left, 77) withAttributes:label];
+    [(folder ? folder : L(@"None|folder")) drawInRect:NSMakeRect(left, 92, textW, 18) withAttributes:textStyle(13, NO, folder ? 0xf2f4f7 : 0x6b7480)];
     [rgb(0x15181c, 1) set];
     NSRectFill(NSMakeRect(left, 69, right - left, 1));
-    [self drawButton:ButtonPlaylist title:@"CHOOSE" color:0];
-    [self drawButton:ButtonFolder title:@"CHOOSE" color:0];
+    [self drawButton:ButtonPlaylist title:L(@"CHOOSE") color:0];
+    [self drawButton:ButtonFolder title:L(@"CHOOSE") color:0];
     
     // Progression
     BOOL show = [self isButtonActive:ButtonShow];
@@ -244,8 +251,8 @@ static const CGFloat kViewW = 560, kViewH = 236, kMargin = 14, kBottomY = 138;
         statusW -= 52;
     }
     [status drawInRect:NSMakeRect(left, kBottomY + 17, statusW, 18) withAttributes:textStyle(13, exporting, 0xf2f4f7)];
-    [self drawButton:ButtonExport title:(exporting ? @"STOP" : @"EXPORT") color:(exporting ? 0xffc83d : 0x3ddc84)];
-    if (show) [self drawButton:ButtonShow title:@"SHOW IN FINDER" color:0];
+    [self drawButton:ButtonExport title:(exporting ? L(@"STOP") : L(@"EXPORT")) color:(exporting ? 0xffc83d : 0x3ddc84)];
+    if (show) [self drawButton:ButtonShow title:L(@"SHOW IN FINDER") color:0];
     
     NSRect bar = NSMakeRect(left, kBottomY + 56, right - left, 8);
     fillRound(bar, 4, rgb(0x0d0f12, 1));
@@ -280,7 +287,7 @@ static const CGFloat kViewW = 560, kViewH = 236, kMargin = 14, kBottomY = 138;
         [self setShouldCascadeWindows:NO];
         
         view = [[[exportView alloc] initWithOwner:self] autorelease];
-        [window setTitle:@"Export"];
+        [window setTitle:L(@"Export")];
         [window setReleasedWhenClosed:NO];
         [window setContentView:view];
         [window setBackgroundColor:rgb(0x15181c, 1)];
@@ -313,12 +320,12 @@ static const CGFloat kViewW = 560, kViewH = 236, kMargin = 14, kBottomY = 138;
     if (exporting) return;
     NSOpenPanel *op = [NSOpenPanel openPanel];
     [op setAllowedFileTypes:[NSArray arrayWithObjects:@"m3u", @"k3u", @"zip", nil]];
-    if ([op runModal] != NSModalResponseOK || [self openPlaylist:[[op URL] path]]) return;
+    if (runPanel(op, musicFolder) != NSModalResponseOK || [self openPlaylist:[[op URL] path]]) return;
     
     // Rien à exporter : le choix précédent est conservé
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:@"No playlist found"];
-    [alert setInformativeText:@"This file has no .k3u or .m3u playlist with tracks to export."];
+    [alert setMessageText:L(@"No playlist found")];
+    [alert setInformativeText:L(@"This file has no .k3u or .m3u playlist with tracks to export.")];
     [alert runModal];
     [alert release];
 }
@@ -343,8 +350,8 @@ static const CGFloat kViewW = 560, kViewH = 236, kMargin = 14, kBottomY = 138;
     int total = 0, count = (int)[m3uArray count];
     for (NSDictionary *track in m3uArray) total += lengthOfTrack(track);
     [view showPlaylist:[path lastPathComponent]
-               details:[NSString stringWithFormat:@"%d track%@  -  %@", count, count > 1 ? @"s" : @"", timeText(total)]];
-    [view showStatus:(folder ? @"Ready" : @"Choose a destination") fraction:0];
+               details:[NSString stringWithFormat:LN(@"%d track  -  %@", @"%d tracks  -  %@", count), count, timeText(total)]];
+    [view showStatus:(folder ? L(@"Ready") : L(@"Choose a destination")) fraction:0];
     [self updateView:NO];
     return YES;
 }
@@ -356,9 +363,9 @@ static const CGFloat kViewW = 560, kViewH = 236, kMargin = 14, kBottomY = 138;
     [op setCanCreateDirectories:YES];
     [op setCanChooseDirectories:YES];
     [op setCanChooseFiles:NO];
-    [op setTitle:@"Select Destination Folder"];
-    [op setMessage:@"Create or select a Folder"];
-    if ([op runModal] == NSModalResponseOK) [self useFolder:[[op URL] path]];
+    [op setTitle:L(@"Select Destination Folder")];
+    [op setMessage:L(@"Create or select a Folder")];
+    if (runPanel(op, exportFolder) == NSModalResponseOK) [self useFolder:[[op URL] path]];
 }
 
 - (void)useFolder:(NSString *)path
@@ -367,7 +374,7 @@ static const CGFloat kViewW = 560, kViewH = 236, kMargin = 14, kBottomY = 138;
     [folder release];
     folder = copy;
     [view showFolder:[folder stringByAbbreviatingWithTildeInPath]];
-    [view showStatus:([m3uArray count] ? @"Ready" : @"Choose a playlist") fraction:0];
+    [view showStatus:([m3uArray count] ? L(@"Ready") : L(@"Choose a playlist")) fraction:0];
     [self updateView:NO];
 }
 
@@ -387,7 +394,7 @@ static const CGFloat kViewW = 560, kViewH = 236, kMargin = 14, kBottomY = 138;
     
     exporting = YES;
     stopAsked = NO;
-    [view showStatus:@"Starting..." fraction:0];
+    [view showStatus:L(@"Starting...") fraction:0];
     [self updateView:NO];
     
     // Le fil d'export travaille sur ses propres copies
@@ -720,7 +727,7 @@ static OSStatus exportRenderCallback(void *inRefCon,
     KSSPLAY_PER_CH_OUT *raw = malloc(EXPORT_CHUNK_SIZE * sizeof(KSSPLAY_PER_CH_OUT));
     Float32 *left = malloc(EXPORT_CHUNK_SIZE * sizeof(Float32)), *right = malloc(EXPORT_CHUNK_SIZE * sizeof(Float32));
     int16_t *output = malloc(EXPORT_CHUNK_SIZE * 2 * sizeof(int16_t));
-    if (!raw || !left || !right || !output || ![self openEngine]) problem = @"The audio engine could not start";
+    if (!raw || !left || !right || !output || ![self openEngine]) problem = L(@"The audio engine could not start");
     
     // WAV 16 bits stéréo
     AudioStreamBasicDescription asbd;
@@ -738,8 +745,7 @@ static OSStatus exportRenderCallback(void *inRefCon,
     {
         NSAutoreleasePool *trackPool = [[NSAutoreleasePool alloc] init];
         NSDictionary *track = [tracks objectAtIndex:i];
-        NSString *title = [track objectForKey:@"trackTitle"];
-        if ([title length] == 0) title = @"Untitled";
+        NSString *title = shownTitle([track objectForKey:@"trackTitle"]);
         int duration = [[track objectForKey:@"trackDuration"] intValue], length = lengthOfTrack(track);
         
         // Le chemin peut désigner un fichier dans un zip : /Musique/Jeu.zip/Jeu.kss
@@ -757,7 +763,7 @@ static OSStatus exportRenderCallback(void *inRefCon,
         AudioFileID audioFile = NULL;
         if (!succeeded(AudioFileCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:name], kAudioFileWAVEType, &asbd,
                                               kAudioFileFlags_EraseFile, &audioFile), "AudioFileCreateWithURL failed"))
-            problem = @"Can't write in this folder";
+            problem = L(@"Can't write in this folder");
         else
         {
             KSSPLAY_set_data(kssplay, kss);
@@ -779,7 +785,7 @@ static OSStatus exportRenderCallback(void *inRefCon,
                 [self fadeFrames:frames at:framesDone duration:duration fade:length - duration];
                 m_CurrentChunkOffset = 0;
                 if (![self writeFrames:frames toFile:audioFile position:&position left:left right:right output:output])
-                    problem = @"Export failed: check the free space on the disk";
+                    problem = L(@"Export failed: check the free space on the disk");
                 framesDone += frames;
                 
                 double fraction = (done + (double)framesDone / frequency) / total;
@@ -806,12 +812,12 @@ static OSStatus exportRenderCallback(void *inRefCon,
     free(right);
     free(output);
     
-    NSString *files = [NSString stringWithFormat:@"%d file%@", written, written > 1 ? @"s" : @""], *text;
+    NSString *text;
     BOOL stopped = stopAsked && !problem && written < count, complete = !problem && !stopped;
     if (problem) text = problem;
-    else if (stopped) text = [NSString stringWithFormat:@"Stopped: %@ exported", files];
-    else if (written < count) text = [NSString stringWithFormat:@"Done: %@, %d skipped", files, count - written];
-    else text = [NSString stringWithFormat:@"Done: %@", files];
+    else if (stopped) text = [NSString stringWithFormat:LN(@"Stopped: %d file exported", @"Stopped: %d files exported", written), written];
+    else if (written < count) text = [NSString stringWithFormat:LN(@"Done: %d file, %d skipped", @"Done: %d files, %d skipped", written), written, count - written];
+    else text = [NSString stringWithFormat:LN(@"Done: %d file", @"Done: %d files", written), written];
     
     dispatch_async(dispatch_get_main_queue(), ^{
         exporting = NO;

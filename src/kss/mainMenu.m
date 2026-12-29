@@ -12,6 +12,7 @@
 #import "waveDrag.h"
 #import "soundSpectrum.h"
 #import "darkAlert.h"
+#import "localized.h"
 
 @implementation mainMenu
 
@@ -22,6 +23,7 @@
 
 - (void)awakeFromNib
 {
+    translateMenus();
     [NSApp setDelegate:(id)self]; // pour recevoir les fichiers du Finder et du Dock : application:openFiles:
     
     defaults = [NSUserDefaults standardUserDefaults];
@@ -106,10 +108,10 @@
 }
 
 - (void)promptForUpdateConsent {
-    NSInteger answer = [darkAlert runWithTitle:@"Automatic update check"
-                                       message:@"Would you like KSS-X to look for a new version at launch? You can change this later in the Preferences."
+    NSInteger answer = [darkAlert runWithTitle:L(@"Automatic update check")
+                                       message:L(@"Would you like KSS-X to look for a new version at launch? You can change this later in the Preferences.")
                                          notes:nil
-                                       buttons:[NSArray arrayWithObjects:@"Allow", @"Do not allow", nil]];
+                                       buttons:[NSArray arrayWithObjects:L(@"Allow"), L(@"Do not allow"), nil]];
     
     [[NSUserDefaults standardUserDefaults] setBool:(answer == 0) forKey:@"AllowAutoUpdate"];
     [[NSUserDefaults standardUserDefaults] synchronize];
@@ -121,15 +123,17 @@
     NSString *vServer = [json[@"version"] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
     NSString *vLocal = [[[[NSBundle mainBundle] infoDictionary] objectForKey:@"CFBundleVersion"] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
     
-    NSString *cLog = json[@"changelog"];
+    // Les nouveautés dans la langue de l'utilisateur si update.json les donne : « changelog_fr », « changelog_ja »...
+    NSString *cLog = json[[@"changelog_" stringByAppendingString:shownLanguage()]];
+    if (!cLog || [cLog length] == 0) cLog = json[@"changelog"];
     if (!cLog || [cLog length] == 0) {
-        cLog = @"Minor improvements and bug fixes.";
+        cLog = L(@"Minor improvements and bug fixes.");
     }
     
-    NSInteger answer = [darkAlert runWithTitle:[NSString stringWithFormat:@"KSS-X %@ is available", vServer]
-                                       message:[NSString stringWithFormat:@"You have version %@. Here is what's new:", vLocal]
+    NSInteger answer = [darkAlert runWithTitle:[NSString stringWithFormat:L(@"KSS-X %@ is available"), vServer]
+                                       message:[NSString stringWithFormat:L(@"You have version %@. Here is what's new:"), vLocal]
                                          notes:cLog
-                                       buttons:[NSArray arrayWithObjects:@"Download", @"Later", nil]];
+                                       buttons:[NSArray arrayWithObjects:L(@"Download"), L(@"Later"), nil]];
     if (answer == 0) {
         NSString *downloadUrl = json[@"download_url"];
         if (downloadUrl) {
@@ -153,10 +157,10 @@
             NSDictionary *json = data && !error ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
             NSString *vServer = [json[@"version"] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
             if (!vServer) {
-                [darkAlert runWithTitle:@"Can't check for updates"
-                                message:@"The KSS-X site could not be reached. Please try again later."
+                [darkAlert runWithTitle:L(@"Can't check for updates")
+                                message:L(@"The KSS-X site could not be reached. Please try again later.")
                                   notes:nil
-                                buttons:[NSArray arrayWithObject:@"OK"]];
+                                buttons:[NSArray arrayWithObject:L(@"OK")]];
                 return;
             }
             
@@ -165,10 +169,10 @@
             if ([self compareVersion:vLocal withVersion:vServer] == NSOrderedAscending) {
                 [self proposeUpdate:json];
             } else {
-                [darkAlert runWithTitle:@"KSS-X is up to date"
-                                message:[NSString stringWithFormat:@"You are already using the latest version (%@).", vLocal]
+                [darkAlert runWithTitle:L(@"KSS-X is up to date")
+                                message:[NSString stringWithFormat:L(@"You are already using the latest version (%@)."), vLocal]
                                   notes:nil
-                                buttons:[NSArray arrayWithObject:@"OK"]];
+                                buttons:[NSArray arrayWithObject:L(@"OK")]];
             }
         });
     }] resume];

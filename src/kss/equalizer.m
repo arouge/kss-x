@@ -8,6 +8,7 @@
 #import "equalizer.h"
 #import "soundSpectrum.h"
 #import "darkAlert.h"
+#import "localized.h"
 #include <math.h>
 
 // Les méthodes de mainMenu utilisées ici
@@ -69,7 +70,7 @@ static const CGFloat kFaderY = 92, kFaderH = 246;
 
 static const float kLowest = 20, kHighest = 20000, kRange = 24; // Hz, Hz, dB
 static const CGFloat kReach = 12;   // distance à laquelle on attrape un point
-static const float kFall = 0.032f;  // chute du spectre, par image
+static const float kFall = 0.96f;   // chute du spectre, en hauteurs d'image par seconde
 
 static NSString * const kTypeNames[EqTypeCount] = { @"BELL", @"LOW SHELF", @"HIGH SHELF", @"LOW CUT", @"HIGH CUT", @"NOTCH" };
 static const int kPalette[8] = { 0xff9f43, 0x3ddc84, 0xff6b81, 0xffc83d, 0xa78bfa, 0x5fe0d0, 0xff8fd0, 0xb6e34b };
@@ -124,6 +125,7 @@ static NSRect graphRect(void) { return NSMakeRect(kGraphX, kGraphY, kGraphW, kGr
     
     float   curves[kEqMaxPoints][kColumns], total[kColumns]; // dB, tous les deux pixels
     float   heights[kSpectrum];
+    NSTimeInterval updated;
 }
 - (id)initWithOwner:(equalizer *)anOwner;
 - (void)refreshSpectrum;
@@ -281,26 +283,26 @@ static NSRect graphRect(void) { return NSMakeRect(kGraphX, kGraphY, kGraphW, kGr
 - (void)saveSettings
 {
     NSSavePanel *panel = [NSSavePanel savePanel];
-    [panel setTitle:@"Save Equalizer"];
+    [panel setTitle:L(@"Save Equalizer")];
     [panel setAllowedFileTypes:[NSArray arrayWithObject:eqFileExtension]];
-    [panel setNameFieldStringValue:fileName ? fileName : @"My Equalizer"];
-    if ([panel runModal] == NSModalResponseOK) [self saveTo:[[panel URL] path]];
+    [panel setNameFieldStringValue:fileName ? fileName : L(@"My Equalizer")];
+    if (runPanel(panel, equalizerFolder) == NSModalResponseOK) [self saveTo:[[panel URL] path]];
     [[self window] makeKeyAndOrderFront:nil];
 }
 
 - (void)saveTo:(NSString *)path
 {
     if (eqWriteFile(path, points, count)) [self rememberName:path];
-    else [darkAlert runWithTitle:@"The equalizer was not saved" message:@"KSS-X can't write in this folder." notes:nil
-                         buttons:[NSArray arrayWithObject:@"OK"]];
+    else [darkAlert runWithTitle:L(@"The equalizer was not saved") message:L(@"KSS-X can't write in this folder.") notes:nil
+                         buttons:[NSArray arrayWithObject:L(@"OK")]];
 }
 
 - (void)openSettings
 {
     NSOpenPanel *panel = [NSOpenPanel openPanel];
-    [panel setTitle:@"Open Equalizer"];
+    [panel setTitle:L(@"Open Equalizer")];
     [panel setAllowedFileTypes:[NSArray arrayWithObject:eqFileExtension]];
-    if ([panel runModal] == NSModalResponseOK) [self openFrom:[[panel URL] path]];
+    if (runPanel(panel, equalizerFolder) == NSModalResponseOK) [self openFrom:[[panel URL] path]];
     [[self window] makeKeyAndOrderFront:nil];
 }
 
@@ -310,8 +312,8 @@ static NSRect graphRect(void) { return NSMakeRect(kGraphX, kGraphY, kGraphW, kGr
     int found;
     if (!eqReadFile(path, fresh, &found))
     {
-        [darkAlert runWithTitle:@"The equalizer was not opened" message:@"This file is not a KSS-X equalizer." notes:nil
-                        buttons:[NSArray arrayWithObject:@"OK"]];
+        [darkAlert runWithTitle:L(@"The equalizer was not opened") message:L(@"This file is not a KSS-X equalizer.") notes:nil
+                        buttons:[NSArray arrayWithObject:L(@"OK")]];
         return;
     }
     memcpy(points, fresh, sizeof(EqPoint) * found);
@@ -326,10 +328,24 @@ static NSRect graphRect(void) { return NSMakeRect(kGraphX, kGraphY, kGraphW, kGr
 #pragma mark Emplacements
 
 - (NSRect)bypassRect { return NSMakeRect(kGraphX + kGraphW - 66, kPanelY + 9, 66, 22); }
-- (NSRect)clearRect  { return NSMakeRect(kGraphX + kGraphW - 66 - 6 - 58, kPanelY + 9, 58, 22); }
-- (NSRect)saveRect   { return NSMakeRect(kGraphX + kGraphW - 66 - 6 - 58 - 18 - 52, kPanelY + 9, 52, 22); }
-- (NSRect)openRect   { return NSMakeRect(kGraphX + kGraphW - 66 - 6 - 58 - 18 - 52 - 6 - 52, kPanelY + 9, 52, 22); }
-- (NSRect)typeRect:(int)type { return NSMakeRect(kGraphX + type * 78, kStripY, 74, 22); }
+- (NSRect)clearRect  { return NSMakeRect(kGraphX + kGraphW - 66 - 6 - 66, kPanelY + 9, 66, 22); }
+- (NSRect)saveRect   { return NSMakeRect(kGraphX + kGraphW - 66 - 6 - 66 - 18 - 60, kPanelY + 9, 60, 22); }
+- (NSRect)openRect   { return NSMakeRect(kGraphX + kGraphW - 66 - 6 - 66 - 18 - 60 - 6 - 60, kPanelY + 9, 60, 22); }
+
+// Tous de la même largeur s'ils tiennent, comme en anglais ; sinon, chacun à la taille de son texte
+- (NSRect)typeRect:(int)type
+{
+    CGFloat widths[EqTypeCount], x = kGraphX;
+    BOOL same = YES;
+    for (int i = 0; i < EqTypeCount; i++)
+    {
+        CGFloat text = ceil([L(kTypeNames[i]) sizeWithAttributes:textStyle(10, YES, 0)].width);
+        widths[i] = text + 14 < 40 ? 40 : text + 14;
+        if (text + 8 > 74) same = NO;
+    }
+    for (int i = 0; i < type; i++) x += (same ? 74 : widths[i]) + 4;
+    return NSMakeRect(x, kStripY, same ? 74 : widths[type], 22);
+}
 
 - (CGFloat)centerOf:(int)fader { return kOutX + 12 + 66 * (fader + 0.5); }
 - (float)highestOf:(int)fader { return fader == FaderReverb ? 100 : 1; }
@@ -463,12 +479,19 @@ static NSRect graphRect(void) { return NSMakeRect(kGraphX, kGraphY, kGraphW, kGr
 - (void)refreshSpectrum
 {
     float fresh[kSpectrum];
-    BOOL news = [soundSpectrum readHeights:fresh count:kSpectrum from:kLowest to:kHighest], moved = NO;
+    BOOL news = [soundSpectrum readHeights:fresh count:kSpectrum from:kLowest to:kHighest];
+    
+    // En pause : l'image se fige, sauf si les préférences demandent qu'elle retombe
+    if (!news && ![[NSUserDefaults standardUserDefaults] boolForKey:@"EQ_SpectrumFalls"]) return;
+    
+    // Monte d'un coup et retombe en douceur
+    NSTimeInterval now = [[NSProcessInfo processInfo] systemUptime];
+    float fall = kFall * (float)MIN(now - updated, 0.5);
+    updated = now;
+    BOOL moved = NO;
     for (int i = 0; i < kSpectrum; i++)
     {
-        float height = heights[i] - kFall;
-        if (news && fresh[i] > height) height = fresh[i];
-        if (height < 0) height = 0;
+        float height = MAX(news ? fresh[i] : 0, heights[i] - fall);
         if (height != heights[i]) moved = YES;
         heights[i] = height;
     }
@@ -622,21 +645,21 @@ static NSRect graphRect(void) { return NSMakeRect(kGraphX, kGraphY, kGraphW, kGr
     for (int type = 0; type < EqTypeCount; type++)
     {
         BOOL lit = live && points[selected].type == (EqType)type;
-        drawButton(kTypeNames[type], [self typeRect:type], lit ? 0x4fb7ff : live ? 0x31363e : 0x282c33,
+        drawButton(L(kTypeNames[type]), [self typeRect:type], lit ? 0x4fb7ff : live ? 0x31363e : 0x282c33,
                    lit ? 0x101214 : live ? 0xd6dae0 : 0x5a626e);
     }
     
     CGFloat right = kGraphX + kGraphW, y = kStripY + 11;
     if (!live)
     {
-        if (!bypass) drawText(@"Double-click: add or remove a point     Scroll: width", right, y, 1, 11, NO, 0x8d95a0);
+        if (!bypass) drawText(L(@"Double-click: add or remove a point     Scroll: width"), right, y, 1, 11, NO, 0x8d95a0);
         return;
     }
     EqPoint p = points[selected];
     NSMutableString *values = [NSMutableString stringWithString:p.freq < 1000 ? [NSString stringWithFormat:@"%.0f Hz", p.freq]
                                                                               : [NSString stringWithFormat:@"%.2f kHz", p.freq / 1000]];
     if (eqHasGain(p.type))  [values appendFormat:@"      %+.1f dB", p.gain];
-    if (eqHasWidth(p.type)) [values appendFormat:@"      %.2f oct", p.width];
+    if (eqHasWidth(p.type)) [values appendFormat:[@"      " stringByAppendingString:L(@"%.2f oct")], p.width];
     drawText(values, right, y, 1, 12, YES, 0xf2f4f7);
 }
 
@@ -653,9 +676,9 @@ static NSRect graphRect(void) { return NSMakeRect(kGraphX, kGraphY, kGraphW, kGr
     [rgb(0x15181c, 1) set];
     NSRectFill(NSMakeRect(x - 12, y - 0.75, 24, 1.5));
     
-    drawText(fader == FaderReverb ? @"Reverb" : @"Volume", x, 68, 0.5, 11, YES, 0xf2f4f7);
+    drawText(fader == FaderReverb ? L(@"Reverb") : L(@"Volume"), x, 68, 0.5, 11, YES, 0xf2f4f7);
     drawText([NSString stringWithFormat:@"%.0f %%", faders[fader] * 100 / [self highestOf:fader]], x, kFaderY + kFaderH + 24, 0.5, 10, NO, 0xf2f4f7);
-    drawText(fader == FaderReverb ? @"dry / wet" : @"master", x, kFaderY + kFaderH + 42, 0.5, 10, NO, 0x8d95a0);
+    drawText(fader == FaderReverb ? L(@"dry / wet") : L(@"master"), x, kFaderY + kFaderH + 42, 0.5, 10, NO, 0x8d95a0);
 }
 
 - (void)drawRect:(NSRect)dirty
@@ -673,12 +696,12 @@ static NSRect graphRect(void) { return NSMakeRect(kGraphX, kGraphY, kGraphW, kGr
     fillRound(NSMakeRect(kEqX, kPanelY, kEqW, panelH), 8, rgb(0x23272d, 1));
     fillRound(NSMakeRect(kOutX, kPanelY, kOutW, panelH), 8, rgb(0x23272d, 1));
     
-    [@"Equalizer" drawAtPoint:NSMakePoint(kEqX + 13, kPanelY + 11) withAttributes:textStyle(13, YES, 0xf2f4f7)];
-    drawButton(@"BYPASS", [self bypassRect], bypass ? 0xffc83d : 0x31363e, bypass ? 0x101214 : 0xa9b0ba);
+    [L(@"Equalizer") drawAtPoint:NSMakePoint(kEqX + 13, kPanelY + 11) withAttributes:textStyle(13, YES, 0xf2f4f7)];
+    drawButton(L(@"BYPASS"), [self bypassRect], bypass ? 0xffc83d : 0x31363e, bypass ? 0x101214 : 0xa9b0ba);
     BOOL undo = count == 0 && removedCount > 0, usable = !bypass && (count > 0 || undo);
-    drawButton(@"OPEN", [self openRect], 0x31363e, 0xa9b0ba);
-    drawButton(@"SAVE", [self saveRect], count > 0 ? 0x31363e : 0x282c33, count > 0 ? 0xa9b0ba : 0x5a626e);
-    drawButton(undo ? @"UNDO" : @"CLEAR", [self clearRect], usable ? 0x31363e : 0x282c33, usable ? 0xa9b0ba : 0x5a626e);
+    drawButton(L(@"OPEN"), [self openRect], 0x31363e, 0xa9b0ba);
+    drawButton(L(@"SAVE"), [self saveRect], count > 0 ? 0x31363e : 0x282c33, count > 0 ? 0xa9b0ba : 0x5a626e);
+    drawButton(undo ? L(@"UNDO") : L(@"CLEAR"), [self clearRect], usable ? 0x31363e : 0x282c33, usable ? 0xa9b0ba : 0x5a626e);
     
     [self drawLabels];
     [self drawGraph];
@@ -707,7 +730,7 @@ static NSRect graphRect(void) { return NSMakeRect(kGraphX, kGraphY, kGraphW, kGr
         [self setShouldCascadeWindows:NO];
         
         view = [[[equalizerView alloc] initWithOwner:self] autorelease]; // applique les réglages enregistrés
-        [window setTitle:@"Effects"];
+        [window setTitle:L(@"Effects")];
         [window setReleasedWhenClosed:NO];
         [window setContentView:view];
         [window setInitialFirstResponder:view];

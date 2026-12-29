@@ -1,6 +1,7 @@
 #import "waveDrag.h"
 #import "darkAlert.h"
 #import "parametricEQ.h"
+#import "localized.h"
 #import <AudioToolbox/AudioToolbox.h>
 #import <AudioUnit/AudioUnit.h>
 #include <math.h>
@@ -386,7 +387,7 @@ static NSMutableArray *running;  // exports en cours, fil principal seulement
     graph.settings = &settings;
     graph.sound = calloc(DRAG_CHANNELS, sizeof(*graph.sound));
     float *mix = malloc(DRAG_CHUNK * 4 * sizeof(float)); // gauche, droite, puis les deux entrelacées
-    if (!graph.sound || !mix || !openGraph(&graph)) problem = @"The audio engine could not start.";
+    if (!graph.sound || !mix || !openGraph(&graph)) problem = L(@"The audio engine could not start.");
     
     while (done < total && !problem)
     {
@@ -419,7 +420,7 @@ static NSMutableArray *running;  // exports en cours, fil principal seulement
         AudioUnitRenderActionFlags flags = 0;
         if (!succeeded(AudioUnitRender(graph.reverb, &flags, &time, 0, frames, buffers), "calcul"))
         {
-            problem = @"The audio engine stopped.";
+            problem = L(@"The audio engine stopped.");
             break;
         }
         
@@ -431,7 +432,7 @@ static NSMutableArray *running;  // exports en cours, fil principal seulement
             both[i * 2 + 1] = right[i];
             *peak = fmaxf(*peak, fmaxf(fabsf(left[i]), fabsf(right[i])));
         }
-        if (fwrite(both, 2 * sizeof(float), frames, sound) != frames) problem = @"There is not enough free space on the disk.";
+        if (fwrite(both, 2 * sizeof(float), frames, sound) != frames) problem = L(@"There is not enough free space on the disk.");
         
         done += frames;
         int percent = (int)((double)done / total * 100);
@@ -625,10 +626,10 @@ static BOOL renderUnit(AudioUnit unit, double sample, UInt32 frames, float *left
     graph.sound = calloc(DRAG_CHANNELS, sizeof(*graph.sound));
     float *voice = malloc(DRAG_CHUNK * 2 * sizeof(float)), *sideL = voice, *sideR = voice + DRAG_CHUNK;
     unsigned char *bytes = malloc(DRAG_CHUNK * 4);
-    if (!graph.sound || !voice || !bytes) problem = @"The audio engine could not start.";
+    if (!graph.sound || !voice || !bytes) problem = L(@"The audio engine could not start.");
     else if (pan)
     {
-        if (!openGraph(&graph) || !measureGains(&graph, gains)) problem = @"The audio engine could not start.";
+        if (!openGraph(&graph) || !measureGains(&graph, gains)) problem = L(@"The audio engine could not start.");
     }
     else for (int bus = 0; bus < DRAG_BUSES; bus++) gains[bus][0] = gains[bus][1] = levels.volume[bus]; // ni panoramique ni balance
     
@@ -669,12 +670,12 @@ static BOOL renderUnit(AudioUnit unit, double sample, UInt32 frames, float *left
                 // Le silence d'avant : tous les fichiers commencent ensemble
                 if (!files[bus] || !writeHeader(files[bus], total, channels) || fseeko(files[bus], 44 + (off_t)done * channels * 2, SEEK_SET) != 0)
                 {
-                    problem = @"There is not enough free space on the disk.";
+                    problem = L(@"There is not enough free space on the disk.");
                     break;
                 }
                 if ((eq || reverb) && !(effects[bus] = openEffects(&settings, eq, reverb)))
                 {
-                    problem = @"The audio engine could not start.";
+                    problem = L(@"The audio engine could not start.");
                     break;
                 }
             }
@@ -689,7 +690,7 @@ static BOOL renderUnit(AudioUnit unit, double sample, UInt32 frames, float *left
             }
             if (own && !renderUnit(reverb ? own->reverb : own->eq, done, frames, sideL, sideR))
             {
-                problem = @"The audio engine stopped.";
+                problem = L(@"The audio engine stopped.");
                 break;
             }
             for (uint32_t n = 0; n < frames; n++)
@@ -698,7 +699,7 @@ static BOOL renderUnit(AudioUnit unit, double sample, UInt32 frames, float *left
                 put(at, (uint32_t)(int32_t)lrintf(fmaxf(-32768.0f, fminf(32767.0f, sideL[n] * 32767.0f))), 2);
                 if (channels == 2) put(at + 2, (uint32_t)(int32_t)lrintf(fmaxf(-32768.0f, fminf(32767.0f, sideR[n] * 32767.0f))), 2);
             }
-            if (fwrite(bytes, channels * 2, frames, files[bus]) != frames) problem = @"There is not enough free space on the disk.";
+            if (fwrite(bytes, channels * 2, frames, files[bus]) != frames) problem = L(@"There is not enough free space on the disk.");
         }
         done += frames;
         int percent = (int)((double)done / total * 100);
@@ -710,7 +711,7 @@ static BOOL renderUnit(AudioUnit unit, double sample, UInt32 frames, float *left
     {
         closeEffects(effects[bus]);
         if (!files[bus]) continue;
-        if (fclose(files[bus]) != 0 && !problem) problem = @"There is not enough free space on the disk.";
+        if (fclose(files[bus]) != 0 && !problem) problem = L(@"There is not enough free space on the disk.");
         // Le PSG peut rester bloqué sur une valeur fixe, qui ne s'entend pas : quelques changements ne sont pas une note
         if (moves[bus] >= kLeastMoves) used++;
         else [[NSFileManager defaultManager] removeItemAtPath:[folder stringByAppendingPathComponent:
@@ -720,7 +721,7 @@ static BOOL renderUnit(AudioUnit unit, double sample, UInt32 frames, float *left
     free(graph.sound);
     free(voice);
     free(bytes);
-    if (!problem && used == 0) problem = @"No voice can be heard in this song. Check the mutes and solos of the mixing desk.";
+    if (!problem && used == 0) problem = L(@"No voice can be heard in this song. Check the mutes and solos of the mixing desk.");
     return problem;
 }
 
@@ -729,15 +730,15 @@ static BOOL renderUnit(AudioUnit unit, double sample, UInt32 frames, float *left
 {
     const char *source = [[track objectForKey:@"fileLocation"] UTF8String];
     KSS *kss = source ? KSS_load_file((char *)source) : NULL;
-    if (kss == NULL) return @"The music file could not be read.";
+    if (kss == NULL) return L(@"The music file could not be read.");
     
     NSFileManager *files = [NSFileManager defaultManager];
     NSString *problem = nil, *work = [NSTemporaryDirectory() stringByAppendingPathComponent:
                                       [@"KSS-X-" stringByAppendingString:[[NSProcessInfo processInfo] globallyUniqueString]]];
     KSSPLAY *play = openEngine(kss, [[track objectForKey:@"trackNumber"] intValue], &settings);
-    if (!play) problem = @"The audio engine could not start.";
+    if (!play) problem = L(@"The audio engine could not start.");
     else if (![files createDirectoryAtPath:work withIntermediateDirectories:YES attributes:nil error:NULL])
-        problem = @"There is not enough free space on the disk.";
+        problem = L(@"There is not enough free space on the disk.");
     else problem = [self renderVoicesIn:work engine:play sng:kss->sn76489 != 0];
     if (play) KSSPLAY_delete(play);
     KSS_delete(kss);
@@ -745,7 +746,7 @@ static BOOL renderUnit(AudioUnit unit, double sample, UInt32 frames, float *left
     if (!problem)
     {
         [files removeItemAtPath:path error:NULL]; // au plus un dossier vide : voir freePath
-        if (![files moveItemAtPath:work toPath:path error:NULL]) problem = @"KSS-X can't write in this folder, or the disk is full.";
+        if (![files moveItemAtPath:work toPath:path error:NULL]) problem = L(@"KSS-X can't write in this folder, or the disk is full.");
     }
     [files removeItemAtPath:work error:NULL];
     return problem;
@@ -756,14 +757,14 @@ static BOOL renderUnit(AudioUnit unit, double sample, UInt32 frames, float *left
     // Le chemin peut désigner un fichier dans un zip : /Musique/Jeu.zip/Jeu.kss
     const char *source = [[track objectForKey:@"fileLocation"] UTF8String];
     KSS *kss = source ? KSS_load_file((char *)source) : NULL;
-    if (kss == NULL) return @"The music file could not be read.";
+    if (kss == NULL) return L(@"The music file could not be read.");
     
     NSString *problem = nil;
     float peak = 0.0f;
     FILE *sound = tmpfile(); // disparaît tout seul à la fermeture
     KSSPLAY *play = openEngine(kss, [[track objectForKey:@"trackNumber"] intValue], &settings);
-    if (!sound)     problem = @"There is not enough free space on the disk.";
-    else if (!play) problem = @"The audio engine could not start.";
+    if (!sound)     problem = L(@"There is not enough free space on the disk.");
+    else if (!play) problem = L(@"The audio engine could not start.");
     else            problem = [self renderTo:sound engine:play peak:&peak];
     if (play) KSSPLAY_delete(play);
     KSS_delete(kss);
@@ -772,13 +773,13 @@ static BOOL renderUnit(AudioUnit unit, double sample, UInt32 frames, float *left
     if (!problem)
     {
         FILE *file = fopen([path fileSystemRepresentation], "wb");
-        if (!file) problem = @"KSS-X can't write in this folder.";
+        if (!file) problem = L(@"KSS-X can't write in this folder.");
         else
         {
             BOOL ok = convertSound(sound, file, (uint32_t)(seconds + fade) * DRAG_RATE, peak);
             if (fclose(file) != 0 || !ok)
             {
-                problem = @"There is not enough free space on the disk.";
+                problem = L(@"There is not enough free space on the disk.");
                 [[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
             }
         }
@@ -908,7 +909,7 @@ static NSString *freePath(NSString *path, BOOL folder)
             static NSTimeInterval alerted;
             if (job->taken < alerted) return;
             alerted = [NSDate timeIntervalSinceReferenceDate];
-            [darkAlert runWithTitle:(job->voices ? @"The voices were not exported" : @"The WAV file was not created") message:problem notes:nil buttons:[NSArray arrayWithObject:@"OK"]];
+            [darkAlert runWithTitle:(job->voices ? L(@"The voices were not exported") : L(@"The WAV file was not created")) message:problem notes:nil buttons:[NSArray arrayWithObject:L(@"OK")]];
         });
     }
     completionHandler(error);

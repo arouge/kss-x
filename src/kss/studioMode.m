@@ -1,4 +1,5 @@
 #import "studioMode.h"
+#import "localized.h"
 
 static const int     kCoverColor = 0x2b2e33; // un peu plus clair que les fenêtres, pour qu'elles ressortent
 static const CGFloat kGap    = 16;           // entre deux fenêtres
@@ -151,11 +152,11 @@ static studioMode *sharedStudio = nil;
     NSMenu *menu = [NSApp windowsMenu];
     if (menu == nil) menu = [[[NSApp mainMenu] itemAtIndex:0] submenu];
     
-    menuItem = [[NSMenuItem alloc] initWithTitle:(active ? @"Exit Studio Mode" : @"Studio Mode") action:@selector(toggle:) keyEquivalent:@"f"];
+    menuItem = [[NSMenuItem alloc] initWithTitle:(active ? L(@"Exit Studio Mode") : L(@"Studio Mode")) action:@selector(toggle:) keyEquivalent:@"f"];
     [menuItem setKeyEquivalentModifierMask:NSEventModifierFlagCommand | NSEventModifierFlagShift];
     [menuItem setTarget:self];
     
-    NSInteger desk = [menu indexOfItemWithTitle:@"Mixing Desk"];
+    NSInteger desk = [menu indexOfItemWithTitle:L(@"Mixing Desk")];
     if (desk >= 0) [menu insertItem:menuItem atIndex:desk + 1];
     else [menu addItem:menuItem];
 }
@@ -404,7 +405,7 @@ static studioMode *sharedStudio = nil;
 - (void)toggle:(id)sender
 {
     if (active) [self leave:YES]; else [self enter];
-    [menuItem setTitle:(active ? @"Exit Studio Mode" : @"Studio Mode")];
+    [menuItem setTitle:(active ? L(@"Exit Studio Mode") : L(@"Studio Mode"))];
 }
 
 // Sinon, les positions du studio seraient enregistrées à la place des vraies

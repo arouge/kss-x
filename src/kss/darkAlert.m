@@ -1,4 +1,5 @@
 #import "darkAlert.h"
+#import "localized.h"
 
 static const CGFloat kWidth = 460, kMargin = 20, kTextX = 96, kButtonH = 28;
 
@@ -229,7 +230,7 @@ static CGFloat heightOf(NSString *text, NSDictionary *style, CGFloat width)
 
 + (NSInteger)runWithTitle:(NSString *)title message:(NSString *)message notes:(NSString *)notes buttons:(NSArray *)buttons
 {
-    if ([buttons count] == 0) buttons = [NSArray arrayWithObject:@"OK"];
+    if ([buttons count] == 0) buttons = [NSArray arrayWithObject:L(@"OK")];
     darkAlertView *view = [[[darkAlertView alloc] initWithTitle:title message:message notes:notes buttons:buttons] autorelease];
     
     // Une barre de titre vide, comme les alertes de macOS : on peut déplacer la fenêtre, pas la fermer sans répondre
@@ -255,3 +256,30 @@ static CGFloat heightOf(NSString *text, NSDictionary *style, CGFloat width)
 }
 
 @end
+
+#pragma mark Les panneaux Ouvrir et Enregistrer
+
+NSString * const musicFolder = @"folderMusic";
+NSString * const equalizerFolder = @"folderEqualizer";
+NSString * const exportFolder = @"folderExport";
+
+NSInteger runPanel(NSSavePanel *panel, NSString *folderKey)
+{
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSString *folder = [defaults stringForKey:folderKey];
+    BOOL isFolder = NO;
+    
+    // Disque débranché ou dossier supprimé : macOS choisit
+    if (folder && [[NSFileManager defaultManager] fileExistsAtPath:folder isDirectory:&isFolder] && isFolder)
+        [panel setDirectoryURL:[NSURL fileURLWithPath:folder isDirectory:YES]];
+    
+    NSInteger answer = [panel runModal];
+    if (answer == NSModalResponseOK)
+    {
+        // Un fichier : son dossier. Un dossier choisi : lui-même
+        NSString *path = [[panel URL] path];
+        BOOL choosesFolder = [panel isKindOfClass:[NSOpenPanel class]] && [(NSOpenPanel *)panel canChooseDirectories];
+        [defaults setObject:(choosesFolder ? path : [path stringByDeletingLastPathComponent]) forKey:folderKey];
+    }
+    return answer;
+}

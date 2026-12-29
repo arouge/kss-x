@@ -10,3 +10,12 @@
 + (NSInteger)runWithTitle:(NSString *)title message:(NSString *)message notes:(NSString *)notes buttons:(NSArray *)buttons;
 
 @end
+
+// Les panneaux Ouvrir et Enregistrer. macOS ne retient qu'un dossier pour toute l'appli :
+// ici, chaque sorte de fichier retrouve le sien, même après avoir quitté KSS-X.
+extern NSString * const musicFolder;     // musiques et listes
+extern NSString * const equalizerFolder; // réglages de l'égaliseur
+extern NSString * const exportFolder;    // destination des WAV
+
+// Comme [panel runModal], en partant du dernier dossier de cette sorte
+extern NSInteger runPanel(NSSavePanel *panel, NSString *folderKey);
