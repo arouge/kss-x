@@ -1459,7 +1459,8 @@ static void shapeWave(int shape, int8_t *wave)
 
 - (void)drawList:(NSRect)r
 {
-    NSString *now = zipPlaces[chosen - ROUTE_WAVE];
+    // Rien en rose si la piste joue autre chose : un instrument de la ROM, ou son son d'origine
+    NSString *now = modeOf(chosen) == SoundCustom && !programOf(chosen) ? zipPlaces[chosen - ROUTE_WAVE] : nil;
     NSArray *rows = zipRows();
     int room = (int)(r.size.height / kRowH), count = (int)[rows count], color = kBanks[BankWave].color;
     

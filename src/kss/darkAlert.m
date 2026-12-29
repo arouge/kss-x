@@ -269,9 +269,12 @@ NSInteger runPanel(NSSavePanel *panel, NSString *folderKey)
     NSString *folder = [defaults stringForKey:folderKey];
     BOOL isFolder = NO;
     
-    // Disque débranché ou dossier supprimé : macOS choisit
+    // Chaque sorte de fichier retrouve son propre dossier
     if (folder && [[NSFileManager defaultManager] fileExistsAtPath:folder isDirectory:&isFolder] && isFolder)
         [panel setDirectoryURL:[NSURL fileURLWithPath:folder isDirectory:YES]];
+    // Première fois : macOS proposerait le dernier dossier ouvert, donc souvent celui des musiques
+    else if (![folderKey isEqualToString:musicFolder])
+        [panel setDirectoryURL:[NSURL fileURLWithPath:[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES) objectAtIndex:0] isDirectory:YES]];
     
     NSInteger answer = [panel runModal];
     if (answer == NSModalResponseOK)
