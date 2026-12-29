@@ -445,9 +445,9 @@
     [myKSS volumeChange:volume];
 }
 
-- (void)setEqualizerGain:(id)gain forBand:(int)band
+- (void)setEqualizerPoints:(const EqPoint *)points count:(int)count
 {
-    [myKSS setEqualizerGain:gain forSliderIndex:band];
+    [myKSS setEqualizerPoints:points count:count];
 }
 
 - (void)setEqualizerEnabled:(id)status

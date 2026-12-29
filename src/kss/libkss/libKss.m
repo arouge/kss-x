@@ -599,9 +599,9 @@ static BOOL moonInBuffer[2];
 }
 
 
-- (void)setEqualizerGain:(id)gain forSliderIndex:(int)index
+- (void)setEqualizerPoints:(const EqPoint *)points count:(int)count
 {
-   [m_OutputUnit setEqualizerGain:gain forSliderIndex:index];
+    [m_OutputUnit setEqualizerPoints:points count:count];
 }
 
 - (void)setEqualizerEnabled:(id)status

@@ -2,6 +2,7 @@
 
 #import <Cocoa/Cocoa.h>
 #import "libKss.h"
+#import "parametricEQ.h"
 
 @class preferencesController; // Forward declaration of our controller subclass
 //@class devicesController; // Forward declaration of our controller subclass
@@ -83,7 +84,7 @@
 - (void)resetTime;
 - (void)equalizerSetting;
 -(void)volumeChange:(id)volume;
-- (void)setEqualizerGain:(id)gain forBand:(int)band;
+- (void)setEqualizerPoints:(const EqPoint *)points count:(int)count;
 - (void)setEqualizerEnabled:(id)status;
 - (void)setReverbWetness:(id)wetness;
 - (NSNumber *)checkForUpdates;

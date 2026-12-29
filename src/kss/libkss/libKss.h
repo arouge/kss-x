@@ -1,5 +1,6 @@
 #import <Cocoa/Cocoa.h>
 #import "CAOutputUnit.h"
+#import "parametricEQ.h"
 
 #import "kssplay.h"
 #import "AUDIOToolbox.h"
@@ -167,7 +168,7 @@ static inline float kssFadeGain(long long frame, int songTime, int fadeTime)
 @property (atomic) BOOL isUpdatingKss;
 
 -(void)volumeChange:(id)volume;
-- (void)setEqualizerGain:(id)gain forSliderIndex:(int)index;
+- (void)setEqualizerPoints:(const EqPoint *)points count:(int)count;
 - (void)setEqualizerEnabled:(id)status;
 - (void)setReverbWetness:(id)wetness;
 

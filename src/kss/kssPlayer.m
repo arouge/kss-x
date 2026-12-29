@@ -944,7 +944,7 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
     [self scheduleWave];
 }
 
-// Barre d'espace : pause. Sauf dans un champ de texte, où elle doit écrire une espace.
+// Barre d'espace : pause. Sauf dans un champ de texte ou un panneau d'enregistrement, où elle doit écrire une espace.
 // Cmd-F : la recherche, quand le lecteur est au premier plan.
 - (void)setupEventMonitor
 {
@@ -952,7 +952,7 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
     
     self.eventMonitor = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown
                                           handler:^NSEvent * _Nullable(NSEvent *event) {
-        if ([[event characters] isEqualToString:@" "] && ![[[event window] firstResponder] isKindOfClass:[NSText class]])
+        if ([[event characters] isEqualToString:@" "] && [NSApp modalWindow] == nil && ![[[event window] firstResponder] isKindOfClass:[NSText class]])
         {
             if (![event isARepeat]) [self togglePause:nil];
             return nil;

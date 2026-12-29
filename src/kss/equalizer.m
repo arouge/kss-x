@@ -6,36 +6,20 @@
 //
 
 #import "equalizer.h"
+#import "soundSpectrum.h"
+#import "darkAlert.h"
+#include <math.h>
 
-// Les méthodes de mainMenu utilisées ici ; elles n'attendent qu'un objet qui répond à floatValue ou intValue
+// Les méthodes de mainMenu utilisées ici
 @interface NSObject (equalizerCoordinator)
 - (void)volumeChange:(id)volume;
-- (void)setEqualizerGain:(id)gain forBand:(int)band;
+- (void)setEqualizerPoints:(const EqPoint *)points count:(int)count;
 - (void)setEqualizerEnabled:(id)status;
 - (void)setReverbWetness:(id)wetness;
 @end
 
 // ---------------------------------------------------------------------------
-// Les onze curseurs
-// ---------------------------------------------------------------------------
-enum { kEqFaders = 9, kReverb = 9, kVolume = 10, kFaders = 11 };
-
-// L'égaliseur d'Apple a 31 bandes ; chaque curseur en règle quelques-unes
-static const struct { int first, last; const char *range; } kBands[kEqFaders] = {
-    {  0,  3, "20-40"    }, {  4,  7, "50-100"   }, {  8, 10, "125-200"   },
-    { 11, 13, "250-400"  }, { 14, 17, "500-1k"   }, { 18, 20, "1.2-2k"    },
-    { 21, 24, "2.5-5k"   }, { 25, 28, "6.3-12k"  }, { 29, 30, "16-20k"    }
-};
-
-static NSString *keyOfFader(int fader)
-{
-    if (fader == kReverb) return @"reverbWetness";
-    if (fader == kVolume) return @"MainVolume";
-    return [NSString stringWithFormat:@"EQ_Slider_%d", fader];
-}
-
-// ---------------------------------------------------------------------------
-// Couleurs et géométrie, comme la table de mixage (la vue est retournée : y descend)
+// Couleurs et outils, comme la table de mixage (la vue est retournée : y descend)
 // ---------------------------------------------------------------------------
 static NSColor *rgb(int hex, CGFloat alpha)
 {
@@ -50,32 +34,99 @@ static void fillRound(NSRect rect, CGFloat radius, NSColor *color)
     [[NSBezierPath bezierPathWithRoundedRect:rect xRadius:radius yRadius:radius] fill];
 }
 
-static void drawCentered(NSString *text, CGFloat x, CGFloat y, CGFloat size, BOOL bold, int color)
+static NSDictionary *textStyle(CGFloat size, BOOL bold, int color)
 {
-    NSDictionary *style = [NSDictionary dictionaryWithObjectsAndKeys:
-                           bold ? [NSFont boldSystemFontOfSize:size] : [NSFont systemFontOfSize:size], NSFontAttributeName,
-                           rgb(color, 1), NSForegroundColorAttributeName, nil];
-    NSSize s = [text sizeWithAttributes:style];
-    [text drawAtPoint:NSMakePoint(round(x - s.width / 2), round(y - s.height / 2)) withAttributes:style];
+    return [NSDictionary dictionaryWithObjectsAndKeys:
+            bold ? [NSFont boldSystemFontOfSize:size] : [NSFont systemFontOfSize:size], NSFontAttributeName,
+            rgb(color, 1), NSForegroundColorAttributeName, nil];
 }
 
-static const CGFloat kMargin = 14, kStrip = 60, kPad = 12, kGap = 12;
-static const CGFloat kEqX = 14, kEqW = 9 * 60 + 24, kOutX = 14 + 9 * 60 + 24 + 12, kOutW = 2 * 66 + 24;
-static const CGFloat kViewW = 14 + 9 * 60 + 24 + 12 + 2 * 66 + 24 + 14, kViewH = 366;
-static const CGFloat kFaderY = 92, kFaderH = 200, kValueY = 318, kNameY = 336;
+// side : 0 à gauche de x, 0.5 centré, 1 à droite
+static void drawText(NSString *text, CGFloat x, CGFloat y, CGFloat side, CGFloat size, BOOL bold, int color)
+{
+    NSDictionary *style = textStyle(size, bold, color);
+    NSSize s = [text sizeWithAttributes:style];
+    [text drawAtPoint:NSMakePoint(round(x - s.width * side), round(y - s.height / 2)) withAttributes:style];
+}
+
+static void drawButton(NSString *title, NSRect rect, int face, int text)
+{
+    fillRound(rect, 5, rgb(0x0d0f12, 1));
+    fillRound(NSInsetRect(rect, 1, 1), 4, rgb(face, 1));
+    drawText(title, NSMidX(rect), NSMidY(rect), 0.5, 10, YES, text);
+}
+
+// ---------------------------------------------------------------------------
+// Géométrie
+// ---------------------------------------------------------------------------
+enum { kGraphW = 780, kGraphH = 288, kColumns = kGraphW / 2 + 1, kSpectrum = 196 };
+enum { FaderReverb, FaderVolume, FaderCount };
+
+static const CGFloat kPanelY = 14, kEqX = 14, kEqW = kGraphW + 52, kGraphX = 14 + 38, kGraphY = 52;
+static const CGFloat kStripY = 52 + kGraphH + 28, kOutX = 14 + kGraphW + 52 + 12, kOutW = 156;
+static const CGFloat kViewW = 14 + kGraphW + 52 + 12 + 156 + 14, kViewH = 52 + kGraphH + 28 + 22 + 12 + 14;
+static const CGFloat kFaderY = 92, kFaderH = 246;
+
+static const float kLowest = 20, kHighest = 20000, kRange = 24; // Hz, Hz, dB
+static const CGFloat kReach = 12;   // distance à laquelle on attrape un point
+static const float kFall = 0.032f;  // chute du spectre, par image
+
+static NSString * const kTypeNames[EqTypeCount] = { @"BELL", @"LOW SHELF", @"HIGH SHELF", @"LOW CUT", @"HIGH CUT", @"NOTCH" };
+static const int kPalette[8] = { 0xff9f43, 0x3ddc84, 0xff6b81, 0xffc83d, 0xa78bfa, 0x5fe0d0, 0xff8fd0, 0xb6e34b };
+
+static CGFloat xOfFreq(float freq)
+{
+    return kGraphX + kGraphW * log(freq / kLowest) / log(kHighest / kLowest);
+}
+
+static float freqOfX(CGFloat x)
+{
+    return kLowest * pow(kHighest / kLowest, (x - kGraphX) / kGraphW);
+}
+
+static CGFloat yOfGain(float gain)
+{
+    return kGraphY + kGraphH * (kRange - gain) / (2 * kRange);
+}
+
+static float gainOfY(CGFloat y)
+{
+    return kRange - (y - kGraphY) / kGraphH * 2 * kRange;
+}
+
+static float within(float value, float low, float high)
+{
+    return value < low ? low : value > high ? high : value;
+}
+
+static NSRect graphRect(void) { return NSMakeRect(kGraphX, kGraphY, kGraphW, kGraphH); }
 
 // ---------------------------------------------------------------------------
 @interface equalizerView : NSView
 {
-    equalizer *owner;       // non retenu : il contient la vue
-    float values[kFaders];  // dB, puis 0 à 100 pour la réverbération, 0 à 1 pour le volume
-    float gainRange;        // l'égaliseur va de -gainRange à +gainRange
-    BOOL  bypass;
-    int   dragged;          // -1 : aucun
-    float dragValue;
-    CGFloat dragY;
+    equalizer *owner;            // non retenu : il contient la vue
+    
+    EqPoint points[kEqMaxPoints];
+    int     colors[kEqMaxPoints]; // chaque point garde sa couleur, même si un autre disparaît
+    int     count, selected;      // selected : -1, aucun
+    NSString *fileName;           // le dernier réglage ouvert ou enregistré : le nom proposé par SAVE
+    EqPoint removed[kEqMaxPoints]; // ce que CLEAR a enlevé, pour UNDO
+    int     removedCount;
+    BOOL    bypass;
+    
+    float   faders[FaderCount];  // réverbération de 0 à 100, volume de 0 à 1
+    
+    int     draggedFader;        // -1 : aucun
+    BOOL    draggingPoint, draggingWidth;
+    NSPoint grabbed;             // la souris au début du geste
+    EqPoint grabbedPoint;
+    float   grabbedValue;
+    
+    float   curves[kEqMaxPoints][kColumns], total[kColumns]; // dB, tous les deux pixels
+    float   heights[kSpectrum];
 }
 - (id)initWithOwner:(equalizer *)anOwner;
+- (void)refreshSpectrum;
 @end
 
 @implementation equalizerView
@@ -86,20 +137,20 @@ static const CGFloat kFaderY = 92, kFaderH = 200, kValueY = 318, kNameY = 336;
     if (self)
     {
         owner = anOwner;
-        dragged = -1;
-        gainRange = 12;
+        selected = draggedFader = -1;
         
         NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-        for (int i = 0; i < kFaders; i++)
-        {
-            if ([defaults objectForKey:keyOfFader(i)]) values[i] = [defaults floatForKey:keyOfFader(i)];
-            else values[i] = i == kVolume ? 1 : 0;
-            if (i < kEqFaders && fabsf(values[i]) > 12.01f) gainRange = 20; // le maximum de l'égaliseur d'Apple
-        }
+        count = eqLoad(points);
+        for (int i = 0; i < count; i++) colors[i] = i % 8;
+        faders[FaderReverb] = [defaults floatForKey:@"reverbWetness"]; // 0 si absent
+        faders[FaderVolume] = [defaults objectForKey:@"MainVolume"] ? [defaults floatForKey:@"MainVolume"] : 1;
         bypass = [defaults boolForKey:@"EQ_Bypass"];
+        [self computeCurves];
         
         // Le moteur part des mêmes réglages que l'écran
-        for (int i = 0; i < kFaders; i++) [owner applyFader:i value:values[i]];
+        [owner applyPoints:points count:count];
+        [owner applyReverb:faders[FaderReverb]];
+        [owner applyVolume:faders[FaderVolume]];
         [owner applyBypass:bypass];
     }
     return self;
@@ -108,53 +159,205 @@ static const CGFloat kFaderY = 92, kFaderH = 200, kValueY = 318, kNameY = 336;
 - (BOOL)isFlipped { return YES; }
 - (BOOL)isOpaque { return YES; }
 - (BOOL)acceptsFirstMouse:(NSEvent *)event { return YES; }
+- (BOOL)acceptsFirstResponder { return YES; }
 - (BOOL)mouseDownCanMoveWindow { return NO; }
 
-#pragma mark Correspondances
+#pragma mark Les points
 
-- (CGFloat)centerOf:(int)fader
+- (void)computeCurves
 {
-    if (fader < kEqFaders) return kEqX + kPad + kStrip * (fader + 0.5);
-    return kOutX + kPad + 66 * (fader - kEqFaders + 0.5);
+    for (int x = 0; x < kColumns; x++)
+    {
+        float freq = freqOfX(kGraphX + x * 2);
+        total[x] = 0;
+        for (int i = 0; i < count; i++) total[x] += curves[i][x] = eqGainAt(&points[i], 1, freq, 44100);
+    }
 }
 
-- (float)lowestOf:(int)fader  { return fader < kEqFaders ? -gainRange : 0; }
-- (float)highestOf:(int)fader { return fader < kEqFaders ? gainRange : fader == kReverb ? 100 : 1; }
-
-- (CGFloat)yOf:(int)fader value:(float)value
+- (void)pointsChanged
 {
-    float low = [self lowestOf:fader], high = [self highestOf:fader];
-    value = value < low ? low : value > high ? high : value;
-    return kFaderY + kFaderH * (high - value) / (high - low);
+    [self computeCurves];
+    [owner applyPoints:points count:count];
+    [self setNeedsDisplay:YES];
 }
 
-- (NSRect)bypassRect { return NSMakeRect(kEqX + kEqW - 12 - 66, kMargin + 9, 66, 22); }
+- (NSPoint)placeOf:(EqPoint)p
+{
+    return NSMakePoint(xOfFreq(p.freq), yOfGain(eqHasGain(p.type) ? p.gain : 0));
+}
+
+- (int)pointAt:(NSPoint)mouse
+{
+    int best = -1;
+    CGFloat nearest = kReach;
+    for (int i = count - 1; i >= 0; i--)
+    {
+        NSPoint p = [self placeOf:points[i]];
+        CGFloat distance = hypot(mouse.x - p.x, mouse.y - p.y);
+        if (distance < nearest || (i == selected && distance <= nearest)) { best = i; nearest = distance; }
+    }
+    return best;
+}
+
+- (void)moveSelectedTo:(NSPoint)mouse
+{
+    EqPoint *p = &points[selected];
+    p->freq = within(freqOfX(mouse.x), kLowest, kHighest);
+    if (eqHasGain(p->type))
+    {
+        p->gain = within(gainOfY(mouse.y), -kRange, kRange);
+        if (fabsf(p->gain) < 0.4f) p->gain = 0; // 0 dB est facile à retrouver
+    }
+    [self pointsChanged];
+}
+
+- (void)addPointAt:(NSPoint)mouse
+{
+    if (count == kEqMaxPoints)
+    {
+        NSBeep();
+        return;
+    }
+    // La première couleur que personne n'utilise
+    int color = 0;
+    for (int i = 0; i < count && color < 8; i++) if (colors[i] == color) { color++; i = -1; }
+    colors[count] = color < 8 ? color : count % 8;
+    points[count] = (EqPoint){ EqBell, 1000, 0, 1 };
+    selected = count++;
+    removedCount = 0;
+    [self moveSelectedTo:mouse];
+}
+
+- (void)removeSelected
+{
+    if (selected < 0) return;
+    for (int i = selected; i < count - 1; i++)
+    {
+        points[i] = points[i + 1];
+        colors[i] = colors[i + 1];
+    }
+    count--;
+    selected = -1;
+    [self pointsChanged];
+}
+
+- (void)setWidth:(float)width
+{
+    if (selected < 0 || !eqHasWidth(points[selected].type)) return;
+    points[selected].width = within(width, 0.05f, 5);
+    [self pointsChanged];
+}
+
+// CLEAR enlève tout ; juste après, le même bouton remet tout en place
+- (void)clearOrUndo
+{
+    BOOL undo = count == 0 && removedCount > 0;
+    if (!undo && count == 0) return;
+    if (undo)
+    {
+        count = removedCount;
+        memcpy(points, removed, sizeof(points));
+        removedCount = 0;
+    }
+    else
+    {
+        removedCount = count;
+        memcpy(removed, points, sizeof(points));
+        count = 0;
+    }
+    selected = -1;
+    [self pointsChanged];
+}
+
+#pragma mark Les fichiers
+
+- (void)rememberName:(NSString *)path
+{
+    NSString *name = [[[path lastPathComponent] stringByDeletingPathExtension] copy];
+    [fileName release];
+    fileName = name;
+}
+
+- (void)saveSettings
+{
+    NSSavePanel *panel = [NSSavePanel savePanel];
+    [panel setTitle:@"Save Equalizer"];
+    [panel setAllowedFileTypes:[NSArray arrayWithObject:eqFileExtension]];
+    [panel setNameFieldStringValue:fileName ? fileName : @"My Equalizer"];
+    if ([panel runModal] == NSModalResponseOK) [self saveTo:[[panel URL] path]];
+    [[self window] makeKeyAndOrderFront:nil];
+}
+
+- (void)saveTo:(NSString *)path
+{
+    if (eqWriteFile(path, points, count)) [self rememberName:path];
+    else [darkAlert runWithTitle:@"The equalizer was not saved" message:@"KSS-X can't write in this folder." notes:nil
+                         buttons:[NSArray arrayWithObject:@"OK"]];
+}
+
+- (void)openSettings
+{
+    NSOpenPanel *panel = [NSOpenPanel openPanel];
+    [panel setTitle:@"Open Equalizer"];
+    [panel setAllowedFileTypes:[NSArray arrayWithObject:eqFileExtension]];
+    if ([panel runModal] == NSModalResponseOK) [self openFrom:[[panel URL] path]];
+    [[self window] makeKeyAndOrderFront:nil];
+}
+
+- (void)openFrom:(NSString *)path
+{
+    EqPoint fresh[kEqMaxPoints];
+    int found;
+    if (!eqReadFile(path, fresh, &found))
+    {
+        [darkAlert runWithTitle:@"The equalizer was not opened" message:@"This file is not a KSS-X equalizer." notes:nil
+                        buttons:[NSArray arrayWithObject:@"OK"]];
+        return;
+    }
+    memcpy(points, fresh, sizeof(EqPoint) * found);
+    count = found;
+    for (int i = 0; i < count; i++) colors[i] = i % 8;
+    selected = -1;
+    removedCount = 0;
+    [self rememberName:path];
+    [self pointsChanged];
+}
+
+#pragma mark Emplacements
+
+- (NSRect)bypassRect { return NSMakeRect(kGraphX + kGraphW - 66, kPanelY + 9, 66, 22); }
+- (NSRect)clearRect  { return NSMakeRect(kGraphX + kGraphW - 66 - 6 - 58, kPanelY + 9, 58, 22); }
+- (NSRect)saveRect   { return NSMakeRect(kGraphX + kGraphW - 66 - 6 - 58 - 18 - 52, kPanelY + 9, 52, 22); }
+- (NSRect)openRect   { return NSMakeRect(kGraphX + kGraphW - 66 - 6 - 58 - 18 - 52 - 6 - 52, kPanelY + 9, 52, 22); }
+- (NSRect)typeRect:(int)type { return NSMakeRect(kGraphX + type * 78, kStripY, 74, 22); }
+
+- (CGFloat)centerOf:(int)fader { return kOutX + 12 + 66 * (fader + 0.5); }
+- (float)highestOf:(int)fader { return fader == FaderReverb ? 100 : 1; }
 
 - (int)faderAt:(NSPoint)p
 {
     if (p.y < kFaderY - 12 || p.y > kFaderY + kFaderH + 12) return -1;
-    for (int i = 0; i < kFaders; i++)
+    for (int i = 0; i < FaderCount; i++)
         if (fabs(p.x - [self centerOf:i]) <= 22) return i;
     return -1;
 }
 
-#pragma mark Souris
-
-- (void)setValue:(float)value fader:(int)fader
+- (void)setFader:(int)fader value:(float)value
 {
-    float low = [self lowestOf:fader], high = [self highestOf:fader];
-    value = value < low ? low : value > high ? high : value;
-    if (fader < kEqFaders && fabsf(value) < gainRange * 0.02f) value = 0; // 0 dB est facile à retrouver
-    if (value == values[fader]) return;
-    values[fader] = value;
-    [owner applyFader:fader value:value];
+    faders[fader] = within(value, 0, [self highestOf:fader]);
+    if (fader == FaderReverb) [owner applyReverb:faders[fader]];
+    else [owner applyVolume:faders[fader]];
     [self setNeedsDisplay:YES];
 }
+
+#pragma mark Souris et clavier
 
 - (void)mouseDown:(NSEvent *)event
 {
     NSPoint p = [self convertPoint:[event locationInWindow] fromView:nil];
-    dragged = -1;
+    draggedFader = -1;
+    draggingPoint = draggingWidth = NO;
+    [[self window] makeFirstResponder:self];
     
     if (NSPointInRect(p, [self bypassRect]))
     {
@@ -165,138 +368,325 @@ static const CGFloat kFaderY = 92, kFaderH = 200, kValueY = 318, kNameY = 336;
     }
     
     int fader = [self faderAt:p];
-    if (fader < 0 || (fader < kEqFaders && bypass)) return; // égaliseur contourné : ses curseurs sont bloqués
-    
-    // Double-clic : retour à zéro. Pas pour le volume, qui remonterait d'un coup.
-    if ([event clickCount] == 2 && fader != kVolume)
+    if (fader >= 0)
     {
-        [self setValue:0 fader:fader];
+        // Double-clic : retour à zéro. Pas pour le volume, qui remonterait d'un coup.
+        if ([event clickCount] == 2 && fader == FaderReverb) { [self setFader:fader value:0]; return; }
+        draggedFader = fader;
+        grabbed = p;
+        grabbedValue = faders[fader];
         return;
     }
-    dragged = fader;
-    dragValue = values[fader];
-    dragY = p.y;
+    
+    // Au tour suivant : le clic doit être fini avant d'ouvrir un panneau
+    if (NSPointInRect(p, [self openRect])) { [self performSelector:@selector(openSettings) withObject:nil afterDelay:0]; return; }
+    if (NSPointInRect(p, [self saveRect]))
+    {
+        if (count > 0) [self performSelector:@selector(saveSettings) withObject:nil afterDelay:0];
+        return;
+    }
+    
+    if (bypass) return; // égaliseur contourné : ses points sont bloqués
+    
+    if (NSPointInRect(p, [self clearRect])) { [self clearOrUndo]; return; }
+    for (int type = 0; type < EqTypeCount; type++)
+    {
+        if (selected < 0 || !NSPointInRect(p, [self typeRect:type])) continue;
+        points[selected].type = (EqType)type;
+        [self pointsChanged];
+        return;
+    }
+    
+    int point = [self pointAt:p];
+    if (point < 0 && !NSPointInRect(p, graphRect())) return; // à côté : on garde le point choisi
+    selected = point;
+    
+    if ([event clickCount] == 2)
+    {
+        if (point >= 0) { [self removeSelected]; return; }
+        [self addPointAt:p]; // et on peut le tirer tout de suite
+    }
+    [self setNeedsDisplay:YES];
+    if (selected < 0) return;
+    
+    draggingWidth = ([event modifierFlags] & NSEventModifierFlagOption) != 0;
+    draggingPoint = YES;
+    grabbed = p;
+    grabbedPoint = points[selected];
 }
 
 - (void)mouseDragged:(NSEvent *)event
 {
-    if (dragged < 0) return;
     NSPoint p = [self convertPoint:[event locationInWindow] fromView:nil];
-    float span = [self highestOf:dragged] - [self lowestOf:dragged];
-    [self setValue:dragValue + (dragY - p.y) / kFaderH * span fader:dragged];
+    if (draggedFader >= 0)
+        [self setFader:draggedFader value:grabbedValue + (grabbed.y - p.y) / kFaderH * [self highestOf:draggedFader]];
+    else if (draggingWidth)
+        [self setWidth:grabbedPoint.width * exp2f((grabbed.y - p.y) / 60)];
+    else if (draggingPoint)
+    {
+        // Le point suit la souris sans sauter dessous
+        NSPoint from = [self placeOf:grabbedPoint];
+        [self moveSelectedTo:NSMakePoint(from.x + p.x - grabbed.x, from.y + p.y - grabbed.y)];
+    }
 }
 
 - (void)mouseUp:(NSEvent *)event
 {
-    dragged = -1;
+    draggedFader = -1;
+    draggingPoint = draggingWidth = NO;
+}
+
+// La molette règle la largeur du point choisi, ou de celui qui est sous la souris
+- (void)scrollWheel:(NSEvent *)event
+{
+    NSPoint p = [self convertPoint:[event locationInWindow] fromView:nil];
+    if (bypass || !NSPointInRect(p, graphRect())) return;
+    int point = [self pointAt:p];
+    if (point >= 0 && !draggingPoint) selected = point;
+    if (selected >= 0) [self setWidth:points[selected].width * exp2f(within([event deltaY], -10, 10) * 0.06f)];
+}
+
+- (void)keyDown:(NSEvent *)event
+{
+    NSString *keys = [event charactersIgnoringModifiers];
+    unichar key = [keys length] ? [keys characterAtIndex:0] : 0;
+    if ((key == NSDeleteCharacter || key == NSDeleteFunctionKey) && selected >= 0 && !bypass)
+    {
+        draggingPoint = draggingWidth = NO;
+        [self removeSelected];
+    }
+    else [super keyDown:event];
+}
+
+#pragma mark Spectre
+
+- (void)refreshSpectrum
+{
+    float fresh[kSpectrum];
+    BOOL news = [soundSpectrum readHeights:fresh count:kSpectrum from:kLowest to:kHighest], moved = NO;
+    for (int i = 0; i < kSpectrum; i++)
+    {
+        float height = heights[i] - kFall;
+        if (news && fresh[i] > height) height = fresh[i];
+        if (height < 0) height = 0;
+        if (height != heights[i]) moved = YES;
+        heights[i] = height;
+    }
+    if (moved) [self setNeedsDisplayInRect:graphRect()];
+}
+
+- (void)drawSpectrum
+{
+    NSBezierPath *area = [NSBezierPath bezierPath];
+    CGFloat bottom = kGraphY + kGraphH, step = (CGFloat)kGraphW / kSpectrum;
+    [area moveToPoint:NSMakePoint(kGraphX, bottom)];
+    NSPoint last = NSMakePoint(kGraphX, bottom - heights[0] * kGraphH);
+    [area lineToPoint:last];
+    for (int i = 0; i < kSpectrum; i++)
+    {
+        // Une bosse douce d'une valeur à la suivante, plutôt que des dents de scie
+        NSPoint next = NSMakePoint(kGraphX + (i + 0.5) * step, bottom - heights[i] * kGraphH);
+        CGFloat half = (next.x - last.x) / 2;
+        [area curveToPoint:next controlPoint1:NSMakePoint(last.x + half, last.y) controlPoint2:NSMakePoint(next.x - half, next.y)];
+        last = next;
+    }
+    [area lineToPoint:NSMakePoint(kGraphX + kGraphW, last.y)];
+    [area lineToPoint:NSMakePoint(kGraphX + kGraphW, bottom)];
+    [area closePath];
+    
+    // Les couleurs du lecteur : bleu en bas, rose en haut
+    [NSGraphicsContext saveGraphicsState];
+    [area addClip];
+    NSGradient *gradient = [[NSGradient alloc] initWithColorsAndLocations:
+                            rgb(0xff5fa2, 0.62), 0.0, rgb(0xa65fd6, 0.50), 0.45, rgb(0x3f56c9, 0.34), 1.0, nil];
+    [gradient drawFromPoint:NSMakePoint(kGraphX, kGraphY) toPoint:NSMakePoint(kGraphX, bottom) options:0];
+    [gradient release];
+    [NSGraphicsContext restoreGraphicsState];
 }
 
 #pragma mark Dessin
 
-// La courbe passe par les neuf boutons et se remplit à partir de 0 dB
-- (void)drawCurve
+- (NSBezierPath *)pathOf:(const float *)curve
 {
-    int color = bypass ? 0x7b838e : 0x4fb7ff;
-    CGFloat left = kEqX + kPad, right = left + kStrip * kEqFaders, zero = [self yOf:0 value:0];
-    NSBezierPath *line = [NSBezierPath bezierPath];
-    
-    NSPoint from = NSMakePoint(left, [self yOf:0 value:values[0]]);
-    [line moveToPoint:from];
-    for (int i = 0; i <= kEqFaders; i++)
+    NSBezierPath *path = [NSBezierPath bezierPath];
+    for (int x = 0; x < kColumns; x++)
     {
-        int f = i < kEqFaders ? i : kEqFaders - 1;
-        NSPoint to = NSMakePoint(i < kEqFaders ? [self centerOf:i] : right, [self yOf:f value:values[f]]);
-        CGFloat half = (to.x - from.x) / 2;
-        [line curveToPoint:to controlPoint1:NSMakePoint(from.x + half, from.y) controlPoint2:NSMakePoint(to.x - half, to.y)];
-        from = to;
+        NSPoint p = NSMakePoint(kGraphX + x * 2, yOfGain(within(curve[x], -kRange * 2, kRange * 2)));
+        if (x) [path lineToPoint:p]; else [path moveToPoint:p];
+    }
+    return path;
+}
+
+// L'aire entre une courbe et 0 dB
+- (void)fillUnder:(NSBezierPath *)path color:(NSColor *)color
+{
+    NSBezierPath *area = [[path copy] autorelease];
+    [area lineToPoint:NSMakePoint(kGraphX + kGraphW, yOfGain(0))];
+    [area lineToPoint:NSMakePoint(kGraphX, yOfGain(0))];
+    [area closePath];
+    [color set];
+    [area fill];
+}
+
+- (void)drawGrid
+{
+    static const int lines[] = { 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000,
+                                 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000 };
+    for (int i = 0; i < (int)(sizeof(lines) / sizeof(*lines)); i++)
+    {
+        BOOL strong = lines[i] == 100 || lines[i] == 1000 || lines[i] == 10000;
+        [rgb(0xffffff, strong ? 0.13 : 0.045) set];
+        NSRectFillUsingOperation(NSMakeRect(round(xOfFreq(lines[i])), kGraphY, 1, kGraphH), NSCompositingOperationSourceOver);
+    }
+    for (int gain = -18; gain <= 18; gain += 6)
+    {
+        [rgb(0xffffff, gain == 0 ? 0.28 : 0.07) set];
+        NSRectFillUsingOperation(NSMakeRect(kGraphX, round(yOfGain(gain)), kGraphW, 1), NSCompositingOperationSourceOver);
+    }
+}
+
+- (void)drawLabels
+{
+    static const int freqs[] = { 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000 };
+    for (int i = 0; i < 10; i++)
+    {
+        NSString *name = freqs[i] < 1000 ? [NSString stringWithFormat:@"%d", freqs[i]] : [NSString stringWithFormat:@"%dk", freqs[i] / 1000];
+        drawText(name, xOfFreq(freqs[i]), kGraphY + kGraphH + 12, i == 0 ? 0 : i == 9 ? 1 : 0.5, 10, NO, 0x8d95a0);
+    }
+    for (int gain = -24; gain <= 24; gain += 12)
+        drawText(gain ? [NSString stringWithFormat:@"%+d", gain] : @"0", kGraphX - 7,
+                 yOfGain(gain) + (gain == 24 ? 5 : gain == -24 ? -5 : 0), 1, 10, NO, 0x8d95a0);
+}
+
+- (void)drawGraph
+{
+    fillRound(NSInsetRect(graphRect(), -1, -1), 5, rgb(0x0d0f12, 1));
+    [NSGraphicsContext saveGraphicsState];
+    [[NSBezierPath bezierPathWithRoundedRect:graphRect() xRadius:4 yRadius:4] addClip];
+    [rgb(0x12151a, 1) set];
+    NSRectFill(graphRect());
+    
+    [self drawSpectrum];
+    [self drawGrid];
+    
+    // Chaque point et sa propre courbe, puis le résultat
+    for (int i = 0; i < count; i++)
+    {
+        int color = bypass ? 0x7b838e : kPalette[colors[i]];
+        NSBezierPath *path = [self pathOf:curves[i]];
+        [self fillUnder:path color:rgb(color, i == selected ? 0.26 : 0.10)];
+        [rgb(color, i == selected ? 0.8 : 0.35) set];
+        [path setLineWidth:1];
+        [path stroke];
+    }
+    NSBezierPath *path = [self pathOf:total];
+    [path setLineJoinStyle:NSLineJoinStyleRound];
+    if (!bypass)
+    {
+        [rgb(0x4fb7ff, 0.25) set]; // un halo autour de la courbe
+        [path setLineWidth:6];
+        [path stroke];
+    }
+    [rgb(bypass ? 0x7b838e : 0xeaf6ff, 1) set];
+    [path setLineWidth:2];
+    [path stroke];
+    
+    for (int i = 0; i < count; i++) if (i != selected) [self drawPoint:i];
+    if (selected >= 0) [self drawPoint:selected];
+    [NSGraphicsContext restoreGraphicsState];
+}
+
+- (void)drawPoint:(int)i
+{
+    NSPoint p = [self placeOf:points[i]];
+    int color = bypass ? 0x7b838e : kPalette[colors[i]];
+    CGFloat r = i == selected ? 8 : 6;
+    if (i == selected)
+    {
+        [rgb(color, 0.3) set];
+        [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(p.x - 13, p.y - 13, 26, 26)] fill];
+    }
+    [rgb(0x0d0f12, 1) set];
+    [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(p.x - r - 1.5, p.y - r - 1.5, r * 2 + 3, r * 2 + 3)] fill];
+    [rgb(color, 1) set];
+    [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(p.x - r, p.y - r, r * 2, r * 2)] fill];
+    if (i != selected) return;
+    [rgb(0xffffff, 1) set];
+    [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(p.x - 3, p.y - 3, 6, 6)] fill];
+}
+
+// Sous le graphique : la forme du point choisi et ses valeurs, ou le mode d'emploi
+- (void)drawStrip
+{
+    BOOL live = selected >= 0 && !bypass;
+    for (int type = 0; type < EqTypeCount; type++)
+    {
+        BOOL lit = live && points[selected].type == (EqType)type;
+        drawButton(kTypeNames[type], [self typeRect:type], lit ? 0x4fb7ff : live ? 0x31363e : 0x282c33,
+                   lit ? 0x101214 : live ? 0xd6dae0 : 0x5a626e);
     }
     
-    NSBezierPath *area = [[line copy] autorelease];
-    [area lineToPoint:NSMakePoint(right, zero)];
-    [area lineToPoint:NSMakePoint(left, zero)];
-    [area closePath];
-    [rgb(color, 0.16) set];
-    [area fill];
-    [rgb(color, 0.9) set];
-    [line setLineWidth:1.5];
-    [line stroke];
+    CGFloat right = kGraphX + kGraphW, y = kStripY + 11;
+    if (!live)
+    {
+        if (!bypass) drawText(@"Double-click: add or remove a point     Scroll: width", right, y, 1, 11, NO, 0x8d95a0);
+        return;
+    }
+    EqPoint p = points[selected];
+    NSMutableString *values = [NSMutableString stringWithString:p.freq < 1000 ? [NSString stringWithFormat:@"%.0f Hz", p.freq]
+                                                                              : [NSString stringWithFormat:@"%.2f kHz", p.freq / 1000]];
+    if (eqHasGain(p.type))  [values appendFormat:@"      %+.1f dB", p.gain];
+    if (eqHasWidth(p.type)) [values appendFormat:@"      %.2f oct", p.width];
+    drawText(values, right, y, 1, 12, YES, 0xf2f4f7);
 }
 
 - (void)drawFader:(int)fader
 {
-    CGFloat x = [self centerOf:fader], y = [self yOf:fader value:values[fader]];
-    BOOL eq = fader < kEqFaders, off = eq && bypass;
+    CGFloat x = [self centerOf:fader], y = kFaderY + kFaderH * (1 - faders[fader] / [self highestOf:fader]);
     
+    [rgb(0x5a626e, 1) set];
+    for (int m = 0; m <= 4; m++) NSRectFill(NSMakeRect(x - 11, round(kFaderY + kFaderH * m / 4), 22, 1));
     fillRound(NSMakeRect(x - 2.5, kFaderY - 4, 5, kFaderH + 8), 2, rgb(0x0d0f12, 1));
-    if (!eq) // jauge depuis le bas
-        fillRound(NSMakeRect(x - 1.5, y, 3, kFaderY + kFaderH + 2 - y), 1.5, rgb(fader == kReverb ? 0x5fe0d0 : 0x3ddc84, 1));
-    
+    fillRound(NSMakeRect(x - 1.5, y, 3, kFaderY + kFaderH + 2 - y), 1.5, rgb(fader == FaderReverb ? 0x5fe0d0 : 0x3ddc84, 1));
     fillRound(NSMakeRect(x - 13, y - 9, 26, 19), 3, rgb(0x0d0f12, 1));
-    fillRound(NSMakeRect(x - 12, y - 8, 24, 16), 2.5, rgb(off ? 0x7b838e : 0xd6dae0, 1));
+    fillRound(NSMakeRect(x - 12, y - 8, 24, 16), 2.5, rgb(0xd6dae0, 1));
     [rgb(0x15181c, 1) set];
     NSRectFill(NSMakeRect(x - 12, y - 0.75, 24, 1.5));
     
-    NSString *value, *name;
-    if (eq)
-    {
-        value = fabsf(values[fader]) < 0.05f ? @"0.0 dB" : [NSString stringWithFormat:@"%+.1f dB", values[fader]];
-        name = [NSString stringWithUTF8String:kBands[fader].range];
-    }
-    else
-    {
-        value = [NSString stringWithFormat:@"%.0f %%", values[fader] * (fader == kReverb ? 1 : 100)];
-        name = fader == kReverb ? @"dry / wet" : @"master";
-    }
-    drawCentered(value, x, kValueY, 10, NO, off ? 0x8d95a0 : 0xf2f4f7);
-    drawCentered(name, x, kNameY, 10, NO, 0x8d95a0);
+    drawText(fader == FaderReverb ? @"Reverb" : @"Volume", x, 68, 0.5, 11, YES, 0xf2f4f7);
+    drawText([NSString stringWithFormat:@"%.0f %%", faders[fader] * 100 / [self highestOf:fader]], x, kFaderY + kFaderH + 24, 0.5, 10, NO, 0xf2f4f7);
+    drawText(fader == FaderReverb ? @"dry / wet" : @"master", x, kFaderY + kFaderH + 42, 0.5, 10, NO, 0x8d95a0);
 }
 
 - (void)drawRect:(NSRect)dirty
 {
-    NSRect b = [self bounds];
-    CGFloat panelH = kViewH - kMargin * 2;
-    [rgb(0x15181c, 1) set];
-    NSRectFill(b);
-    fillRound(NSMakeRect(kEqX, kMargin, kEqW, panelH), 8, rgb(0x23272d, 1));
-    fillRound(NSMakeRect(kOutX, kMargin, kOutW, panelH), 8, rgb(0x23272d, 1));
-    
-    NSDictionary *style = [NSDictionary dictionaryWithObjectsAndKeys:[NSFont boldSystemFontOfSize:13], NSFontAttributeName,
-                           rgb(0xf2f4f7, 1), NSForegroundColorAttributeName, nil];
-    [@"Equalizer" drawAtPoint:NSMakePoint(kEqX + 13, kMargin + 11) withAttributes:style];
-    
-    NSRect button = [self bypassRect];
-    fillRound(button, 5, rgb(0x0d0f12, 1));
-    fillRound(NSInsetRect(button, 1, 1), 4, rgb(bypass ? 0xffc83d : 0x31363e, 1));
-    drawCentered(@"BYPASS", NSMidX(button), NSMidY(button), 10, YES, bypass ? 0x101214 : 0xa9b0ba);
-    
-    // Low, Medium, High : trois curseurs chacun
-    static NSString *names[3] = { @"Low", @"Medium", @"High" };
-    for (int g = 0; g < 3; g++)
+    // Trente fois par seconde, seul le graphique change
+    if (NSContainsRect(graphRect(), dirty))
     {
-        drawCentered(names[g], [self centerOf:g * 3 + 1], 68, 11, YES, bypass ? 0x8d95a0 : 0xf2f4f7);
-        if (g == 0) continue;
-        [rgb(0x15181c, 1) set];
-        NSRectFill(NSMakeRect(kEqX + kPad + kStrip * 3 * g, 62, 1, kViewH - kMargin - 12 - 62));
+        [self drawGraph];
+        return;
     }
-    drawCentered(@"Reverb", [self centerOf:kReverb], 68, 11, YES, 0xf2f4f7);
-    drawCentered(@"Volume", [self centerOf:kVolume], 68, 11, YES, 0xf2f4f7);
+    
+    CGFloat panelH = kViewH - kPanelY * 2;
     [rgb(0x15181c, 1) set];
-    NSRectFill(NSMakeRect(kOutX + kOutW / 2, 62, 1, kViewH - kMargin - 12 - 62));
+    NSRectFill([self bounds]);
+    fillRound(NSMakeRect(kEqX, kPanelY, kEqW, panelH), 8, rgb(0x23272d, 1));
+    fillRound(NSMakeRect(kOutX, kPanelY, kOutW, panelH), 8, rgb(0x23272d, 1));
     
-    // Graduations
-    for (int m = -2; m <= 2; m++)
-    {
-        CGFloat y = round([self yOf:0 value:m * gainRange / 2]);
-        [rgb(m == 0 ? 0x5a626e : 0x343a43, 1) set];
-        NSRectFill(NSMakeRect(kEqX + kPad, y, kStrip * kEqFaders, 1));
-    }
-    [rgb(0x5a626e, 1) set];
-    for (int f = kReverb; f <= kVolume; f++)
-        for (int m = 0; m <= 4; m++)
-            NSRectFill(NSMakeRect([self centerOf:f] - 11, round(kFaderY + kFaderH * m / 4), 22, 1));
+    [@"Equalizer" drawAtPoint:NSMakePoint(kEqX + 13, kPanelY + 11) withAttributes:textStyle(13, YES, 0xf2f4f7)];
+    drawButton(@"BYPASS", [self bypassRect], bypass ? 0xffc83d : 0x31363e, bypass ? 0x101214 : 0xa9b0ba);
+    BOOL undo = count == 0 && removedCount > 0, usable = !bypass && (count > 0 || undo);
+    drawButton(@"OPEN", [self openRect], 0x31363e, 0xa9b0ba);
+    drawButton(@"SAVE", [self saveRect], count > 0 ? 0x31363e : 0x282c33, count > 0 ? 0xa9b0ba : 0x5a626e);
+    drawButton(undo ? @"UNDO" : @"CLEAR", [self clearRect], usable ? 0x31363e : 0x282c33, usable ? 0xa9b0ba : 0x5a626e);
     
-    [self drawCurve];
-    for (int i = 0; i < kFaders; i++) [self drawFader:i];
+    [self drawLabels];
+    [self drawGraph];
+    [self drawStrip];
+    
+    [rgb(0x15181c, 1) set];
+    NSRectFill(NSMakeRect(kOutX + kOutW / 2, 62, 1, kViewH - kPanelY - 12 - 62));
+    for (int i = 0; i < FaderCount; i++) [self drawFader:i];
 }
 
 @end
@@ -320,30 +710,63 @@ static const CGFloat kFaderY = 92, kFaderH = 200, kValueY = 318, kNameY = 336;
         [window setTitle:@"Effects"];
         [window setReleasedWhenClosed:NO];
         [window setContentView:view];
+        [window setInitialFirstResponder:view];
         [window setBackgroundColor:rgb(0x15181c, 1)];
+        [window setDelegate:self];
 #ifdef __APPLE__
         [window setAppearance:[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]];
         [window setTitlebarAppearsTransparent:YES];
 #endif
         [window center];
-        [window setFrameAutosaveName:@"effectsWindow"];
+        [window setFrameAutosaveName:@"effectsParametric"]; // plus large que l'ancienne : elle a sa propre place
     }
     return self;
 }
 
-- (void)applyFader:(int)fader value:(float)value
+#pragma mark Le spectre ne tourne que si la fenêtre est ouverte
+
+- (void)showWindow:(id)sender
 {
-    NSNumber *number = [NSNumber numberWithFloat:value];
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    
-    // Inutile d'enregistrer ce qu'on vient de relire
-    if (view) [defaults setFloat:value forKey:keyOfFader(fader)];
-    
-    if (fader == kReverb)      [_coordinator setReverbWetness:number];
-    else if (fader == kVolume) [_coordinator volumeChange:number];
-    else
-        for (int band = kBands[fader].first; band <= kBands[fader].last; band++)
-            [_coordinator setEqualizerGain:number forBand:band];
+    [super showWindow:sender];
+    if (spectrumTimer) return;
+    spectrumTimer = [NSTimer timerWithTimeInterval:1.0 / 30 target:self selector:@selector(tick:) userInfo:nil repeats:YES];
+    [[NSRunLoop mainRunLoop] addTimer:spectrumTimer forMode:NSRunLoopCommonModes];
+}
+
+- (void)tick:(NSTimer *)timer
+{
+#ifdef __APPLE__
+    if (!([[self window] occlusionState] & NSWindowOcclusionStateVisible)) return;
+#endif
+    [view refreshSpectrum];
+}
+
+- (void)windowWillClose:(NSNotification *)notification
+{
+    [spectrumTimer invalidate];
+    spectrumTimer = nil;
+}
+
+#pragma mark Vers le moteur
+
+// view est encore nul pendant l'initialisation : inutile d'enregistrer ce qu'on vient de relire
+
+- (void)applyPoints:(const EqPoint *)points count:(int)count
+{
+    if (view) eqSave(points, count);
+    [_coordinator setEqualizerPoints:points count:count];
+}
+
+- (void)applyReverb:(float)value
+{
+    if (view) [[NSUserDefaults standardUserDefaults] setFloat:value forKey:@"reverbWetness"];
+    [_coordinator setReverbWetness:[NSNumber numberWithFloat:value]];
+}
+
+- (void)applyVolume:(float)value
+{
+    if (view) [[NSUserDefaults standardUserDefaults] setFloat:value forKey:@"MainVolume"];
+    [_coordinator volumeChange:[NSNumber numberWithFloat:value]];
 }
 
 - (void)applyBypass:(BOOL)bypass

@@ -2,6 +2,7 @@
 #import "m3uParser.h"
 #import "libKss.h"
 #import "KSSArchive.h"
+#import "parametricEQ.h"
 
 // ---------------------------------------------------------------------------
 // Une erreur audio arrête l'export, pas l'application
@@ -443,7 +444,7 @@ static OSStatus exportRenderCallback(void *inRefCon,
     BOOL ok = YES;
 
     AudioComponentDescription mixerDesc  = {kAudioUnitType_Mixer,  kAudioUnitSubType_MultiChannelMixer, kAudioUnitManufacturer_Apple, 0, 0};
-    AudioComponentDescription eqDesc     = {kAudioUnitType_Effect, kAudioUnitSubType_GraphicEQ,         kAudioUnitManufacturer_Apple, 0, 0};
+    AudioComponentDescription eqDesc     = eqDescription();
     AudioComponentDescription reverbDesc = {kAudioUnitType_Effect, kAudioUnitSubType_Reverb2,           kAudioUnitManufacturer_Apple, 0, 0};
 
     AudioComponent mixerComp  = AudioComponentFindNext(NULL, &mixerDesc);
@@ -548,6 +549,8 @@ static OSStatus exportRenderCallback(void *inRefCon,
     AudioUnitSetProperty(m_ReverbUnit, kAudioUnitProperty_SetRenderCallback,
                          kAudioUnitScope_Input, 0, &eqToReverb, sizeof(eqToReverb));
 
+    ok &= succeeded(eqPrepare(m_EQUnit), "Set EQ Points failed");
+
     // Initialiser les trois unités
     ok &= succeeded(AudioUnitInitialize(m_MixerUnit),  "Initialize MixerUnit failed");
     ok &= succeeded(AudioUnitInitialize(m_EQUnit),     "Initialize EQUnit failed");
@@ -589,47 +592,10 @@ static OSStatus exportRenderCallback(void *inRefCon,
     }
 
     // --- EQ ---
-    // --- AMÉLIORATION EQ : Application des 9 sliders sur les 31 bandes ---
-        int ranges[9][2] = {
-            {0, 3},   // Slider 0 (Très Graves) -> Bandes 0 à 3
-            {4, 7},   // Slider 1               -> Bandes 4 à 7
-            {8, 10},  // Slider 2               -> Bandes 8 à 10
-            {11, 13}, // Slider 3 (Bas-médiums)  -> Bandes 11 à 13
-            {14, 17}, // Slider 4 (Médiums)     -> Bandes 14 à 17
-            {18, 20}, // Slider 5 (Hauts-médiums)-> Bandes 18 à 20
-            {21, 24}, // Slider 6               -> Bandes 21 à 24
-            {25, 28}, // Slider 7 (Aigus)       -> Bandes 25 à 28
-            {29, 30}  // Slider 8 (Super Aigus) -> Bandes 29 à 30
-        };
-
-        for (int sliderIndex = 0; sliderIndex < 9; sliderIndex++)
-        {
-            NSString *eqKey = [NSString stringWithFormat:@"EQ_Slider_%d", sliderIndex];
-            float rawSliderValue = [defaults objectForKey:eqKey] ? [defaults floatForKey:eqKey] : 0.0f;
-            
-            // 1. AJUSTEMENT DE L'ÉCHELLE (À adapter selon ton UI)
-            // SI ton slider va de 0.0 à 1.0 (centre à 0.5), cette ligne convertit en vraye échelle +/- 12 dB :
-            // float gainInDecibels = (rawSliderValue - 0.5f) * 24.0f;
-            
-            // SI ton slider va déjà de -12.0 à +12.0 dans ton interface, garde la valeur brute :
-            float gainInDecibels = rawSliderValue;
-            
-            // Sécurité pour ne pas dépasser les limites de l'Audio Unit d'Apple
-            if (gainInDecibels > 12.0f)  gainInDecibels = 12.0f;
-            if (gainInDecibels < -12.0f) gainInDecibels = -12.0f;
-            
-            int startBand = ranges[sliderIndex][0];
-            int endBand = ranges[sliderIndex][1];
-            
-            // 2. APPLICATION SUR LA PLAGE DE BANDES
-            for (int band = startBand; band <= endBand; band++) {
-                // Optionnel : Tu peux appliquer un léger lissage ici si tu constates
-                // que les coupures entre les groupes de fréquences sont trop brutales.
-                AudioUnitSetParameter(m_EQUnit, (AudioUnitParameterID)band,
-                                      kAudioUnitScope_Global, 0, gainInDecibels, 0);
-            }
- 
-        }
+    // Les mêmes points que dans la fenêtre Effects
+    EqPoint points[kEqMaxPoints];
+    int count = eqLoad(points);
+    eqApply(m_EQUnit, points, count);
 
     // Contourné dans Effects : contourné ici aussi
     UInt32 bypass = [defaults boolForKey:@"EQ_Bypass"] ? 1 : 0;

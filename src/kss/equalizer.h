@@ -3,17 +3,19 @@
 //  KSS-X
 //
 //  Created by Valken on 19.03.2026.
-//  La fenêtre « Effects » : égaliseur, réverbération et volume.
+//  La fenêtre « Effects » : égaliseur paramétrique, réverbération et volume.
 //  Entièrement dessinée en code, il n'y a plus de fichier .xib.
 //
 
 #import <Cocoa/Cocoa.h>
+#import "parametricEQ.h"
 
 @class equalizerView;
 
-@interface equalizer : NSWindowController
+@interface equalizer : NSWindowController <NSWindowDelegate>
 {
     equalizerView *view;
+    NSTimer *spectrumTimer;
 }
 
 @property (nonatomic, weak) id coordinator;
@@ -23,7 +25,9 @@
 - (instancetype)initWithWindowNibName:(NSString *)nibName coordinator:(id)coordinator;
 
 // Appelées par la vue quand un réglage change
-- (void)applyFader:(int)fader value:(float)value;
+- (void)applyPoints:(const EqPoint *)points count:(int)count;
+- (void)applyReverb:(float)value;
+- (void)applyVolume:(float)value;
 - (void)applyBypass:(BOOL)bypass;
 
 @end

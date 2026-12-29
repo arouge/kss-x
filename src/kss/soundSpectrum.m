@@ -111,13 +111,16 @@ static AudioUnit tapped;
     else NSLog(@"Spectre : écoute impossible (%d)", (int)error);
 }
 
-+ (BOOL)readBars:(float *)bars count:(int)count
+static float level[SPECTRUM_SIZE / 2], perHz;
+
+// Analyse le son arrivé depuis la dernière fois, s'il y en a. Renvoie le numéro de l'analyse, 0 : aucune encore.
+static uint32_t analyse(void)
 {
-    static uint32_t seen;
-    static float re[SPECTRUM_SIZE], im[SPECTRUM_SIZE], level[SPECTRUM_SIZE / 2];
+    static uint32_t seen, analysis;
+    static float re[SPECTRUM_SIZE], im[SPECTRUM_SIZE];
     
     uint32_t end = atomic_load_explicit(&written, memory_order_acquire);
-    if (!tapped || end == seen) return NO;
+    if (!tapped || end == seen) return analysis;
     seen = end;
     for (uint32_t i = 0; i < SPECTRUM_SIZE; i++)
     {
@@ -131,10 +134,14 @@ static AudioUnit tapped;
     Float64 rate = 0;
     UInt32 size = sizeof(rate);
     if (AudioUnitGetProperty(tapped, kAudioUnitProperty_SampleRate, kAudioUnitScope_Output, 0, &rate, &size) != noErr || rate < 8000) rate = 44100;
-    float perHz = SPECTRUM_SIZE / (float)rate;
-    
+    perHz = SPECTRUM_SIZE / (float)rate;
+    return ++analysis;
+}
+
+static void fillBars(float *bars, int count, float lowest, float highest)
+{
     // Chaque barre couvre le même intervalle musical, et montre son point le plus fort
-    float ratio = powf(kHighest / kLowest, 1.0f / count), from = kLowest;
+    float ratio = powf(highest / lowest, 1.0f / count), from = lowest;
     for (int bar = 0; bar < count; bar++, from *= ratio)
     {
         float first = from * perHz, last = first * ratio, middle = (first + last) / 2, best = 0.0f;
@@ -145,6 +152,25 @@ static AudioUnit tapped;
         float db = 20.0f * log10f(best + 1e-9f) + kTiltDb * log2f(from * sqrtf(ratio) / 1000.0f);
         bars[bar] = fminf(1.0f, fmaxf(0.0f, (db - kFloorDb) / (kTopDb - kFloorDb)));
     }
+}
+
++ (BOOL)readBars:(float *)bars count:(int)count
+{
+    static uint32_t shown;
+    uint32_t now = analyse();
+    if (now == shown) return NO;
+    shown = now;
+    fillBars(bars, count, kLowest, kHighest);
+    return YES;
+}
+
++ (BOOL)readHeights:(float *)heights count:(int)count from:(float)lowest to:(float)highest
+{
+    static uint32_t shown;
+    uint32_t now = analyse();
+    if (now == shown) return NO;
+    shown = now;
+    fillBars(heights, count, lowest, highest);
     return YES;
 }
 

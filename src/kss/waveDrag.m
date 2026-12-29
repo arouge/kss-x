@@ -1,5 +1,6 @@
 #import "waveDrag.h"
 #import "darkAlert.h"
+#import "parametricEQ.h"
 #import <AudioToolbox/AudioToolbox.h>
 #import <AudioUnit/AudioUnit.h>
 #include <math.h>
@@ -19,7 +20,6 @@ static const BOOL kVoiceDefaults[VoiceOptionCount] = { YES, NO, NO, NO, YES };
 #define DRAG_MOON     42
 #define DRAG_BUSES    (DRAG_MONO + DRAG_MOON)
 #define DRAG_CHANNELS (DRAG_MONO + DRAG_MOON * 2)
-#define DRAG_BANDS    31
 #define DRAG_CHUNK    4096
 #define DRAG_RATE     44100
 
@@ -31,7 +31,8 @@ typedef struct {
     float  volume[DRAG_BUSES];
     float  pan[DRAG_MONO];
     float  balance[DRAG_MOON];
-    float  band[DRAG_BANDS];
+    EqPoint points[kEqMaxPoints];
+    int    pointCount;
     UInt32 bypass;              // 1 : égaliseur contourné
     float  wet, randomize;      // réverbération
     int    psg, scc, opll, opl; // masques : bit à 1 = voie muette
@@ -57,8 +58,7 @@ typedef struct {
         if (bus < DRAG_MONO)
             AudioUnitGetParameter(m_MixerUnit, kMultiChannelMixerParam_Pan, kAudioUnitScope_Input, bus, &settings->pan[bus]);
     }
-    for (int band = 0; band < DRAG_BANDS; band++)
-        AudioUnitGetParameter(m_EQUnit, (AudioUnitParameterID)band, kAudioUnitScope_Global, 0, &settings->band[band]);
+    settings->pointCount = eqLoad(settings->points);
     
     UInt32 size = sizeof(settings->bypass);
     AudioUnitGetProperty(m_EQUnit, kAudioUnitProperty_BypassEffect, kAudioUnitScope_Global, 0, &settings->bypass, &size);
@@ -181,7 +181,8 @@ static BOOL setInput(AudioUnit unit, UInt32 bus, AURenderCallback function, void
 static BOOL openGraph(DragGraph *graph)
 {
     if (!newUnit(&graph->mixer,  kAudioUnitType_Mixer,  kAudioUnitSubType_MultiChannelMixer) ||
-        !newUnit(&graph->eq,     kAudioUnitType_Effect, kAudioUnitSubType_GraphicEQ) ||
+        !newUnit(&graph->eq,     kAudioUnitType_Effect, eqDescription().componentSubType) ||
+        !succeeded(eqPrepare(graph->eq), "points de l'égaliseur") ||
         !newUnit(&graph->reverb, kAudioUnitType_Effect, kAudioUnitSubType_Reverb2)) return NO;
     
     UInt32 buses = DRAG_BUSES, frames = DRAG_CHUNK;
@@ -211,8 +212,7 @@ static BOOL openGraph(DragGraph *graph)
         if (bus < DRAG_MONO)
             AudioUnitSetParameter(graph->mixer, kMultiChannelMixerParam_Pan, kAudioUnitScope_Input, bus, s->pan[bus], 0);
     }
-    for (int band = 0; band < DRAG_BANDS; band++)
-        AudioUnitSetParameter(graph->eq, (AudioUnitParameterID)band, kAudioUnitScope_Global, 0, s->band[band], 0);
+    eqApply(graph->eq, s->points, s->pointCount);
     AudioUnitSetProperty(graph->eq, kAudioUnitProperty_BypassEffect, kAudioUnitScope_Global, 0, &s->bypass, sizeof(s->bypass));
     AudioUnitSetParameter(graph->reverb, kReverb2Param_RandomizeReflections, kAudioUnitScope_Global, 0, s->randomize, 0);
     AudioUnitSetParameter(graph->reverb, kReverb2Param_DryWetMix, kAudioUnitScope_Global, 0, s->wet, 0);
@@ -537,6 +537,7 @@ static BOOL openEffect(AudioUnit *unit, OSType subType, AURenderCallback input, 
 {
     UInt32 frames = DRAG_CHUNK;
     return newUnit(unit, kAudioUnitType_Effect, subType) &&
+           (subType != eqDescription().componentSubType || succeeded(eqPrepare(*unit), "points de l'égaliseur")) &&
            setFormat(*unit, kAudioUnitScope_Input, 0, 2) && setFormat(*unit, kAudioUnitScope_Output, 0, 2) &&
            setInput(*unit, 0, input, effects) &&
            succeeded(AudioUnitSetProperty(*unit, kAudioUnitProperty_MaximumFramesPerSlice, kAudioUnitScope_Global, 0,
@@ -561,14 +562,13 @@ static VoiceEffects *openEffects(const DragSettings *s, BOOL eq, BOOL reverb)
 {
     VoiceEffects *effects = calloc(1, sizeof(VoiceEffects));
     if (!effects) return NULL;
-    if ((eq && !openEffect(&effects->eq, kAudioUnitSubType_GraphicEQ, feedVoice, effects)) ||
+    if ((eq && !openEffect(&effects->eq, eqDescription().componentSubType, feedVoice, effects)) ||
         (reverb && !openEffect(&effects->reverb, kAudioUnitSubType_Reverb2, eq ? feedVoiceReverb : feedVoice, effects)))
     {
         closeEffects(effects);
         return NULL;
     }
-    if (eq) for (int band = 0; band < DRAG_BANDS; band++)
-        AudioUnitSetParameter(effects->eq, (AudioUnitParameterID)band, kAudioUnitScope_Global, 0, s->band[band], 0);
+    if (eq) eqApply(effects->eq, s->points, s->pointCount);
     if (reverb)
     {
         AudioUnitSetParameter(effects->reverb, kReverb2Param_RandomizeReflections, kAudioUnitScope_Global, 0, s->randomize, 0);

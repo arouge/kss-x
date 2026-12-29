@@ -123,7 +123,7 @@ static void CheckError(OSStatus error, const char *operation)
         
         // 1. Décrire les nœuds
         AudioComponentDescription mixerDesc  = {kAudioUnitType_Mixer,  kAudioUnitSubType_MultiChannelMixer, kAudioUnitManufacturer_Apple, 0, 0};
-        AudioComponentDescription eqDesc     = {kAudioUnitType_Effect, kAudioUnitSubType_GraphicEQ,         kAudioUnitManufacturer_Apple, 0, 0};
+        AudioComponentDescription eqDesc     = eqDescription();
         AudioComponentDescription reverbDesc = {kAudioUnitType_Effect, kAudioUnitSubType_Reverb2,           kAudioUnitManufacturer_Apple, 0, 0};
         AudioComponentDescription outputDesc = {kAudioUnitType_Output, kAudioUnitSubType_HALOutput,         kAudioUnitManufacturer_Apple, 0, 0};
         
@@ -140,6 +140,9 @@ static void CheckError(OSStatus error, const char *operation)
         CheckError(AUGraphNodeInfo(m_Graph, m_EQNode,     NULL, &m_EQUnit),     "Get EQUnit failed");
         CheckError(AUGraphNodeInfo(m_Graph, m_ReverbNode, NULL, &m_ReverbUnit), "Get ReverbUnit failed");
         CheckError(AUGraphNodeInfo(m_Graph, m_MixerNode,  NULL, &m_MixerUnit),  "Get MixerUnit failed");
+        
+        // Le nombre de points de l'égaliseur se choisit avant l'initialisation
+        CheckError(eqPrepare(m_EQUnit), "Set EQ Points failed");
         
         // 4. Périphérique de sortie par défaut
         AudioDeviceID defaultDevice = kAudioObjectUnknown;
@@ -348,16 +351,9 @@ static void CheckError(OSStatus error, const char *operation)
 }
 
 // ---------------------------------------------------------------------------
-- (void)setEqualizerGain:(id)gain forSliderIndex:(int)index
+- (void)setEqualizerPoints:(const EqPoint *)points count:(int)count
 {
-    AudioUnitSetParameter(m_EQUnit, (AudioUnitParameterID)index,
-                          kAudioUnitScope_Global, 0, [gain floatValue], 0);
-}
-
-- (void)setEQGain:(float)gain forBand:(UInt32)bandIndex
-{
-    AudioUnitSetParameter(m_EQUnit, (AudioUnitParameterID)bandIndex,
-                          kAudioUnitScope_Global, 0, gain, 0);
+    eqApply(m_EQUnit, points, count);
 }
 
 - (void)volumeChange:(id)volume

@@ -1,6 +1,7 @@
 #import <Cocoa/Cocoa.h>
 #include <AudioUnit/AudioUnit.h>
 #include <AudioToolbox/AudioToolbox.h>
+#import "parametricEQ.h"
 
 @interface CAOutputUnit : NSObject {
 
@@ -38,8 +39,7 @@
 - (ComponentResult)setDesiredFormat:(AudioStreamBasicDescription)desiredFormat;
 - (void)matchFormat;
 - (void)volumeChange:(id)volume;
-- (void)setEqualizerGain:(id)gain forSliderIndex:(int)index;
-- (void)setEQGain:(float)gain forBand:(UInt32)bandIndex;
+- (void)setEqualizerPoints:(const EqPoint *)points count:(int)count;
 - (void)setEqualizerEnabled:(id)status;
 - (void)setReverbWetness:(id)wetness;
 - (void)setOutputDevice:(AudioDeviceID)deviceID;
