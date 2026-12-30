@@ -574,6 +574,17 @@ int ROUTE_program_like(int instrument) {
   return program[instrument < 1 ? 0 : instrument > 15 ? 14 : instrument - 1];
 }
 
+int ROUTE_program_of_tone(int tone) {
+  int program, z;
+  if (tone < 0 || tone > 383)
+    return 0;
+  for (program = 1; program <= 128; program++) /* plusieurs se partagent un sample : le premier est l'instrument d'origine */
+    for (z = kFirstZone[program - 1]; z < kFirstZone[program]; z++)
+      if (kZones[z].tone == tone)
+        return program;
+  return kTuning[tone] == -32768 ? -1 : 0;
+}
+
 int ROUTE_read_instrument(const VM *vm, int track, ROUTE_SOUND *out, int *nearest) {
   static const uint8_t slope[4] = {0, 2, 1, 3};
   ROUTE_SOUND sound;

@@ -60,12 +60,13 @@ typedef struct {
 typedef struct {
     float hz;           // note entendue, 0 si inconnue ou si la voie n'a pas encore servi
     int   instrument;   // OPLL : 0 à 15, 16 et plus pour la batterie ; -1 sur l'OPL
-    int   additive;     // OPL : 1 si les deux opérateurs s'additionnent
     int   mod, car;     // multiples de fréquence, en demis (1 = moitié, 2 = une fois...)
     float sampleRate;   // ADPCM, en Hz
     int   fourOp;       // MoonSound : 1 première voie d'un son à 4 opérateurs, 2 voie qu'il occupe
     int   sample;       // ondes : numéro de l'échantillon + 1, 0 si la voie n'a pas encore servi
     float ratio;        // ondes : vitesse de lecture, sans unité
+    int   track;        // son numéro dans la baie de brassage
+    int   patched;      // un câble y arrive : 1, ou -1 si elle se tait parce que ses notes sont parties ailleurs
 } DeskFmState;
 
 #define SCOPE_POINTS 48
@@ -98,6 +99,17 @@ typedef struct {
     int source = [patchBay sourceOfTrack:track];
     if (source == track) return NO;
     *hz = source < 0 ? 0.0f : KSSPLAY_get_note(kssplay, source, NULL);
+    return YES;
+}
+
+// La même chose pour une voie FM ou d'ondes : ce que le morceau avait prévu pour elle ne la concerne plus
+- (BOOL)deskPatched:(int)track state:(DeskFmState *)state
+{
+    memset(state, 0, sizeof(*state));
+    state->instrument = -1;
+    state->track = track;
+    if (![self deskPatched:track hz:&state->hz]) return NO;
+    state->patched = [patchBay sourceOfTrack:track] < 0 ? -1 : 1;
     return YES;
 }
 
@@ -163,31 +175,29 @@ static float fmPitch(float base, int mod, int car)
 {
     const OPLL *opll = kssplay->vm->opll;
     int high = opll->reg[0x20 + voice], fnum = opll->reg[0x10 + voice] | (high & 1) << 8;
-    memset(state, 0, sizeof(*state));
+    if ([self deskPatched:ROUTE_OPLL + voice state:state]) return;
     state->instrument = opll->patch_number[voice];
     state->mod = doubledMultiple(opll->slot[voice * 2].patch->ML);
     state->car = doubledMultiple(opll->slot[voice * 2 + 1].patch->ML);
     if (state->instrument <= 15)
         state->hz = fmPitch(fnum * (3579545.0f / 72) / (1 << (19 - (high >> 1 & 7))), state->mod, state->car);
-    [self deskPatched:ROUTE_OPLL + voice hz:&state->hz];
 }
 
 - (void)deskOplState:(DeskFmState *)state voice:(int)voice
 {
     const OPL *opl = kssplay->vm->opl;
-    memset(state, 0, sizeof(*state));
-    state->instrument = -1;
     if (voice == 9)
     {
+        memset(state, 0, sizeof(*state));
+        state->instrument = -1;
         state->sampleRate = (opl->reg[0x10] | opl->reg[0x11] << 8) / 65536.0f * (3579545.0f / 72);
         return;
     }
+    if ([self deskPatched:ROUTE_OPL + voice state:state]) return;
     int high = opl->reg[0xB0 + voice], fnum = opl->reg[0xA0 + voice] | (high & 3) << 8;
-    state->additive = opl->ch[voice]->alg ? 1 : 0;
     state->mod = doubledMultiple(opl->ch[voice]->mod->patch->ML);
     state->car = doubledMultiple(opl->ch[voice]->car->patch->ML);
     state->hz = fmPitch(fnum * (3579545.0f / 72) / (1 << (20 - (high >> 2 & 7))), state->mod, state->car);
-    [self deskPatched:ROUTE_OPL + voice hz:&state->hz];
 }
 
 - (void)deskMoonFmState:(DeskFmState *)state voice:(int)voice
@@ -196,8 +206,7 @@ static float fmPitch(float base, int mod, int car)
     const uint8_t *all = kssplay->vm->opl4->fm_reg, *reg = all + (voice < 9 ? 0 : 0x100);
     int channel = voice % 9, op = firstOperator[channel];
 
-    memset(state, 0, sizeof(*state));
-    state->instrument = -1;
+    if ([self deskPatched:ROUTE_MOON + voice state:state]) return;
     if (voice >= 6 && voice < 9 && (all[0xBD] & 0x20)) // batterie FM
     {
         state->instrument = 16;
@@ -206,7 +215,6 @@ static float fmPitch(float base, int mod, int car)
 
     state->mod = doubledMultiple(reg[0x20 + op]);
     state->car = doubledMultiple(reg[0x23 + op]);
-    state->additive = reg[0xC0 + channel] & 1;
     int common = commonDivisor(state->mod, state->car);
 
     // Sons à 4 opérateurs : les voies vont par paires, 0 et 3, 1 et 4, 2 et 5 dans chaque moitié
@@ -219,7 +227,6 @@ static float fmPitch(float base, int mod, int car)
     }
     int high = reg[0xB0 + channel], fnum = reg[0xA0 + channel] | (high & 3) << 8;
     state->hz = fnum * (33868800.0f / 684) / (1 << (20 - (high >> 2 & 7))) * common / 2.0f;
-    [self deskPatched:ROUTE_MOON + voice hz:&state->hz];
 }
 
 - (void)deskMoonWaveState:(DeskFmState *)state voice:(int)voice
@@ -229,9 +236,7 @@ static float fmPitch(float base, int mod, int car)
     int octave = high >> 4, fnum = (high & 7) << 7 | low >> 1;
     if (octave > 7) octave -= 16;
 
-    memset(state, 0, sizeof(*state));
-    state->instrument = -1;
-    if ([patchBay sourceOfTrack:ROUTE_WAVE + voice] != ROUTE_WAVE + voice) return; // un sample de la baie de brassage
+    if ([self deskPatched:ROUTE_WAVE + voice state:state]) return;
     if (!kssplay->vm->opl4->active || (!low && !high)) return;
     state->sample = ((low & 1) << 8 | reg[0x08 + voice]) + 1;
     state->ratio = ldexpf(1.0f + fnum / 1024.0f, octave);
@@ -901,24 +906,26 @@ static float psgHz(const DeskPsgState *state, float *toneHz, float *envHz)
 - (BOOL)isOpaque { return YES; }
 - (NSView *)hitTest:(NSPoint)point { return nil; }
 
-static NSString *multipleText(int doubled)
-{
-    return doubled == 1 ? @"\u00BD" : [NSString stringWithFormat:@"%d", doubled / 2];
-}
-
+// Le nom de l'instrument, coupé s'il ne tient pas dans le cadre
 - (NSString *)titleOf:(const DeskFmState *)state
 {
-    static NSString * const names[16] = { @"User", @"Violin", @"Guitar", @"Piano", @"Flute", @"Clarinet", @"Oboe", @"Trumpet",
-                                          @"Organ", @"Horn", @"Synth", @"Harpsich.", @"Vibraph.", @"Syn Bass", @"Ac Bass", @"El Guitar" };
+    if (state->patched) return state->patched < 0 ? @"" : [patchBay instrumentOfTrack:state->track];
     if (state->sampleRate > 0.0f) return [NSString stringWithFormat:@"%.1f kHz", state->sampleRate / 1000.0f];
     if (state->instrument > 15) return L(@"Drums");
     if (state->sample > 384) return [NSString stringWithFormat:@"RAM %d", state->sample - 385]; // déposé par le morceau
-    if (state->sample > 0) return [NSString stringWithFormat:@"ROM %d", state->sample - 1];
-    if (state->fourOp == 2) return @"(4-OP)";
-    if (state->hz <= 0.0f) return @"";
-    if (state->instrument >= 0) return L(names[state->instrument]);
-    if (state->fourOp) return @"4-OP";
-    return [NSString stringWithFormat:@"%@ %@:%@", state->additive ? @"ADD" : @"FM", multipleText(state->mod), multipleText(state->car)];
+    if (state->sample > 0) return [patchBay instrumentOfTone:state->sample - 1];
+    if (state->fourOp == 2) return @"(4-OP)"; // ses opérateurs servent à une autre voie
+    return state->hz > 0.0f ? [patchBay instrumentOfTrack:state->track] : @"";
+}
+
+- (NSString *)fit:(NSString *)text
+{
+    NSDictionary *style = [NSDictionary dictionaryWithObject:[NSFont systemFontOfSize:9] forKey:NSFontAttributeName];
+    CGFloat width = [self bounds].size.width - 1;
+    if ([text sizeWithAttributes:style].width <= width) return text;
+    while ([text length] > 2 && [[text stringByAppendingString:@"\u2026"] sizeWithAttributes:style].width > width)
+        text = [text substringToIndex:[text length] - 1];
+    return [text stringByAppendingString:@"\u2026"];
 }
 
 - (void)showBus:(int)bus state:(const DeskFmState *)state engine:(kssObject *)engine dim:(BOOL)newDim
@@ -930,7 +937,7 @@ static NSString *multipleText(int doubled)
     BOOL silent = YES;
     for (int i = 0; i < SCOPE_POINTS; i++) if (newPoints[i]) silent = NO;
     int newNote = silent ? -1 : noteOfHz(state->hz);
-    NSString *newTitle = titled ? [self titleOf:state] : @"";
+    NSString *newTitle = titled ? [self fit:[self titleOf:state]] : @"";
 
     if (newDim == dim && newNote == note && [newTitle isEqualToString:title] && memcmp(points, newPoints, sizeof(points)) == 0) return;
     memcpy(points, newPoints, sizeof(points));
@@ -1592,7 +1599,7 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
                 default:         [engine deskMoonWaveState:now voice:voice];
             }
             DeskFmState shown = fmLog[oldest][v];
-            if (g == DeskMoonWave) shown.hz = [self pitchOfSample:&shown];
+            if (g == DeskMoonWave && !shown.patched) shown.hz = [self pitchOfSample:&shown];
 
             const DeskStrip *s = &strips[strip];
             [scopes[v] showBus:(int)[self busOfStrip:strip] state:&shown engine:engine dim:(!s->on || s->silenced)];

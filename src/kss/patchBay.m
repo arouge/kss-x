@@ -333,6 +333,30 @@ static const char * const kPrograms[128] = {
     "Guitar Fret Noise", "Breath Noise", "Seashore", "Bird Tweet", "Telephone Ring", "Helicopter", "Applause", "Gun Shot",
 };
 
+// Les mêmes, pour les tranches étroites de la table de mixage
+static const char * const kShortPrograms[128] = {
+    "Piano", "Bright Pno", "E. Grand", "HonkyTonk", "E.Piano 1", "E.Piano 2", "Harpsich.", "Clavinet",
+    "Celesta", "Glocken.", "Music Box", "Vibraph.", "Marimba", "Xylophone", "Tub. Bell", "Dulcimer",
+    "Drawbar", "Perc. Org.", "Rock Org.", "Church O.", "Reed Org.", "Accordion", "Harmonica", "Tango Acc.",
+    "Nylon Gtr", "Steel Gtr", "Jazz Gtr", "Clean Gtr", "Muted Gtr", "Overdrive", "Distort.", "Harmonics",
+    "Ac. Bass", "Fing. Bass", "Pick Bass", "Fretless", "Slap B. 1", "Slap B. 2", "Syn. B. 1", "Syn. B. 2",
+    "Violin", "Viola", "Cello", "Contrab.", "Trem. Str.", "Pizzicato", "Harp", "Timpani",
+    "Strings", "Slow Str.", "Syn. Str.1", "Syn. Str.2", "Choir", "Oohs", "Syn. Voice", "Orch. Hit",
+    "Trumpet", "Trombone", "Tuba", "Muted Tpt", "Fr. Horns", "Brass", "Syn. Br. 1", "Syn. Br. 2",
+    "Sop. Sax", "Alto Sax", "Tenor Sax", "Bari. Sax", "Oboe", "Eng. Horn", "Bassoon", "Clarinet",
+    "Piccolo", "Flute", "Recorder", "Pan Flute", "Bottle", "Shakuh.", "Whistle", "Ocarina",
+    "Sq. Lead", "Saw Lead", "Calliope", "Chiffer", "Charang", "Voice Ld.", "5ths Lead", "Bass+Lead",
+    "New Age", "Warm Pad", "Polysynth", "Choir Pad", "Bowed Pad", "Metallic", "Halo Pad", "Sweep Pad",
+    "Ice Rain", "Soundtrk.", "Crystal", "Atmosph.", "Bright.", "Goblins", "Echoes", "Sci-Fi",
+    "Sitar", "Banjo", "Shamisen", "Koto", "Kalimba", "Bagpipe", "Fiddle", "Shanai",
+    "Tinkle", "Agogo", "Steel Dr.", "Woodblock", "Taiko", "Mel. Tom", "Syn. Drum", "Rev. Cym.",
+    "Fret Nse.", "Breath", "Seashore", "Bird", "Telephone", "Helicopt.", "Applause", "Gun Shot",
+};
+
+// Les 15 instruments de l'OPLL, et le sien
+static NSString * const kFmNames[16] = { @"User", @"Violin", @"Guitar", @"Piano", @"Flute", @"Clarinet", @"Oboe", @"Trumpet",
+                                         @"Organ", @"Horn", @"Synth", @"Harpsich.", @"Vibraph.", @"Syn Bass", @"Ac Bass", @"El Guitar" };
+
 // ---------------------------------------------------------------------------
 // Les samples
 // ---------------------------------------------------------------------------
@@ -1839,8 +1863,6 @@ static void shapeWave(int shape, int8_t *wave)
 
 - (void)drawSide
 {
-    static NSString * const names[16] = { @"User", @"Violin", @"Guitar", @"Piano", @"Flute", @"Clarinet", @"Oboe", @"Trumpet",
-                                          @"Organ", @"Horn", @"Synth", @"Harpsich.", @"Vibraph.", @"Syn Bass", @"Ac Bass", @"El Guitar" };
     fillRound(NSMakeRect(kSideX, kSideY, kSideW, sideHeight()), 8, rgb(0x23272d, 1));
     if (chosen < 0)
     {
@@ -1880,7 +1902,7 @@ static void shapeWave(int shape, int8_t *wave)
             case KnobFollow:     title = L(@"FOLLOW"); lit = mode == SoundFollow; break;
             case KnobCustom:     title = L(@"CUSTOM|sound"); lit = mode == SoundCustom; break;
             case KnobOctave:     title = k->index ? [NSString stringWithFormat:@"%+d", k->index] : @"0"; lit = sound->octave == k->index && !k->off; break;
-            case KnobInstrument: title = L(names[k->index]); lit = mode && instrument == k->index; break;
+            case KnobInstrument: title = L(kFmNames[k->index]); lit = mode && instrument == k->index; break;
             case KnobAdditive:   title = L(@"ADDITIVE"); lit = mode && sound->additive; break;
             case KnobDevice:     title = shorten(midis[chosen - ROUTE_MIDI].name, 10, r.size.width - 20); break;
             case KnobChannel:    title = k->index < 0 ? @"\u2212" : @"+"; break;
@@ -2381,6 +2403,44 @@ static NSPoint pointOn(NSPoint a, NSPoint c1, NSPoint c2, NSPoint b, CGFloat t)
     int from = sourceOf(track);
     int to = targetOf(track);
     return from >= 0 ? from : to >= 0 && !isMissing(to) ? -1 : track;
+}
+
+// Un son FM du morceau n'a pas de nom : on dit de quel instrument de l'OPLL il est le plus proche
+static NSString *fmNameOf(int track)
+{
+    int nearest = 0, number = [bayEngine patchInstrument:track sound:NULL nearest:&nearest];
+    if (number < 0) return nil;
+    if (number > 0 || track < ROUTE_OPL) return L(kFmNames[number & 15]);
+    return [@"~" stringByAppendingString:L(kFmNames[nearest & 15])];
+}
+
++ (NSString *)instrumentOfTrack:(int)track
+{
+    if (!bayEngine || track < ROUTE_OPLL || track >= ROUTE_MIDI) return @"";
+    const BOOL patched = !bypassed && sourceOf(track) >= 0;
+    const int mode = patched ? modeOf(track) : SoundSong;
+    if (isFm(track))
+    {
+        if (mode == SoundCustom) return L(kFmNames[instruments[track] & 15]);
+        NSString *name = fmNameOf(mode == SoundFollow ? sourceOf(track) : track);
+        if (name || !patched) return name ? name : @"";
+        // Le morceau ne donne aucun son à cette piste : kssroute.c en a un tout prêt pour chaque voie
+        int voice = track - (track >= ROUTE_MOON ? ROUTE_MOON : track >= ROUTE_OPL ? ROUTE_OPL : ROUTE_OPLL);
+        return L(kFmNames[voice % 15 + 1]);
+    }
+    if (!patched) return @"";
+    if (isKit(track)) return L(@"Drums");
+    int program = programOf(track);
+    if (program) return [NSString stringWithUTF8String:kShortPrograms[program - 1]];
+    NSString *path = mode == SoundCustom && setup.sound[track].sample ? samplePaths[track - ROUTE_WAVE] : nil;
+    return path ? [[path lastPathComponent] stringByDeletingPathExtension] : @"";
+}
+
++ (NSString *)instrumentOfTone:(int)tone
+{
+    int program = ROUTE_program_of_tone(tone);
+    if (program > 0) return [NSString stringWithUTF8String:kShortPrograms[program - 1]];
+    return program < 0 ? L(@"Drums") : [NSString stringWithFormat:@"ROM %d", tone];
 }
 
 - (id)init

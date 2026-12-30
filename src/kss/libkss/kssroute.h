@@ -100,6 +100,9 @@ int ROUTE_read_instrument(const VM *vm, int track, ROUTE_SOUND *sound, int *near
 /* L'instrument General MIDI (1-128) qui ressemble à un instrument de l'OPLL (1-15) */
 int ROUTE_program_like(int instrument);
 
+/* L'instrument General MIDI (1-128) auquel sert un sample de la ROM d'ondes (0-383), -1 pour une percussion, 0 si on ne sait pas */
+int ROUTE_program_of_tone(int tone);
+
 /* L'onde que joue une voie du SCC quand le morceau ne lui en donne pas */
 void ROUTE_default_wave(int channel, int8_t wave[32]);
 

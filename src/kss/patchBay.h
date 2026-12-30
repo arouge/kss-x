@@ -24,4 +24,9 @@
 // D'où vient ce que joue une piste : elle-même, une autre, ou -1 si elle se tait. Les numéros sont ceux de kssroute.h.
 + (int)sourceOfTrack:(int)track;
 
+// Le nom de l'instrument que joue une voie FM ou d'ondes : celui de la baie si un câble y arrive, sinon celui du morceau
++ (NSString *)instrumentOfTrack:(int)track;
+// Celui d'un sample de la ROM de la MoonSound
++ (NSString *)instrumentOfTone:(int)tone;
+
 @end
