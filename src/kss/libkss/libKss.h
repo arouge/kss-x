@@ -14,6 +14,11 @@ static inline float kssFadeGain(long long frame, int songTime, int fadeTime)
     return left > 0.0f ? left * left : 0.0f; // au carré : l'oreille entend une descente régulière
 }
 
+// Ce que le coordinateur reçoit
+@interface NSObject (kssCoordinator)
+- (void)songMoved:(int)seconds; // après seekTo:
+@end
+
 @interface kssObject : NSObject
 {
     // Cette constante est utilisee pour convertir un short en float.
@@ -136,6 +141,9 @@ static inline float kssFadeGain(long long frame, int songTime, int fadeTime)
 - (void)setVdpSpeed:(NSInteger)vdpSpeed;
 //- (void)resetSong;
 - (void)setSongTime:(int)songTime;   // en secondes. 0 : sans limite
+
+// Va à cet instant du morceau. Rend la main tout de suite ; le coordinateur reçoit songMoved: à l'arrivée.
+- (void)seekTo:(int)seconds;
 
 - (NSString *)kssFile;
 - (BOOL)setKssFile:(NSString *)kssFile;

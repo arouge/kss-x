@@ -52,6 +52,7 @@
 
 - (void)timeUpdated;                    // appelé chaque seconde par le moteur
 - (void)resetTime;
+- (void)songMoved:(int)seconds;         // le morceau est arrivé où la barre l'a envoyé
 - (int)aleatoire:(int)max;
 
 @end

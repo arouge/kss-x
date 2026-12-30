@@ -773,6 +773,7 @@ static OSStatus exportRenderCallback(void *inRefCon,
         else
         {
             KSSPLAY_set_data(kssplay, kss);
+            kssplay->vsync_freq = 0; // chaque morceau reprend sa propre vitesse, 50 ou 60 Hz
             KSSPLAY_reset(kssplay, [[track objectForKey:@"trackNumber"] intValue], 0);
             
             // La réverbération du morceau précédent ne doit pas déborder sur celui-ci

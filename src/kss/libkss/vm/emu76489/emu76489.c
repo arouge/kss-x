@@ -8,6 +8,9 @@
   2004 06-07 : Version 1.20 -- Improved the noise emulation.
   2015 12-13 : Version 1.21 -- Changed own integer types to C99 stdint.h types.
   2016 09-06 : Version 1.22 -- Support per-channel output.
+  2026 07-22 : Version 1.23 -- Added save/load state functionality.
+  2026 11-30 : Version 1.24 -- Fixed the noise period when driven by tone 3 (issue#1).
+                               Fixed the pitch error at quality 1 (issue#2).
 
   References: 
     SN76489 data sheet   
@@ -15,10 +18,10 @@
     sn76489.txt -- from http://www.smspower.org/
 
 *****************************************************************************/
-#import <stdio.h>
-#import <stdlib.h>
-#import <string.h>
-#import "emu76489.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "emu76489.h"
 
 static uint32_t voltbl[16] = {
   0xff, 0xcb, 0xa1, 0x80, 0x65, 0x50, 0x40, 0x33, 0x28, 0x20, 0x19, 0x14, 0x10, 0x0c, 0x0a, 0x00
@@ -32,8 +35,9 @@ internal_refresh (SNG * sng)
   if (sng->quality)
   {
     sng->base_incr = 1 << GETA_BITS;
-    sng->realstep = (uint32_t) ((1 << 31) / sng->rate);
-    sng->sngstep = (uint32_t) ((1 << 31) / (sng->clk / 16));
+    /* Exact integer ratio: one output sample = clk units, one SNG step (clk/16) = rate*16 units. */
+    sng->realstep = sng->clk;
+    sng->sngstep = sng->rate * 16;
     sng->sngtime = 0;
   }
   else
@@ -178,7 +182,7 @@ update_output (SNG * sng)
 
   /* Noise */
   sng->noise_count += incr;
-  if (sng->noise_count & 0x100)
+  if (sng->noise_count & 0x400)
   {
     if (sng->noise_mode) /* White */
       sng->noise_seed = (sng->noise_seed>>1) | (parity(sng->noise_seed&0x0009)<<15);
@@ -300,4 +304,12 @@ void
 SNG_writeGGIO(SNG *sng, uint32_t val)
 {
   sng->stereo = val;
+}
+
+int SNG_save_state(SNG *sng, uint8_t *out) {
+  if (out) memcpy(out, sng, sizeof(SNG));
+  return (int)sizeof(SNG);
+}
+void SNG_load_state(SNG *sng, const uint8_t *in, int size) {
+  if (size >= (int)sizeof(SNG)) memcpy(sng, in, sizeof(SNG)); /* scalar-only state */
 }

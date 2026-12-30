@@ -9,6 +9,7 @@
 #include "kss/kss.h"
 #include "vm/vm.h"
 #include "kssroute.h"
+#include "vgm.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -38,6 +39,7 @@ struct tagKSSPLAY {
   uint32_t step;
   uint32_t step_rest;
   uint32_t step_left;
+  int32_t step_over; /* KSS-X : cycles exécutés en trop la fois d'avant */
 
   int32_t master_volume;
   int32_t device_volume[EDSC_MAX];
@@ -66,6 +68,8 @@ struct tagKSSPLAY {
 
   ROUTER *router;           /* KSS-X : voir kssroute.h */
   uint32_t channel_mask[ROUTE_DEVICES]; /* PSG, SCC, OPLL, OPL, MoonSound FM et Wave : ce que l'utilisateur a coupe */
+
+  VGM_STATE vgm;            /* KSS-X : voir vgm.h */
 };
 
 /**
@@ -126,6 +130,11 @@ void KSSPLAY_reset(KSSPLAY *, uint32_t song, uint32_t cpu_speed);
 /* Calcurate wave samples as int16 array */
 void KSSPLAY_calc(KSSPLAY *, int16_t *buf, uint32_t length);
 
+/* KSS-X : avance de length échantillons sans calculer le son, pour se déplacer dans un morceau. Il en reste à calculer vraiment
+   KSSPLAY_WARM_UP secondes avant l'arrivée, pour que les notes tenues en soient au bon point de leur enveloppe. */
+#define KSSPLAY_WARM_UP 2
+void KSSPLAY_skip(KSSPLAY *kssplay, uint32_t length);
+
 /* Calcurate samples internally. No output is generated. */
 void KSSPLAY_calc_silent(KSSPLAY *, uint32_t length);
 
@@ -161,6 +170,9 @@ float KSSPLAY_get_note(KSSPLAY *kssplay, int track, float *level);
 
 /* Voir ROUTE_drum_levels */
 void KSSPLAY_get_drums(KSSPLAY *kssplay, float level[ROUTE_DRUMS]);
+
+/* Voir ROUTER_noise_levels */
+void KSSPLAY_get_noise_drums(KSSPLAY *kssplay, float level[ROUTE_DRUMS]);
 
 /* 1 : la ROM d'ondes est la, donc ses instruments aussi */
 int KSSPLAY_has_opl4_rom(KSSPLAY *kssplay);

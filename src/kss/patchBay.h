@@ -18,11 +18,17 @@
 // À appeler une fois, après [mixingDesk installWithEngine:]. Remet les câbles de la dernière fois et ajoute la ligne au menu Fenêtre.
 + (void)installWithEngine:(kssObject *)engine;
 
+// Au lancement : la rouvre si elle est dans la liste des fenêtres de la dernière fois
++ (void)reopen:(NSArray *)names;
+
 // Les câbles et les sons en service, pour l'export et le glisser, sans les appareils MIDI. Aucun câble si la baie est contournée.
 + (void)readRoutes:(ROUTES *)routes;
 
 // D'où vient ce que joue une piste : elle-même, une autre, ou -1 si elle se tait. Les numéros sont ceux de kssroute.h.
 + (int)sourceOfTrack:(int)track;
+
+// Le bruit du PSG est parti par son câble : ses trois voies n'en font plus
++ (BOOL)takesNoise;
 
 // Le nom de l'instrument que joue une voie FM ou d'ondes : celui de la baie si un câble y arrive, sinon celui du morceau
 + (NSString *)instrumentOfTrack:(int)track;

@@ -13,8 +13,10 @@ extern NSString * const kssMidiChanged;
 + (NSArray *)devices;
 
 // channel : 1 à 16. program : 1 à 128, ou 0 pour ne rien changer sur l'appareil. volume : 0 à 127
+// bank : MSB * 128 + LSB, envoyée avec le son, ou -1 pour n'en envoyer aucune
+// follow : le morceau choisit les sons à mesure ; program n'est alors que celui du début
 // name sert à retrouver un appareil dont l'id a changé. nil : la place est libre
-+ (void)setSlot:(int)slot device:(int)identifier name:(NSString *)name channel:(int)channel program:(int)program volume:(int)volume;
++ (void)setSlot:(int)slot device:(int)identifier name:(NSString *)name channel:(int)channel bank:(int)bank program:(int)program follow:(BOOL)follow volume:(int)volume;
 + (BOOL)isPresent:(int)slot;
 
 + (void)playEvents:(const ROUTE_EVENT *)events count:(int)count from:(uint64_t)hostTime; // hostTime : celui de l'échantillon 0

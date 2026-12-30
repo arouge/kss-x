@@ -8,6 +8,7 @@
 
 #import "m3uParser.h"
 #import "KSSArchive.h"
+#include "vgm.h"
 
 @implementation m3uParser
 
@@ -34,6 +35,52 @@
     title = [title stringByReplacingOccurrencesOfString:@":" withString:@"-"];
     if ([title length] > 80) title = [title substringToIndex:[title rangeOfComposedCharacterSequenceAtIndex:80].location];
     return [NSString stringWithFormat:@"%0*d-%@", count > 99 ? 3 : 2, (int)number, title];
+}
+
++ (BOOL)isVgm:(NSString *)path
+{
+    NSString *extension = [[path pathExtension] lowercaseString];
+    return [extension isEqualToString:@"vgm"] || [extension isEqualToString:@"vgz"];
+}
+
+- (void)dealloc
+{
+    [skipped release];
+    [super dealloc];
+}
+
+- (NSArray *)skipped { return skipped; }
+
+// title, seconds et fade : ce que dit la liste, nil, 0 et -1 si elle ne dit rien. Renvoie nil si KSS-X ne peut pas jouer ce morceau.
+- (NSMutableDictionary *)vgmTrack:(NSString *)path title:(NSString *)title seconds:(int)seconds fade:(int)fade
+{
+    VGM_INFO info;
+    if (!VGM_read_info([path UTF8String], &info))
+    {
+        NSLog(@"KSS-X : morceau laissé de côté : %@ (%s)", path, info.chip ? info.chip : "illisible");
+        if (skipped == nil) skipped = [[NSMutableArray alloc] init];
+        [skipped addObject:info.chip ? [NSString stringWithUTF8String:info.chip] : @""];
+        return nil;
+    }
+    if ([title length] == 0) title = [NSString stringWithUTF8String:info.title];
+    if ([title length] == 0) title = [[path lastPathComponent] stringByDeletingPathExtension];
+    // Un morceau qui tourne : deux tours, puis un fondu. Un jingle : jusqu'à sa fin, qui est la vraie.
+    if (seconds <= 0) seconds = (int)MIN(ceil(info.seconds + info.loop), 24 * 3600);
+    if (fade < 0) fade = info.loop > 0 ? 5 : 0;
+    return [NSMutableDictionary dictionaryWithObjectsAndKeys:
+            @"1", @"fileActivated", path, @"fileLocation", @"VGM", @"fileType", @"0", @"trackNumber", title, @"trackTitle",
+            [NSNumber numberWithInt:seconds], @"trackDuration", @"0", @"trackLoopTime", [NSNumber numberWithInt:fade], @"trackFadeOut", nil];
+}
+
+- (NSMutableArray *)listOfVgm:(NSArray *)paths
+{
+    NSMutableArray *list = [NSMutableArray array];
+    for (NSString *path in paths)
+    {
+        NSDictionary *track = [self vgmTrack:path title:nil seconds:0 fade:-1];
+        if (track) [list addObject:track];
+    }
+    return list;
 }
 
 // Découpe aux virgules. "\," est une vraie virgule et "\\" une vraie barre, dans un titre par exemple.
@@ -100,6 +147,11 @@
             file = [line substringToIndex:separator.location];
             fields = [self splitFields:[line substringFromIndex:NSMaxRange(separator)]];
         }
+        else if ([m3uParser isVgm:line]) // un nom de fichier seul, avec ses virgules
+        {
+            file = line;
+            fields = [NSMutableArray array];
+        }
         else
         {
             fields = [self splitFields:line];
@@ -130,6 +182,14 @@
             unsigned int number = 0;
             [[NSScanner scannerWithString:[track substringFromIndex:1]] scanHexInt:&number];
             track = [[NSNumber numberWithUnsignedInt:number] stringValue];
+        }
+        
+        if ([m3uParser isVgm:file])
+        {
+            NSDictionary *vgm = [self vgmTrack:[folder stringByAppendingPathComponent:file] title:title
+                                       seconds:([duration length] ? (int)[myAudioToolBox timeDecomp:duration] : 0) fade:fade];
+            if (vgm) [thePlayListArray addObject:vgm];
+            continue;
         }
         
         int seconds = [duration length] ? (int)[myAudioToolBox timeDecomp:duration] : 60;

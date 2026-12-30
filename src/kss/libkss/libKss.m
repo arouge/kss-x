@@ -2,6 +2,7 @@
 #import "libKss.h"
 #import "kssmidi.h"
 #import <pthread.h>
+#import <unistd.h>
 #include <mach/mach_time.h>
 
 // Bus du mixeur (garder identique à busCount dans CAOutputUnit.m) :
@@ -25,6 +26,12 @@ static BOOL moonInBuffer[2];
 
 // L'instant où commencera à s'entendre le buffer qu'on calcule, pour dater les notes MIDI
 static volatile uint64_t nextBufferTime;
+
+// Se déplacer dans un morceau : le calcul se fait à la place du son, sur la même file, pendant que la sortie se tait
+static volatile int  seekTicket;   // chaque demande, ou chaque changement de morceau, annule celle d'avant
+static volatile BOOL seeking;
+static volatile float hushLevel = 1.0f; // ce que la sortie laisse passer : 1, ou 0 quand elle s'est tue
+static float hushFrom = 1.0f, hushTo = 1.0f; // pendant l'appel en cours, du premier au dernier échantillon
 
 @implementation kssObject
 
@@ -169,16 +176,22 @@ static volatile uint64_t nextBufferTime;
 
 - (BOOL)setKssFile:(NSString *)kssFile
 {
-    char fileNameC[256];
-    
     if(![kssFile isEqualToString:m_kssFile])
     {
-            (void)strncpy(fileNameC,[kssFile UTF8String], sizeof(fileNameC));
+            // Les morceaux d'avant : le son peut encore finir de lire le dernier, on ne libère que les plus vieux
+            static KSS *before[4];
+            static int place = 0;
+            if (before[place] && before[place] != kssplay->kss) KSS_delete(before[place]);
+            before[place] = kss;
+            place = (place + 1) % 4;
             m_kssFile = [kssFile copy];
             
-            if((kss=KSS_load_file(fileNameC))==NULL)
+            if((kss=KSS_load_file((char *)[kssFile UTF8String]))==NULL)
             {
-                m_kssFile = [kssFile copy];
+                // Illisible, ou déplacé depuis : du silence plutôt qu'un plantage
+                static uint8_t silence[17] = {'K','S','C','C', 0x00,0x40, 1,0, 0x00,0x40, 0x00,0x40, 0,0, 0, 0, 0xC9};
+                kss = KSS_bin2kss(silence, sizeof(silence), NULL);
+                NSLog(@"KSS-X ne peut pas lire %@", kssFile);
                 m_fileOpen = 1;
             }
             else
@@ -245,7 +258,7 @@ static volatile uint64_t nextBufferTime;
         else
             kssplay->vsync_freq = (int)m_vdpSpeed;
     }
-    KSSPLAY_reset(kssplay,(int)m_songNumber,(int)m_cpuSpeed) ;
+    [self changeSong:^{ KSSPLAY_reset(kssplay,(int)m_songNumber,(int)m_cpuSpeed); }];
 }
 
 - (NSInteger)getVdpSpeed
@@ -294,6 +307,73 @@ static volatile uint64_t nextBufferTime;
     m_bufferSize = bufferSize;
 }
 
+// Toucher au morceau pendant que le son se calcule ferait planter : on passe donc par la même file. Un déplacement en cours
+// s'arrête. À appeler depuis l'interface seulement.
+- (void)changeSong:(void (^)(void))change
+{
+    __atomic_add_fetch(&seekTicket, 1, __ATOMIC_ACQ_REL);
+    dispatch_sync(_audioQueue, ^{
+        change();
+        m_framesDone = 0;
+        framePlayed = 0;
+    });
+    seeking = NO;
+}
+
+- (void)seekTo:(int)seconds
+{
+    if (!m_fileOpen || kssplay->kss == NULL) return;
+    if (seconds < 0) seconds = 0;
+    int ticket = __atomic_add_fetch(&seekTicket, 1, __ATOMIC_ACQ_REL);
+    seeking = YES;
+    [kssMidi silence];
+    
+    dispatch_async(_audioQueue, ^{
+        const long long target = (long long)seconds * 44100;
+        
+        // La sortie baisse d'elle-même jusqu'au silence ; en pause, elle ne tourne pas
+        for (int i = 0; i < 200 && hushLevel > 0.0f && [self isRunning] && ticket == seekTicket; i++) usleep(1000);
+        
+        if (ticket == seekTicket)
+        {
+            if (target < m_framesDone) // en arrière : depuis le début
+            {
+                KSSPLAY_reset(kssplay, (uint32_t)m_songNumber, (uint32_t)m_cpuSpeed);
+                m_framesDone = 0;
+            }
+            const long long warm = target - KSSPLAY_WARM_UP * 44100;
+            while (m_framesDone < target && ticket == seekTicket)
+            {
+                int count = (int)MIN(target - m_framesDone, 2048);
+                if (m_framesDone < warm)
+                {
+                    count = (int)MIN(warm - m_framesDone, 44100);
+                    KSSPLAY_skip(kssplay, count);
+                }
+                else
+                {
+                    static KSSPLAY_PER_CH_OUT raw[2048];
+                    static ROUTE_EVENT events[1024];
+                    KSSPLAY_calc_per_ch(kssplay, raw, count);
+                    KSSPLAY_take_midi(kssplay, events, 1024); // ces notes-là sont déjà passées
+                }
+                m_framesDone += count;
+            }
+        }
+        if (ticket != seekTicket) return; // une autre demande suit
+        
+        KSSPLAY_resume_midi(kssplay); // les notes tenues repartent, avec le son
+        memset(ch_out_f, 0, sizeof(ch_out_f));
+        moonInBuffer[0] = moonInBuffer[1] = NO;
+        framePlayed = 0;
+        [kssMidi silence]; // le dernier buffer d'avant en a peut-être encore joué
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (ticket == seekTicket) [_coordinator songMoved:seconds];
+        });
+        seeking = NO;
+    });
+}
+
 - (void)updateKss:(BOOL)total
 {
     // Si déjà en cours, on quitte immédiatement
@@ -307,21 +387,21 @@ static volatile uint64_t nextBufferTime;
     kssplay->opll_stereo = 0;
     if(m_fileOpen)
     {
-        KSSPLAY_set_data(kssplay, kss);
-        if(m_vdpSpeed == 0) {
-            kssplay->vsync_freq = kssplay->kss->pal_mode ? 50 : 60;
-        } else {
-            kssplay->vsync_freq = (int)m_vdpSpeed;
-        }
-        
-        KSSPLAY_reset(kssplay, (int)m_songNumber, (int)m_cpuSpeed);
+        [self changeSong:^{
+            KSSPLAY_set_data(kssplay, kss);
+            if(m_vdpSpeed == 0) {
+                kssplay->vsync_freq = kssplay->kss->pal_mode ? 50 : 60;
+            } else {
+                kssplay->vsync_freq = (int)m_vdpSpeed;
+            }
+            
+            KSSPLAY_reset(kssplay, (int)m_songNumber, (int)m_cpuSpeed);
+        }];
         shouldReadNote = true;
     }
     
     m_playTime = 0;
     [self setPlayTime:0];
-    framePlayed = 0;
-    m_framesDone = 0;
      
     if(![m_OutputUnit isRunning]) {
         [self togglePause];
@@ -536,6 +616,18 @@ static volatile uint64_t nextBufferTime;
         return;
     }
     
+    // Pendant un déplacement dans le morceau : la sortie baisse sur un appel, se tait, puis remonte sur un appel
+    if (inBusNumber == 0) {
+        hushFrom = hushLevel;
+        hushTo = hushLevel = seeking ? 0.0f : 1.0f;
+    }
+    if (hushFrom == 0.0f && hushTo == 0.0f) {
+        for (UInt32 side = 0; side < ioData->mNumberBuffers; side++)
+            memset(ioData->mBuffers[side].mData, 0, ioData->mBuffers[side].mDataByteSize);
+        return; // rien n'avance
+    }
+    const float hushStep = (hushTo - hushFrom) / inNumberFrames;
+    
     // Bus mono : un canal. Bus stéréo (MoonSound) : deux canaux, avec leur balance.
     BOOL stereo = inBusNumber >= MONO_BUSES;
     UInt32 firstChannel = stereo ? MONO_BUSES + (inBusNumber - MONO_BUSES) * 2 : inBusNumber;
@@ -566,6 +658,7 @@ static volatile uint64_t nextBufferTime;
             }
             out[i] = in[currentPos++] * gain;
         }
+        if (hushStep != 0.0f) for (UInt32 i = 0; i < inNumberFrames; i++) out[i] *= hushFrom + hushStep * i;
     }
     
     // Dernier bus : on bascule d'abord, on calcule ensuite (sinon generateBuffer peut écrire dans le buffer en cours de lecture)

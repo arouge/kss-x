@@ -40,6 +40,8 @@ void OPL4_reset(OPL4 *opl4);
 int OPL4_set_rom(OPL4 *opl4, const uint8_t *data, uint32_t size);
 
 /* KSS-X */
+/* Un bloc de samples d'un VGM, dans la RAM ou à la place de la ROM */
+void OPL4_load(OPL4 *opl4, int ram, uint32_t start, const uint8_t *data, uint32_t size);
 int OPL4_has_rom(const OPL4 *opl4);
 int OPL4_copy_rom(OPL4 *to, const OPL4 *from); /* 0 : tout va bien */
 

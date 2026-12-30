@@ -125,7 +125,7 @@ static Uint8 flagtable[0x200] = {
 	0xb7, 0xb3, 0xb3, 0xb7, 0xb3, 0xb7, 0xb7, 0xb3,
 	0xbb, 0xbf, 0xbf, 0xbb, 0xbf, 0xbb, 0xbb, 0xbf,
 };
-#define FLAGTBL(x) flagtable[x]
+#define FLAGTBL(x) flagtable[(x) & 0x1ff]
 
 static Uint32 CheckNZ(KMZ80_CONTEXT *context) { return !(F & ZF); }
 static Uint32 CheckZ(KMZ80_CONTEXT *context) { return (F & ZF); }

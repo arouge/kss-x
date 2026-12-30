@@ -22,6 +22,7 @@
 // Pour le lecteur (kssPlayer.m)
 + (void)toggleDesk;                                          // ouvre ou ferme la table
 + (BOOL)deskIsOpen;
++ (void)reopen:(NSArray *)names;                              // au lancement : les fenêtres de la dernière fois
 + (BOOL)mixWave:(signed char *)points count:(int)count;      // l'onde de tout ce qu'on entend ; NO en pause
 
 @end

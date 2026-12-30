@@ -82,7 +82,7 @@ void KSS_delete(KSS *kss);
 
 const char *KSS_get_title(KSS *kss);
 
-enum { KSSDATA, MGSDATA, MBMDATA, MPK106DATA, MPK103DATA, BGMDATA, OPXDATA, FMDATA, KSS_TYPE_UNKNOWN };
+enum { KSSDATA, MGSDATA, MBMDATA, MPK106DATA, MPK103DATA, BGMDATA, OPXDATA, FMDATA, KSS_TYPE_UNKNOWN, VGMDATA };
 
 int KSS_check_type(uint8_t *data, uint32_t size, const char *filename);
 

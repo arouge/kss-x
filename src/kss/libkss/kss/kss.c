@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "kss.h"
+#include "../vgm.h"
 
 static uint32_t readDwordLE(uint8_t *data) { return (data[3] << 24) | (data[2] << 16) | (data[1] << 8) | data[0]; }
 
@@ -11,7 +12,7 @@ KSS *KSS_new(uint8_t *data, uint32_t size) {
   if ((kss = malloc(sizeof(KSS))) == 0)
     return NULL;
   memset(kss, 0, sizeof(KSS));
-  if ((kss->data = malloc(size)) == 0) {
+  if ((kss->data = calloc(1, (size_t)size + 256)) == 0) { /* KSS-X : marge pour les fichiers tronqués */
     free(kss);
     return NULL;
   }
@@ -218,7 +219,7 @@ static void msx_kanji_fix(unsigned char *title) {
       p[0] = 0x87;
       p[1] = p[1] - 0xAF + 0x54;
       p += 2;
-    } else if (is_sjis_prefix(p[0]))
+    } else if (is_sjis_prefix(p[0]) && p[1])
       p += 2;
     else
       p += 1;
@@ -227,12 +228,26 @@ static void msx_kanji_fix(unsigned char *title) {
   return;
 }
 
+static KSS *bin2kss(uint8_t *data, uint32_t data_size, const char *filename);
+
+/* KSS-X : la lecture des titres peut dépasser la fin d'un fichier tronqué. On travaille sur une copie suivie de zéros. */
 KSS *KSS_bin2kss(uint8_t *data, uint32_t data_size, const char *filename) {
+  enum { SPARE = 4096 };
+  uint8_t *copy;
+  KSS *kss;
+  if (data != NULL && VGM_is_vgm(data, data_size))
+    return VGM_to_kss(data, data_size);
+  if (data == NULL || data_size > 0x7fffffff - SPARE || !(copy = calloc(1, data_size + SPARE)))
+    return NULL;
+  memcpy(copy, data, data_size);
+  kss = bin2kss(copy, data_size, filename);
+  free(copy);
+  return kss;
+}
+
+static KSS *bin2kss(uint8_t *data, uint32_t data_size, const char *filename) {
   KSS *kss;
   int type;
-
-  if (data == NULL)
-    return NULL;
 
   type = KSS_check_type(data, data_size, filename);
 

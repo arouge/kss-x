@@ -70,6 +70,8 @@
 - (void)setTrack:(NSInteger)trackNumber;
 - (void)setfile:(NSString *)fileName;
 - (void)timeUpdated;
+- (void)seekTo:(int)seconds;     // la barre de progression du lecteur
+- (void)songMoved:(int)seconds;  // du moteur : arrivé
 - (void)togglePause;
 - (void)setVdpSpeed:(NSInteger)vdpSpeed;
 - (void)setDefaultPlayTime:(NSInteger)time;

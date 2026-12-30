@@ -5011,6 +5011,48 @@
         }
       }
     },
+    "KSS-X found no list of sounds in this file." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X no ha encontrado ninguna lista de sonidos en este archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X n’a trouvé aucune liste de sons dans ce fichier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X non ha trovato alcun elenco di suoni in questo file."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルに音色の一覧が見つかりませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 파일에서 소리 목록을 찾지 못했습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O KSS-X não encontrou nenhuma lista de sons neste arquivo."
+          }
+        }
+      }
+    },
     "KSS-X is up to date" : {
       "comment" : "Mises à jour",
       "extractionState" : "manual",
@@ -5259,6 +5301,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ABRIR ARQUIVO"
+          }
+        }
+      }
+    },
+    "Load a Table…" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cargar una tabla…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charger une table…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carica una tabella…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音色表を読み込む…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음색표 불러오기…"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carregar uma tabela…"
           }
         }
       }
@@ -6309,6 +6393,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nenhuma voz pode ser ouvida nesta música. Verifique os mudos e os solos da mesa de mixagem."
+          }
+        }
+      }
+    },
+    "NOISE" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RUIDO"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BRUIT"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RUMORE"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ノイズ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "노이즈"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RUÍDO"
           }
         }
       }
@@ -7855,6 +7981,48 @@
         }
       }
     },
+    "PSG Noise" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruido PSG"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bruit du PSG"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rumore PSG"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSGノイズ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSG 노이즈"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruído PSG"
+          }
+        }
+      }
+    },
     "Quit KSS-X" : {
       "comment" : "Menus",
       "extractionState" : "manual",
@@ -8187,6 +8355,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "REMOVER"
+          }
+        }
+      }
+    },
+    "Remove %@" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 제거"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover %@"
           }
         }
       }
@@ -10465,6 +10675,48 @@
         }
       }
     },
+    "The names of the sounds. KSS-X reads .midnam, .ins and .txt files." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los nombres de los sonidos. KSS-X lee archivos .midnam, .ins y .txt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les noms des sons. KSS-X lit les fichiers .midnam, .ins et .txt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I nomi dei suoni. KSS-X legge i file .midnam, .ins e .txt."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音色の名前です。KSS-Xは.midnam、.ins、.txtファイルを読み込めます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "소리의 이름입니다. KSS-X는 .midnam, .ins, .txt 파일을 읽습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os nomes dos sons. O KSS-X lê arquivos .midnam, .ins e .txt."
+          }
+        }
+      }
+    },
     "The note recorded in the sample. Change it if the melody is out of tune." : {
       "comment" : "Baie de brassage",
       "extractionState" : "manual",
@@ -10633,6 +10885,48 @@
         }
       }
     },
+    "The PSG has no drums, only noise. KSS-X listens to each hit on its three voices and picks the closest drum. MIDI and the MoonSound ROM play them all together, with a real drum kit. The other tracks play one at a time." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El PSG no tiene batería, solo ruido. KSS-X escucha cada golpe en sus tres voces y elige la percusión más parecida. El MIDI y la ROM de la MoonSound las tocan todas a la vez, con una batería de verdad. Las demás pistas tocan una cada vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le PSG n’a pas de batterie, seulement du bruit. KSS-X écoute chaque coup sur ses trois voies et choisit la percussion la plus proche. Le MIDI et la ROM de la MoonSound les jouent toutes ensemble, avec une vraie batterie. Les autres pistes en jouent une à la fois."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il PSG non ha una batteria, solo rumore. KSS-X ascolta ogni colpo sulle sue tre voci e sceglie la percussione più vicina. Il MIDI e la ROM della MoonSound le suonano tutte insieme, con una vera batteria. Le altre tracce ne suonano una alla volta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSGにはドラムがなく、ノイズだけです。KSS-Xは3つの声部のノイズを一打ずつ聴き分け、いちばん近い打楽器を選びます。MIDIとMoonSoundのROMでは、本物のドラムキットですべて同時に鳴ります。ほかのトラックでは一度に1つずつ鳴ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSG에는 드럼이 없고 노이즈만 있습니다. KSS-X는 세 음성의 노이즈를 한 타씩 듣고 가장 가까운 타악기를 고릅니다. MIDI와 MoonSound의 ROM은 실제 드럼 키트로 모두 동시에 연주합니다. 다른 트랙은 한 번에 하나씩 연주합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PSG não tem bateria, só ruído. O KSS-X escuta cada batida nas suas três vozes e escolhe a percussão mais próxima. O MIDI e a ROM da MoonSound tocam todas juntas, com uma bateria de verdade. As outras faixas tocam uma de cada vez."
+          }
+        }
+      }
+    },
     "The PSG only knows the square wave: its octave and its tuning are all there is to adjust." : {
       "comment" : "Baie de brassage",
       "extractionState" : "manual",
@@ -10717,6 +11011,48 @@
         }
       }
     },
+    "The sound asked of the instrument." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El sonido que se pide al instrumento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le son demandé à l’instrument."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il suono richiesto allo strumento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "楽器に指定する音色です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "악기에 요청하는 소리입니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O som pedido ao instrumento."
+          }
+        }
+      }
+    },
     "The sound asked of the instrument. The names are those of General MIDI." : {
       "comment" : "Baie de brassage",
       "extractionState" : "manual",
@@ -10755,6 +11091,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O som pedido ao instrumento. Os nomes são os do General MIDI."
+          }
+        }
+      }
+    },
+    "The sound changes with the instruments of the song." : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El sonido cambia con los instrumentos de la canción."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le son change avec les instruments du morceau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il suono cambia con gli strumenti del brano."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "曲の楽器に合わせて音色が変わります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "곡의 악기에 따라 소리가 바뀝니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O som muda com os instrumentos da música."
           }
         }
       }
@@ -10839,6 +11217,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O som que a música dá a esta faixa."
+          }
+        }
+      }
+    },
+    "The table was not loaded" : {
+      "comment" : "Baie de brassage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha cargado la tabla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La table n’a pas été chargée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tabella non è stata caricata"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音色表を読み込めませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음색표를 불러오지 못했습니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tabela não foi carregada"
           }
         }
       }
@@ -12225,6 +12645,174 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zoom"
+          }
+        }
+      }
+    },
+    "%d song was left out" : {
+      "comment" : "VGM",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se ha omitido %d canción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d morceau laissé de côté"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d brano è stato saltato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d曲を除外しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d곡을 제외했습니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d música foi deixada de fora"
+          }
+        }
+      }
+    },
+    "%d songs were left out" : {
+      "comment" : "VGM",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se han omitido %d canciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d morceaux laissés de côté"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d brani sono stati saltati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d曲を除外しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d곡을 제외했습니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d músicas foram deixadas de fora"
+          }
+        }
+      }
+    },
+    "KSS-X can't play this file" : {
+      "comment" : "VGM",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X no puede reproducir este archivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X ne peut pas jouer ce fichier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X non può riprodurre questo file"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルは再生できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 파일은 재생할 수 없습니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O KSS-X não consegue tocar este arquivo"
+          }
+        }
+      }
+    },
+    "KSS-X plays the chips of the MSX. This one is missing: %@." : {
+      "comment" : "VGM",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X reproduce los chips del MSX. Falta este: %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X joue les puces du MSX. Il lui manque : %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X riproduce i chip dell'MSX. Manca: %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-XはMSXの音源を再生します。対応していない音源：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KSS-X는 MSX의 음원 칩을 재생합니다. 지원하지 않는 칩: %@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O KSS-X toca os chips do MSX. Falta este: %@."
           }
         }
       }

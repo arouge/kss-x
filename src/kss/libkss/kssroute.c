@@ -13,9 +13,9 @@
 #define STEP 32                       /* échantillons entre deux lectures des registres : 0,7 ms */
 #define DAMP 8                        /* lectures pour faire taire une note FM : 6 ms */
 #define DEVICES ROUTE_DEVICES
-enum { PSG_ = 0, SCC_, OPLL_, OPL_, MOON_, WAVE_, MIDI_, RHYTHM_ };
+enum { PSG_ = 0, SCC_, OPLL_, OPL_, MOON_, WAVE_, MIDI_, RHYTHM_, NOISE_ };
 
-static const uint8_t kFirst[DEVICES + 1] = {ROUTE_PSG, ROUTE_SCC, ROUTE_OPLL, ROUTE_OPL, ROUTE_MOON, ROUTE_WAVE, ROUTE_MIDI, ROUTE_RHYTHM, ROUTE_TRACKS};
+static const uint8_t kFirst[DEVICES + 1] = {ROUTE_PSG, ROUTE_SCC, ROUTE_OPLL, ROUTE_OPL, ROUTE_MOON, ROUTE_WAVE, ROUTE_MIDI, ROUTE_RHYTHM, ROUTE_NOISE, ROUTE_TRACKS};
 #define MOST_EVENTS 1024
 static const float kWaveLevel = 3000.0f; /* un sample à fond, à côté des autres voies */
 static const uint8_t kOperator[9] = {0, 1, 2, 8, 9, 10, 16, 17, 18}; /* OPL : premier opérateur de chaque voie */
@@ -27,7 +27,11 @@ typedef struct {
   uint32_t attack;      /* change à chaque nouvelle note */
   float lastHz;         /* dernière lecture : une note écrite en deux fois ne compte qu'une fois complète */
   uint32_t still;       /* lectures depuis le dernier changement de hauteur */
+  uint32_t rising;      /* lectures depuis l'attaque, tant que le volume n'a fait que monter. 0 : il est redescendu */
   uint8_t keys;
+  int doubt;       /* relectures d'un saut de hauteur en pleine note FM, tant qu'on n'y croit pas */
+  int louder;      /* relectures d'un volume qui vient de bondir, avant d'y voir une nouvelle attaque */
+  uint32_t since;  /* lectures depuis la dernière attaque */
 } SOURCE;
 
 /* Ce qu'on fait jouer à une piste d'arrivée */
@@ -44,11 +48,15 @@ typedef struct {
   int zone;
   /* MIDI */
   int note, bend, expression;
+  int sound;            /* le dernier son demandé en suivant la piste de départ, 0 : aucun */
+  uint32_t struck;      /* moment de la frappe, 0 : on sait déjà jusqu'où elle est montée */
+  int first, peak;      /* sa force au départ, et la plus grande depuis */
+  uint8_t swell[128];   /* ce que devient une note qui part à cette force, appris en écoutant. 0 : inconnu */
   uint32_t sent;        /* dernier changement de hauteur ou de volume : pas plus d'un toutes les 6 ms */
   float last, tail;     /* dernière valeur, et ce qu'il en reste après une nouvelle attaque : pas de clic */
 } TARGET;
 
-/* La rythmique de l'OPLL : cinq percussions sur un seul câble. HH, CYM, TOM, SD, BD */
+/* La rythmique de l'OPLL, ou le bruit du PSG : cinq percussions sur un seul câble. HH, CYM, TOM, SD, BD */
 typedef struct {
   int ready;                  /* seen est à jour */
   uint8_t seen[ROUTE_DRUMS];
@@ -61,6 +69,32 @@ typedef struct {
   uint32_t noise;
   SOURCE hit;
 } RHYTHM;
+
+/* Le bruit d'une voie du PSG, suivi coup par coup */
+typedef struct {
+  float level, low, peak;  /* low : le plus bas depuis le coup, pour reconnaître le suivant */
+  float hz, deep;          /* la note qui l'accompagne au moment du coup, et la plus grave ensuite */
+  int age;                 /* lectures depuis le coup */
+  int still, period;       /* depuis quand sa couleur ne bouge plus */
+  int waiting;             /* un coup commence : lectures avant de le juger */
+  int measured;            /* sa durée est connue */
+  int kind;                /* le coup en cours dans la mémoire ci-dessous, -1 : aucun */
+} NOISE_VOICE;
+
+/* Ce qu'on a retenu d'une sorte de coup : même voie, même couleur, avec ou sans note */
+typedef struct {
+  uint16_t length; /* en lectures, jusqu'à un quart de sa force. 0 : jamais mesuré */
+  uint8_t fall;    /* de combien sa note tombe, en demi-tons */
+} NOISE_KIND;
+
+typedef struct {
+  uint32_t count;
+  NOISE_VOICE voice[3];
+  NOISE_KIND kind[3 * 64];
+  int dark, middle;             /* coups sombres et moyens déjà entendus */
+  uint8_t keys[ROUTE_DRUMS];    /* une frappe de plus à chaque coup, comme vm->drum_keys */
+  float gain[ROUTE_DRUMS], glow[ROUTE_DRUMS];
+} NOISE;
 
 struct tagROUTER {
   uint32_t rate;
@@ -79,6 +113,8 @@ struct tagROUTER {
   SCC *scc;
   OPLL *opll;
   OPL *opl;
+  RATE *opllRate, *oplRate;
+  int16_t opllOut[14], oplOut[15];
   OPL4 *opl4;
   OPL4 *rom;     /* la vraie puce, si elle a sa ROM d'ondes */
   int hasRom;    /* la puce de rechange en a une copie */
@@ -89,7 +125,8 @@ struct tagROUTER {
   uint32_t clock;     /* échantillons depuis la dernière collecte */
   uint32_t steps;
   int resume;
-  RHYTHM rhythm;
+  RHYTHM rhythm[2]; /* celle de l'OPLL, et le bruit du PSG */
+  NOISE noise;
 };
 
 static int deviceOf(int track) {
@@ -98,6 +135,10 @@ static int deviceOf(int track) {
     d++;
   return d;
 }
+
+static int isDrums(int from) { return from == ROUTE_RHYTHM || from == ROUTE_NOISE; }
+
+static RHYTHM *drumsTo(ROUTER *r, int track) { return r->rhythm + (r->from[track] == ROUTE_NOISE); }
 
 static float fromDb(float db) { return db <= -90.0f ? 0.0f : powf(10.0f, db / 20.0f); }
 
@@ -174,6 +215,15 @@ static void readPsg(const PSG *psg, int ch, NOTE *n) {
     n->gain = psg->voltbl[envelope ? psg->env_ptr & 31 : (reg[8 + ch] & 15) << 1] / 255.0f;
 }
 
+/* Le bruit d'une voie, de 0 à 1. hz : la note qui passe par la même voie, 0 s'il n'y en a pas */
+static float noiseLevel(const PSG *psg, int ch, float *hz) {
+  NOTE n = {0};
+  readPsg(psg, ch, &n);
+  if (hz)
+    *hz = psg->reg[7] >> ch & 1 ? 0.0f : n.hz;
+  return psg->reg[7] >> (ch + 3) & 1 ? 0.0f : n.gain;
+}
+
 static void readSng(const SNG *sng, int ch, NOTE *n) {
   if (sng->freq[ch] > 8 && sng->volume[ch] < 15) {
     n->hz = CLOCK / 32 / sng->freq[ch];
@@ -195,6 +245,12 @@ static void readScc(const SCC *scc, int ch, NOTE *n) {
   n->gain = scc->volume[ch] / 15.0f * (sum > 1.0f ? 1.0f : sum);
 }
 
+/* Ce qu'on entend d'un opérateur de l'OPLL : son volume et son enveloppe, par pas de 0,375 dB */
+static float opllLevel(const OPLL_SLOT *slot) {
+  const int down = slot->eg_out + slot->tll;
+  return down >= 124 ? 0.0f : fromDb(down * -0.375f);
+}
+
 static void readOpll(const OPLL *opll, int ch, NOTE *n) {
   const int high = opll->reg[0x20 + ch], fnum = opll->reg[0x10 + ch] | (high & 1) << 8;
   const OPLL_SLOT *mod = &opll->slot[ch * 2], *car = mod + 1;
@@ -204,7 +260,7 @@ static void readOpll(const OPLL *opll, int ch, NOTE *n) {
   n->hz = fnum * FM_RATE / (1 << (19 - (high >> 1 & 7))) * common(multiple(mod->patch->ML), multiple(car->patch->ML)) / 2;
   n->key = high >> 4 & 1;
   n->velocity = fromDb(-3.0f * (opll->reg[0x30 + ch] & 15));
-  n->gain = car->egout >= 252 ? 0.0f : fromDb(car->egout * -0.1875f);
+  n->gain = opllLevel(car);
 }
 
 /* Les opérateurs qu'on entend, d'après le branchement ; les autres ne font que moduler */
@@ -216,14 +272,14 @@ static int carriers(int four, int c0, int c3) {
 
 static void readOpl(const OPL *opl, int ch, NOTE *n) {
   const int high = opl->reg[0xB0 + ch], fnum = opl->reg[0xA0 + ch] | (high & 3) << 8;
-  const OPL_CH *c = opl->ch[ch];
+  const OPL_SLOT *mod = &opl->slot[ch * 2], *car = mod + 1;
   n->fm = 1;
   if (opl->rhythm_mode && ch >= 6)
     return;
-  n->hz = fnum * FM_RATE / (1 << (20 - (high >> 2 & 7))) * common(multiple(c->mod->patch->ML), multiple(c->car->patch->ML)) / 2;
+  n->hz = fnum * FM_RATE / (1 << (20 - (high >> 2 & 7))) * common(multiple(mod->patch->ML), multiple(car->patch->ML)) / 2;
   n->key = high >> 5 & 1;
-  n->velocity = fromDb(c->car->patch->TL * -0.75f);
-  n->gain = c->car->egout >= 510 ? 0.0f : fromDb(c->car->egout * -0.1875f);
+  n->velocity = fromDb(car->patch->TL * -0.75f);
+  n->gain = car->eg_out + car->tll >= 0x1f0 ? 0.0f : fromDb((car->eg_out + car->tll) * -0.1875f); /* pas de 0,1875 dB */
 }
 
 static int isFourOp(const uint8_t *all, int ch) {
@@ -345,13 +401,13 @@ void ROUTE_drum_levels(const VM *vm, float level[ROUTE_DRUMS]) {
   static const uint8_t slot[ROUTE_DRUMS] = {14, 17, 16, 15, 13};
   int i;
   for (i = 0; i < ROUTE_DRUMS; i++) {
-    const int32_t out = vm->opll->slot[slot[i]].egout;
-    level[i] = !(vm->opll->reg[0x0e] & 0x20) || out >= 252 ? 0.0f : fromDb(out * -0.1875f);
+    level[i] = vm->opll->reg[0x0e] & 0x20 ? opllLevel(&vm->opll->slot[slot[i]]) : 0.0f;
   }
 }
 
 static void readNote(VM *vm, int sega, int track, NOTE *n) {
   const int d = deviceOf(track), ch = track - kFirst[d];
+  int voice;
   memset(n, 0, sizeof(*n));
   switch (d) {
   case PSG_:
@@ -375,6 +431,12 @@ static void readNote(VM *vm, int sega, int track, NOTE *n) {
   case WAVE_:
     readWave(vm, ch, n);
     break;
+  case NOISE_:
+    for (voice = 0; voice < 3 && !sega; voice++) {
+      const float level = noiseLevel(vm->psg, voice, NULL);
+      n->gain = level > n->gain ? level : n->gain;
+    }
+    return;
   case RHYTHM_: { /* du bruit : un niveau, pas de note */
     float level[ROUTE_DRUMS];
     int i;
@@ -386,6 +448,8 @@ static void readNote(VM *vm, int sega, int track, NOTE *n) {
   }
   if (n->fm)
     n->keys = vm->fm_keys[track - ROUTE_OPLL];
+  if (d <= OPL_)
+    n->hz *= vm->tune[d]; /* un VGM d'une autre machine */
   if (n->hz < 8.0f || n->hz > 14000.0f)
     n->hz = 0.0f;
   n->on = n->hz > 0.0f && n->gain > 0.001f;
@@ -397,12 +461,29 @@ float ROUTE_note(VM *vm, int sega, int track, float *level) {
     return 0.0f;
   readNote(vm, sega, track, &n);
   if (level)
-    *level = n.on || track == ROUTE_RHYTHM ? n.gain : 0.0f;
+    *level = n.on || isDrums(track) ? n.gain : 0.0f;
   return n.on ? n.hz : 0.0f;
 }
 
+#define SWELL 3530 /* 80 ms : au-delà, un volume qui remonte est une nouvelle attaque */
+
 /* Une nouvelle note, une note tenue ou un silence ? Le PSG et le SCC ne le disent pas : on le déduit. */
-static void follow(SOURCE *s, const NOTE *n, int toFm) {
+#define DOUBT 176 /* 4 ms */
+#define FRAME 1000 /* 23 ms : la hauteur à une image, le volume à la suivante, c'est la même note */
+
+/* toFm : la destination est une puce FM (elle refait tout, même les à-coups) ou un appareil MIDI */
+static void follow(SOURCE *s, const NOTE *n, int toFm, int midi) {
+  /* La hauteur FM s'écrit dans deux registres. Quand un vibrato passe de l'un à l'autre, on lit une octave à côté, ou
+     rien, le temps de la deuxième écriture : tant que la note n'est pas refrappée, un saut doit durer pour être cru */
+  if (n->fm && (midi || !toFm) && s->on && n->key && n->keys == s->keys && s->hz > 0.0f &&
+      (n->hz <= 0.0f || fabsf(12.0f * log2f(n->hz / s->hz)) > 0.7f)) {
+    if (s->doubt * STEP < DOUBT) {
+      s->doubt++;
+      s->gain = toFm ? n->velocity : n->gain;
+      return;
+    }
+  } else
+    s->doubt = 0;
   if (n->fm && toFm) {
     if (n->keys != s->keys)
       s->attack++;
@@ -425,7 +506,7 @@ static void follow(SOURCE *s, const NOTE *n, int toFm) {
   /* La hauteur s'écrit en deux fois : on attend de la relire identique */
   if (fabsf(n->hz - s->lastHz) > n->hz * 0.0001f) {
     s->lastHz = n->hz;
-    if (s->on)
+    if (s->on && !s->louder)
       s->gain = n->gain;
     return;
   }
@@ -433,7 +514,16 @@ static void follow(SOURCE *s, const NOTE *n, int toFm) {
     s->on = 1;
     s->attack++;
     s->still = 1000;
+    s->rising = 1;
+    s->since = 0;
+    s->louder = 0;
   } else {
+    const uint32_t attack = s->attack;
+    const int moved = fabsf(n->hz - s->hz) > n->hz * 0.0001f;
+    if (s->since < 100000)
+      s->since++;
+    if (s->rising)
+      s->rising = n->gain < s->gain * 0.99f || s->rising * STEP > SWELL ? 0 : s->rising + 1;
     if (s->still < 1000)
       s->still++;
     if (fabsf(n->hz - s->hz) > n->hz * 0.0001f) {
@@ -443,8 +533,19 @@ static void follow(SOURCE *s, const NOTE *n, int toFm) {
         s->attack++;
       s->still = 0;
     }
-    if (n->gain > s->gain * 1.9f && n->gain > 0.2f)
+    /* Le volume qui finit de monter après l'attaque, marche par marche, ce n'est pas une autre note */
+    if (s->attack == attack && n->gain > s->gain * 1.9f && n->gain > 0.2f && !s->rising && s->since * STEP > FRAME) {
+      /* Beaucoup de morceaux écrivent le volume juste avant la hauteur : la refrapper tout de suite, ce serait
+         rejouer l'ancienne note pendant 2 ms */
+      if (!moved && ++s->louder * STEP < DOUBT)
+        return;
       s->attack++;
+    }
+    s->louder = 0;
+    if (s->attack != attack) {
+      s->rising = 1;
+      s->since = 0;
+    }
   }
   s->hz = n->hz;
   s->gain = n->gain;
@@ -519,7 +620,7 @@ static void toPatch(const ROUTE_SOUND *sound, OPLL_PATCH patch[2]) {
     p->DR = o->dr & 15;
     p->SL = o->sl & 15;
     p->RR = o->rr & 15;
-    p->WF = o->wave & 1;
+    p->WS = o->wave & 1;
   }
   patch[0].FB = sound->feedback & 7;
 }
@@ -529,7 +630,7 @@ static void fromPatch(const OPLL_PATCH patch[2], ROUTE_SOUND *sound) {
   for (i = 0; i < 2; i++) {
     const OPLL_PATCH *p = patch + i;
     const ROUTE_OPERATOR o = {(uint8_t)p->AM, (uint8_t)p->PM, (uint8_t)p->EG, (uint8_t)p->KR, (uint8_t)p->ML, (uint8_t)p->KL,
-                              (uint8_t)(i ? 0 : p->TL), (uint8_t)p->AR, (uint8_t)p->DR, (uint8_t)p->SL, (uint8_t)p->RR, (uint8_t)p->WF};
+                              (uint8_t)(i ? 0 : p->TL), (uint8_t)p->AR, (uint8_t)p->DR, (uint8_t)p->SL, (uint8_t)p->RR, (uint8_t)p->WS};
     sound->op[i] = o;
   }
   sound->feedback = (uint8_t)patch[0].FB;
@@ -607,7 +708,7 @@ int ROUTE_read_instrument(const VM *vm, int track, ROUTE_SOUND *out, int *neares
     for (i = 0; i < 2; i++) {
       const uint8_t *reg = all + bank + kOperator[ch] + i * 3;
       const ROUTE_OPERATOR o = {reg[0x20] >> 7, reg[0x20] >> 6 & 1, reg[0x20] >> 5 & 1, reg[0x20] >> 4 & 1, reg[0x20] & 15,
-                                moon ? slope[reg[0x40] >> 6] : reg[0x40] >> 6, reg[0x40] & 63, reg[0x60] >> 4, reg[0x60] & 15, reg[0x80] >> 4,
+                                slope[reg[0x40] >> 6], reg[0x40] & 63, reg[0x60] >> 4, reg[0x60] & 15, reg[0x80] >> 4,
                                 reg[0x80] & 15, (uint8_t)(moon ? all[bank + 0xE0 + kOperator[ch] + i * 3] & 7 : 0)};
       sound.op[i] = o;
     }
@@ -691,13 +792,13 @@ static void fmWrite(FMCHIP *chip, int reg, int value) {
 }
 
 /* Un son dans les registres de l'OPL : AM/MUL, KSL/TL, AR/DR, SL/RR et onde, pour deux opérateurs */
-static void toVoice(const ROUTE_SOUND *sound, int moon, uint8_t voice[4][5], uint8_t link[2]) {
-  static const uint8_t slope[4] = {0, 2, 1, 3}; /* 1,5 et 3 dB sont échangés sur l'OPL4 */
+static void toVoice(const ROUTE_SOUND *sound, uint8_t voice[4][5], uint8_t link[2]) {
+  static const uint8_t slope[4] = {0, 2, 1, 3}; /* 1,5 et 3 dB y sont échangés */
   int i;
   for (i = 0; i < 2; i++) {
     const ROUTE_OPERATOR *o = sound->op + i;
     voice[i][0] = (uint8_t)((o->am & 1) << 7 | (o->vib & 1) << 6 | (o->sus & 1) << 5 | (o->ksr & 1) << 4 | (o->mult & 15));
-    voice[i][1] = (uint8_t)((moon ? slope[o->ksl & 3] : o->ksl & 3) << 6 | (o->tl & 63));
+    voice[i][1] = (uint8_t)(slope[o->ksl & 3] << 6 | (o->tl & 63));
     voice[i][2] = (uint8_t)((o->ar & 15) << 4 | (o->dr & 15));
     voice[i][3] = (uint8_t)((o->sl & 15) << 4 | (o->rr & 15));
     voice[i][4] = o->wave & 7;
@@ -721,7 +822,7 @@ static void playOpl(FMCHIP *chip, const uint8_t *real, int bank, int ch, int fou
     four = 0;
     if (!sound->custom)
       ROUTE_instrument(fallback, &plain);
-    toVoice(sound->custom ? sound : &plain, chip->opl4 != NULL, voice, link);
+    toVoice(sound->custom ? sound : &plain, voice, link);
   } else {
     for (i = 0; i < count; i++)
       for (g = 0; g < 5; g++)
@@ -734,14 +835,14 @@ static void playOpl(FMCHIP *chip, const uint8_t *real, int bank, int ch, int fou
   /* Le volume vient de la piste de départ : ce son-ci joue à fond */
   heard = carriers(four, link[0], link[1]);
 
-  /* Sur l'OPL4, une attaque part du volume où en est la note d'avant : une montée lente (AR) ne s'entendrait qu'à la
+  /* Sur l'OPL et l'OPL4, une attaque part du volume où en est la note d'avant : une montée lente (AR) ne s'entendrait qu'à la
      première note. On fait donc d'abord taire l'ancienne. Et la puce ne voit une nouvelle note que si elle a eu le temps
      de voir l'ancienne relâchée : sinon, un son qui décroît s'efface peu à peu, note après note. */
-  if (chip->opl4 && (!t->key || t->attack != s->attack)) {
+  if (!t->key || t->attack != s->attack) {
     int slow = 0;
     for (i = 0; i < count; i++)
       slow |= damp && voice[i][2] >> 4 < 13;
-    t->damp = slow ? DAMP : t->key ? 1 : 0;
+    t->damp = slow ? DAMP : t->key && chip->opl4 ? 1 : 0;
     for (i = 0; slow && i < count; i++)
       fmWrite(chip, 0x80 + offset[i], chip->last[0x80 + offset[i]] | 15);
     if (t->damp) {
@@ -911,11 +1012,20 @@ static void event(ROUTER *r, int slot, int kind, int note, int value) {
 }
 
 /* Une note MIDI : un numéro, une vélocité, et le reste en hauteur et en volume */
-static void playMidi(ROUTER *r, int slot, const ROUTE_SOUND *sound, const SOURCE *s, TARGET *t) {
+static void playMidi(ROUTER *r, const VM *vm, int slot, const ROUTE_SOUND *sound, const SOURCE *s, TARGET *t) {
   const float pitch = 69.0f + 12.0f * log2f(s->hz / 440.0f);
   const float level = s->gain > 1.0f ? 1.0f : s->gain;
   const int loud = (int)lroundf(127.0f * sqrtf(level)); /* la courbe habituelle des synthétiseurs */
   int bend, expression;
+
+  /* Une attaque en douceur part trop bas : on retient jusqu'où elle est montée, pour frapper juste la prochaine fois */
+  if (t->struck && t->key && t->attack == s->attack && loud > t->peak)
+    t->peak = loud > 127 ? 127 : loud;
+  if (t->struck && ((r->steps - t->struck) * STEP > SWELL || t->attack != s->attack)) {
+    if ((r->steps - t->struck) * STEP > 1500) /* une note trop courte n'apprend rien */
+      t->swell[t->first] = (uint8_t)t->peak;
+    t->struck = 0;
+  }
 
   /* Un glissé sort de la portée de la molette : c'est une autre note */
   if (!t->key || t->attack != s->attack || fabsf(pitch - t->note) > (sound->bend ? 1.95f : 0.65f)) {
@@ -926,11 +1036,25 @@ static void playMidi(ROUTER *r, int slot, const ROUTE_SOUND *sound, const SOURCE
     bend = sound->bend ? 8192 + (int)lroundf((pitch - note) * 4096.0f) : 8192;
     bend = bend < 0 ? 0 : bend > 16383 ? 16383 : bend;
     expression = sound->follow ? loud : 127;
+    /* Le morceau a changé d'instrument : l'appareil aussi, juste avant la note */
+    if (sound->custom == 2) {
+      int nearest;
+      if (ROUTE_read_instrument(vm, r->from[ROUTE_MIDI + slot], NULL, &nearest) >= 0) {
+        const ROUTE_MIDI_SOUND *like = &r->now.midi[slot][nearest & 15];
+        const int wanted = like->program | (like->bank + 1) << 8;
+        if (like->program && wanted != t->sound) {
+          event(r, slot, ROUTE_PROGRAM, like->program, like->bank + 1);
+          t->sound = wanted;
+        }
+      }
+    }
     if (bend != t->bend)
       event(r, slot, ROUTE_BEND, 0, bend);
     if (expression != t->expression)
       event(r, slot, ROUTE_EXPRESSION, 0, expression);
-    event(r, slot, ROUTE_NOTE_ON, note, sound->follow ? 100 : loud < 1 ? 1 : loud);
+    t->first = t->peak = loud < 1 ? 1 : loud > 127 ? 127 : loud;
+    t->struck = r->steps ? r->steps : 1;
+    event(r, slot, ROUTE_NOTE_ON, note, sound->follow ? 100 : t->swell[t->first] ? t->swell[t->first] : t->first);
     t->note = note;
     t->bend = bend;
     t->expression = expression;
@@ -955,20 +1079,21 @@ static void playMidi(ROUTER *r, int slot, const ROUTE_SOUND *sound, const SOURCE
 }
 
 static void releaseDrum(ROUTER *r, int track, int drum) {
+  RHYTHM *b = drumsTo(r, track);
   if (track >= ROUTE_MIDI)
-    event(r, track - ROUTE_MIDI, ROUTE_NOTE_OFF, r->rhythm.note[drum], 0);
-  else if (r->rhythm.voice[drum] >= 0)
-    waveWrite(r->opl4, 0x68 + r->rhythm.voice[drum], 0);
-  r->rhythm.left[drum] = 0;
+    event(r, track - ROUTE_MIDI, ROUTE_NOTE_OFF, b->note[drum], 0);
+  else if (b->voice[drum] >= 0)
+    waveWrite(r->opl4, 0x68 + b->voice[drum], 0);
+  b->left[drum] = 0;
 }
 
 static void release(ROUTER *r, int track) {
   const int d = deviceOf(track), ch = track - kFirst[d];
   TARGET *t = r->target + track;
-  if (r->from[track] == ROUTE_RHYTHM && (d == MIDI_ || (d == WAVE_ && t->program))) {
+  if (isDrums(r->from[track]) && (d == MIDI_ || (d == WAVE_ && t->program))) {
     int i;
     for (i = 0; i < ROUTE_DRUMS; i++)
-      if (d == WAVE_ || r->rhythm.left[i])
+      if (d == WAVE_ || drumsTo(r, track)->left[i])
         releaseDrum(r, track, i);
     t->key = 0;
     return;
@@ -1007,7 +1132,7 @@ static void releaseLikeOpll(ROUTER *r, const VM *vm, int track, const ROUTE_SOUN
     int rate = o->rr & 15;
     if (i || sound->additive)
       rate = vm->opll->reg[0x20 + from - ROUTE_OPLL] & 0x20 ? 5 : o->sus ? rate : 7;
-    else if (o->sus)
+    else
       rate = 0;
     fmWrite(&chip, reg + i * 3, (o->sl & 15) << 4 | rate); /* la prochaine attaque remet le vrai */
   }
@@ -1022,7 +1147,7 @@ static void play(ROUTER *r, const VM *vm, int track, const SOURCE *source) {
   if (sound->octave || sound->cents)
     tuned.hz *= exp2f(sound->octave + sound->cents / 1200.0f);
   /* Suivre l'instrument de la piste de départ. Une note déjà partie garde son sample : il ne changerait pas sans coupure */
-  if (sound->custom == 2) {
+  if (sound->custom == 2 && d != MIDI_) {
     int nearest;
     if (ROUTE_read_instrument(vm, r->from[track], &t->live, &nearest) >= 0) {
       t->live.custom = 1;
@@ -1051,7 +1176,8 @@ static void play(ROUTER *r, const VM *vm, int track, const SOURCE *source) {
     break;
   case OPL_: {
     FMCHIP chip = {r->opl, NULL, r->opl->reg};
-    playOpl(&chip, vm->opl->reg, 0, ch, 0, !(vm->opl->rhythm_mode && ch >= 6), ch + 1, FM_RATE, 0, sound, s, t);
+    playOpl(&chip, vm->opl->reg, 0, ch, 0, !(vm->opl->rhythm_mode && ch >= 6), ch + 1, FM_RATE,
+            r->now.sound[track].custom == 1 || deviceOf(r->from[track]) != OPL_, sound, s, t);
     break;
   }
   case MOON_: {
@@ -1074,7 +1200,7 @@ static void play(ROUTER *r, const VM *vm, int track, const SOURCE *source) {
     break;
   }
   case MIDI_:
-    playMidi(r, ch, sound, s, t);
+    playMidi(r, vm, ch, sound, s, t);
     break;
   case WAVE_: {
     const ROUTE_SAMPLE *sample = sampleOf(r, track);
@@ -1133,9 +1259,9 @@ static const struct {
   {170.0f, 52.0f, 22.0f, 65.0f, 0, 0},
 };
 
-static void strikeWave(ROUTER *r, int drum, const YRW_ZONE *zone, float note) {
+static void strikeWave(ROUTER *r, const RHYTHM *b, int drum, const YRW_ZONE *zone, float note) {
   OPL4 *opl4 = r->opl4;
-  const int ch = r->rhythm.voice[drum];
+  const int ch = b->voice[drum];
   const float ratio = exp2f(((note - 60.0f) * zone->scaling * 1.28f + (60 << 7) + zone->pitch) / 1536.0f - 8.0f);
   int octave = (int)floorf(log2f(ratio)), fnum, i;
   octave = octave < -8 ? -8 : octave > 7 ? 7 : octave;
@@ -1154,8 +1280,120 @@ static void psgMode(PSG *psg, int ch, int tone, int noise) {
   PSG_writeReg(psg, 7, (psg->reg[7] & ~(9 << ch) & 0x3f) | (tone ? 0 : 1 << ch) | (noise ? 0 : 8 << ch));
 }
 
+/* ------------------------------------------------------------------------------------------------------------------
+ * Le bruit du PSG : reconnaître les percussions
+ *
+ * Un coup, c'est un bruit qui monte d'un seul élan. On le juge à sa couleur (registre 6 : de clair à sombre), à la note
+ * qui l'accompagne et à sa durée. La durée ne se sait qu'après : on la retient pour le coup suivant de la même sorte.
+ * --------------------------------------------------------------------------------------------------------------- */
+enum { HH = 0, CYM, TOM, SD, BD };
+#define SETTLE 5 /* lectures : le temps que le morceau ait écrit tous ses registres, 3,6 ms */
+
+/* Le PSG joue ses charlestons bien plus bas que ses grosses caisses : on resserre l'écart, et l'ensemble passe derrière la
+   musique. HH, CYM, TOM, SD, BD : -2, -3, -4,5, -4 et -5 dB */
+static const float kNoiseMix[ROUTE_DRUMS] = {0.79f, 0.71f, 0.60f, 0.63f, 0.56f};
+
+static int drumLike(NOISE *n, const NOISE_KIND *kind, int period, float hz) {
+  const float ms = kind->length ? kind->length * STEP / 44.1f : 60.0f;
+  if (hz > 0.0f && kind->fall >= 4) { /* une note qui tombe avec le bruit : une peau */
+    const float end = hz * exp2f(-kind->fall / 12.0f);
+    if (end < 100.0f)
+      return BD;
+    if (end < 260.0f && period >= 14)
+      return TOM;
+    n->middle++;
+    return SD;
+  }
+  if (ms > 125.0f)
+    return CYM;
+  if (period <= 4)
+    return HH;
+  if (period < 20) {
+    if (period < 9 && ms < 25.0f)
+      return HH;
+    n->middle++;
+    return SD;
+  }
+  /* Sombre : la grosse caisse. Mais si le morceau n'a rien de plus clair pour la caisse claire, c'est elle */
+  n->dark++;
+  return n->middle || n->dark <= 4 ? BD : SD;
+}
+
+static void hearNoise(NOISE *n, const PSG *psg) {
+  const int period = psg->reg[6] & 31 ? psg->reg[6] & 31 : 1;
+  int ch, i;
+  for (i = 0; i < ROUTE_DRUMS; i++)
+    n->glow[i] *= 0.985f; /* le voyant de la fenêtre */
+  for (ch = 0; ch < 3; ch++) {
+    NOISE_VOICE *v = n->voice + ch;
+    float hz, level = noiseLevel(psg, ch, &hz);
+    const int quiet = level < 0.01f, recolored = period != v->period && v->still * STEP > 2600;
+    v->still = period == v->period ? v->still + (v->still < 10000) : 0;
+    v->period = period;
+    v->age += v->age < 60000;
+
+    if (v->waiting) {
+      if (level > v->peak)
+        v->peak = level;
+      if (--v->waiting)
+        continue;
+      if (quiet) /* un registre écrit avant l'autre : ce n'était rien */
+        v->low = 0.0f;
+      else {
+        int drum;
+        v->kind = ch << 6 | (hz > 0.0f) << 5 | period;
+        v->hz = v->deep = hz;
+        v->low = level;
+        drum = drumLike(n, n->kind + v->kind, period, hz);
+        n->keys[drum]++;
+        n->gain[drum] = kNoiseMix[drum] * powf(v->peak, 0.85f);
+        n->glow[drum] = v->peak;
+      }
+      continue;
+    }
+
+    /* Ce qu'on apprend du coup en cours */
+    if (v->kind >= 0) {
+      NOISE_KIND *kind = n->kind + v->kind;
+      if (hz > 0.0f && v->age * STEP < 4400 && hz < v->deep) {
+        v->deep = hz;
+        i = (int)(12.0f * log2f(v->hz / hz));
+        if (i > kind->fall)
+          kind->fall = (uint8_t)(i > 60 ? 60 : i);
+      }
+      if (!v->measured && level < v->peak * 0.25f) {
+        kind->length = (uint16_t)v->age;
+        v->measured = 1;
+      } else if (!v->measured && v->age > kind->length && v->age * STEP > 7100) /* il tient : inutile d'attendre sa fin */
+        kind->length = (uint16_t)v->age;
+      if (quiet)
+        v->kind = -1;
+    }
+
+    /* Un nouveau coup : il sort du silence, il remonte d'un coup, ou il change de couleur après s'être tenu */
+    if (!quiet && level > 0.03f && ((v->low < 0.01f) || (level > v->low * 1.9f && v->age * STEP > 2000) || (recolored && v->age * STEP > 2600))) {
+      if (v->kind >= 0 && !v->measured && v->age > n->kind[v->kind].length)
+        n->kind[v->kind].length = (uint16_t)v->age;
+      v->kind = -1;
+      v->measured = 0;
+      v->waiting = SETTLE;
+      v->peak = level;
+      v->age = 0;
+      continue;
+    }
+    if (quiet)
+      v->low = 0.0f;
+    else if (level < v->low || v->age * STEP < 2600) /* une attaque lente reste le même coup */
+      v->low = level;
+  }
+}
+
+void ROUTER_noise_levels(const ROUTER *r, float level[ROUTE_DRUMS]) { memcpy(level, r->noise.glow, sizeof(r->noise.glow)); }
+
 static void playRhythm(ROUTER *r, const VM *vm, int track) {
-  RHYTHM *b = &r->rhythm;
+  RHYTHM *b = drumsTo(r, track);
+  const int noise = r->from[track] == ROUTE_NOISE;
+  const uint8_t *keys = noise ? r->noise.keys : vm->drum_keys;
   const int d = deviceOf(track), ch = track - kFirst[d];
   const ROUTE_SOUND *sound = r->now.sound + track;
   const uint8_t *reg = vm->opll->reg;
@@ -1164,11 +1402,11 @@ static void playRhythm(ROUTER *r, const VM *vm, int track) {
   TARGET *t = r->target + track;
   int hits = 0, i;
   for (i = 0; i < ROUTE_DRUMS; i++) {
-    if (b->ready && b->seen[i] != vm->drum_keys[i]) {
+    if (b->ready && b->seen[i] != keys[i]) {
       hits |= 1 << i;
-      b->gain[i] = fromDb(-3.0f * volume[i]);
+      b->gain[i] = noise ? r->noise.gain[i] : fromDb(-3.0f * volume[i]);
     }
-    b->seen[i] = vm->drum_keys[i];
+    b->seen[i] = keys[i];
   }
   b->ready = 1;
 
@@ -1206,9 +1444,9 @@ static void playRhythm(ROUTER *r, const VM *vm, int track) {
       if (!(hits >> i & 1))
         continue;
       if (program)
-        strikeWave(r, i, kZones + zoneOf(program, note), note);
+        strikeWave(r, b, i, kZones + zoneOf(program, note), note);
       else
-        strikeWave(r, i, kKit + i, 60.0f);
+        strikeWave(r, b, i, kKit + i, 60.0f);
       b->left[i] = program ? DRUM_STEPS(150.0f) : DRUM_STEPS(2500.0f); /* une percussion s'éteint toute seule */
     }
     t->program = 1;
@@ -1264,6 +1502,8 @@ static void playRhythm(ROUTER *r, const VM *vm, int track) {
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 
+static void prepare(ROUTER *r);
+
 ROUTER *ROUTER_new(uint32_t rate) {
   ROUTER *r = calloc(1, sizeof(ROUTER));
   if (!r)
@@ -1273,6 +1513,7 @@ ROUTER *ROUTER_new(uint32_t rate) {
   memset(r->now.to, -1, sizeof(r->now.to));
   plainSample();
   memset(r->from, -1, sizeof(r->from));
+  prepare(r);
   return r;
 }
 
@@ -1285,6 +1526,8 @@ void ROUTER_delete(ROUTER *r) {
     SCC_delete(r->scc);
   if (r->opll)
     OPLL_delete(r->opll);
+  RATE_delete(r->opllRate);
+  RATE_delete(r->oplRate);
   if (r->opl)
     OPL_delete(r->opl);
   if (r->opl4)
@@ -1294,8 +1537,7 @@ void ROUTER_delete(ROUTER *r) {
 }
 
 /* Les voies restent les mêmes : elles ne dépendent que des câbles */
-static void resetRhythm(ROUTER *r) {
-  RHYTHM *b = &r->rhythm;
+static void resetRhythm(RHYTHM *b) {
   b->ready = b->playing = b->age = 0;
   memset(b->left, 0, sizeof(b->left));
   memset(b->gain, 0, sizeof(b->gain));
@@ -1323,10 +1565,12 @@ static void prepare(ROUTER *r) {
   }
   if (r->opll) {
     OPLL_reset(r->opll);
+    RATE_reset(r->opllRate);
     OPLL_reset_patch(r->opll, OPLL_2413_TONE);
   }
   if (r->opl) {
     OPL_reset(r->opl);
+    RATE_reset(r->oplRate);
     for (i = 0x20; i < 0xD0; i++) /* les timbres survivent au reset */
       OPL_writeReg(r->opl, i, 0);
   }
@@ -1336,7 +1580,11 @@ static void prepare(ROUTER *r) {
   memset(r->moon, 0, sizeof(r->moon));
   memset(r->source, 0, sizeof(r->source));
   memset(r->target, 0, sizeof(r->target));
-  resetRhythm(r);
+  resetRhythm(r->rhythm);
+  resetRhythm(r->rhythm + 1);
+  memset(&r->noise, 0, sizeof(r->noise));
+  for (i = 0; i < 3; i++)
+    r->noise.voice[i].kind = -1;
   for (i = ROUTE_MIDI; i < ROUTE_RHYTHM; i++)
     r->target[i].bend = r->target[i].expression = -1; /* à envoyer avec la première note */
   r->count = 0;
@@ -1388,14 +1636,16 @@ void ROUTER_set(ROUTER *r, const ROUTES *routes) {
     r->scc = scc;
   }
   if (need[OPLL_] && !r->opll) {
-    OPLL *opll = OPLL_new((uint32_t)CLOCK, r->rate);
-    OPLL_set_quality(opll, 1);
+    OPLL *opll = OPLL_new((uint32_t)CLOCK, FM_NATIVE((uint32_t)CLOCK));
+    r->opllRate = RATE_new(CLOCK / 72, r->rate, 14);
     OPLL_reset(opll);
     OPLL_reset_patch(opll, OPLL_2413_TONE);
     r->opll = opll;
   }
-  if (need[OPL_] && !r->opl)
-    r->opl = OPL_new((uint32_t)CLOCK, r->rate);
+  if (need[OPL_] && !r->opl) {
+    r->oplRate = RATE_new(CLOCK / 72, r->rate, 15);
+    r->opl = OPL_new((uint32_t)CLOCK, FM_NATIVE((uint32_t)CLOCK));
+  }
   if ((need[MOON_] || (need[WAVE_] && r->rom)) && !r->opl4) {
     OPL4 *opl4 = OPL4_new(r->rate);
     if (opl4) {
@@ -1415,6 +1665,7 @@ void ROUTER_set(ROUTER *r, const ROUTES *routes) {
 static void rewire(ROUTER *r, const ROUTES *fresh) {
   int8_t from[ROUTE_TRACKS];
   int before[ROUTE_MIDI - ROUTE_WAVE], i;
+  uint32_t taken;
   memset(from, -1, sizeof(from));
   memset(r->targets, 0, sizeof(r->targets));
   memset(r->moved, 0, sizeof(r->moved));
@@ -1436,8 +1687,10 @@ static void rewire(ROUTER *r, const ROUTES *fresh) {
     if (r->target[i].key)
       release(r, i);
     if (r->from[i] == ROUTE_RHYTHM || from[i] == ROUTE_RHYTHM)
-      resetRhythm(r);
-    if (r->from[i] == ROUTE_RHYTHM && i < ROUTE_SCC)
+      resetRhythm(r->rhythm);
+    if (r->from[i] == ROUTE_NOISE || from[i] == ROUTE_NOISE)
+      resetRhythm(r->rhythm + 1);
+    if (isDrums(r->from[i]) && i < ROUTE_SCC)
       psgMode(r->psg, i, 1, 0);
     memset(r->target + i, 0, sizeof(TARGET));
     r->target[i].bend = r->target[i].expression = -1;
@@ -1446,6 +1699,9 @@ static void rewire(ROUTER *r, const ROUTES *fresh) {
   for (i = ROUTE_WAVE; i < ROUTE_MIDI; i++)
     if (fresh->sound[i].custom != r->now.sound[i].custom || fresh->sound[i].sample != r->now.sound[i].sample)
       r->target[i].pos = 1e9; /* un autre sample : à partir de la prochaine note */
+  for (i = ROUTE_MIDI; i < ROUTE_RHYTHM; i++)
+    if (fresh->sound[i].custom != r->now.sound[i].custom)
+      r->target[i].sound = 0; /* entre-temps, l'appareil a reçu un autre son */
   for (i = ROUTE_WAVE; i < ROUTE_MIDI; i++)
     before[i - ROUTE_WAVE] = programOf(r, i);
   r->now = *fresh;
@@ -1462,23 +1718,28 @@ static void rewire(ROUTER *r, const ROUTES *fresh) {
   for (i = 0; i < 24; i++)
     if (r->targets[WAVE_] >> i & 1 && programOf(r, ROUTE_WAVE + i))
       r->chipWaves |= 1u << i;
-  /* La rythmique joue à cinq voix : la voie branchée, et quatre que personne n'utilise */
-  memset(r->rhythm.voice, -1, sizeof(r->rhythm.voice));
-  r->rhythm.voices = 0;
-  i = r->now.to[ROUTE_RHYTHM];
-  if (i >= ROUTE_WAVE && i < ROUTE_MIDI && r->chipWaves >> (i - ROUTE_WAVE) & 1) {
-    int drum, next = i - ROUTE_WAVE;
-    for (drum = ROUTE_DRUMS - 1; drum >= 0; drum--) {
-      r->rhythm.voice[drum] = (int8_t)next;
-      r->rhythm.voices |= 1u << next;
-      for (next = 23; next >= 0 && (r->targets[WAVE_] | r->rhythm.voices) >> next & 1; next--)
-        ;
-      if (next < 0)
-        next = i - ROUTE_WAVE; /* tout est pris : elles se partagent la même */
+  /* Une batterie joue à cinq voix : la voie branchée, et quatre que personne n'utilise */
+  taken = r->targets[WAVE_];
+  for (i = 0; i < 2; i++) {
+    RHYTHM *b = r->rhythm + i;
+    const int track = r->now.to[ROUTE_RHYTHM + i];
+    memset(b->voice, -1, sizeof(b->voice));
+    b->voices = 0;
+    if (track >= ROUTE_WAVE && track < ROUTE_MIDI && r->chipWaves >> (track - ROUTE_WAVE) & 1) {
+      int drum, next = track - ROUTE_WAVE;
+      for (drum = ROUTE_DRUMS - 1; drum >= 0; drum--) {
+        b->voice[drum] = (int8_t)next;
+        b->voices |= 1u << next;
+        taken |= 1u << next;
+        for (next = 23; next >= 0 && taken >> next & 1; next--)
+          ;
+        if (next < 0)
+          next = track - ROUTE_WAVE; /* tout est pris : elles se partagent la même */
+      }
     }
   }
   if (r->opl4)
-    r->opl4->wave_mask = ~(r->chipWaves | r->rhythm.voices);
+    r->opl4->wave_mask = ~(r->chipWaves | r->rhythm[0].voices | r->rhythm[1].voices);
 }
 
 int ROUTER_update(ROUTER *r) {
@@ -1507,12 +1768,12 @@ uint32_t ROUTER_busy(ROUTER *r, int device) { return r->moved[device] | r->targe
 uint32_t ROUTER_moved(ROUTER *r, int device) { return r->moved[device]; }
 
 /* Ses cinq voies d'ondes, chacune à la force de son coup */
-static float drumsOf(const ROUTER *r) {
+static float drumsOf(const ROUTER *r, const RHYTHM *b) {
   float sum = 0.0f;
   int i;
   for (i = 0; i < ROUTE_DRUMS; i++)
-    if (r->rhythm.voice[i] >= 0)
-      sum += r->moon[36 + r->rhythm.voice[i] * 2] * r->rhythm.gain[i];
+    if (b->voice[i] >= 0)
+      sum += r->moon[36 + b->voice[i] * 2] * b->gain[i];
   return sum;
 }
 
@@ -1528,14 +1789,18 @@ static int depthOf(const ROUTER *r, const VM *vm, int track) {
 void ROUTER_calc(ROUTER *r, VM *vm, int sega, const uint32_t mask[ROUTE_DEVICES], int16_t *out[26], int32_t moon[4]) {
   int i, d;
   r->clock++;
+  if (!sega && r->noise.count-- == 0) {
+    r->noise.count = STEP - 1;
+    hearNoise(&r->noise, vm->psg);
+  }
   if (!r->any)
     return;
   if (__atomic_exchange_n(&r->resume, 0, __ATOMIC_ACQ_REL))
     for (i = ROUTE_MIDI; i < ROUTE_RHYTHM; i++) {
       r->target[i].key = 0; /* déjà relâchée par la pause */
       r->target[i].bend = r->target[i].expression = -1;
-      if (r->from[i] == ROUTE_RHYTHM)
-        memset(r->rhythm.left, 0, sizeof(r->rhythm.left));
+      if (isDrums(r->from[i]))
+        memset(drumsTo(r, i)->left, 0, sizeof(r->rhythm->left));
     }
 
   if (r->count == 0) {
@@ -1549,12 +1814,13 @@ void ROUTER_calc(ROUTER *r, VM *vm, int sega, const uint32_t mask[ROUTE_DEVICES]
       d = deviceOf(r->now.to[i]);
       if (d == OPL_ || d == MOON_)
         depth[d == MOON_] |= depthOf(r, vm, r->now.to[i]);
-      if (i == ROUTE_RHYTHM) {
+      if (isDrums(i)) {
         playRhythm(r, vm, r->now.to[i]);
         continue;
       }
       readNote(vm, sega, i, &n);
-      follow(r->source + i, &n, r->now.to[i] >= ROUTE_OPLL && deviceOf(r->now.to[i]) != WAVE_);
+      follow(r->source + i, &n, r->now.to[i] >= ROUTE_OPLL && deviceOf(r->now.to[i]) != WAVE_,
+             deviceOf(r->now.to[i]) == MIDI_);
       play(r, vm, r->now.to[i], r->source + i);
     }
     if (r->targets[OPL_])
@@ -1569,9 +1835,9 @@ void ROUTER_calc(ROUTER *r, VM *vm, int sega, const uint32_t mask[ROUTE_DEVICES]
   if (r->targets[SCC_])
     SCC_calc(r->scc);
   if (r->targets[OPLL_])
-    OPLL_calc(r->opll);
+    RATE_calc_opll(r->opllRate, r->opll, r->opllOut);
   if (r->targets[OPL_])
-    OPL_calc(r->opl);
+    RATE_calc_opl(r->oplRate, r->opl, r->oplOut);
   if (r->targets[MOON_] || r->chipWaves) {
     float voices[OPL4_VOICES * 2];
     OPL4_calc(r->opl4);
@@ -1588,6 +1854,8 @@ void ROUTER_calc(ROUTER *r, VM *vm, int sega, const uint32_t mask[ROUTE_DEVICES]
     ch = i - kFirst[d];
     if (d == MIDI_)
       continue; /* rien à entendre ici */
+    if (d == NOISE_)
+      continue; /* retiré des voies du PSG par kssplay.c */
     if (d == RHYTHM_) { /* partie ailleurs : les cinq percussions se taisent, juste après les neuf voies */
       memset(out[ROUTE_OPLL] + 9, 0, ROUTE_DRUMS * sizeof(int16_t));
       continue;
@@ -1598,7 +1866,7 @@ void ROUTER_calc(ROUTER *r, VM *vm, int sega, const uint32_t mask[ROUTE_DEVICES]
       if (t->want == 0.0f && t->gain < 0.0002f)
         t->gain = 0.0f;
       if (d == WAVE_) {
-        const float value = r->chipWaves >> ch & 1 ? (r->from[i] == ROUTE_RHYTHM ? drumsOf(r) : r->moon[36 + ch * 2] * t->gain) : t->gain > 0.0f || t->key ? calcWave(r, i) * t->gain * kWaveLevel : 0.0f;
+        const float value = r->chipWaves >> ch & 1 ? (isDrums(r->from[i]) ? drumsOf(r, drumsTo(r, i)) : r->moon[36 + ch * 2] * t->gain) : t->gain > 0.0f || t->key ? calcWave(r, i) * t->gain * kWaveLevel : 0.0f;
         const int at = 36 + ch * 2;
         r->moon[at] = r->moon[at + 1] = muted ? 0.0f : value;
         moon[2] += (int32_t)r->moon[at];
@@ -1615,12 +1883,12 @@ void ROUTER_calc(ROUTER *r, VM *vm, int sega, const uint32_t mask[ROUTE_DEVICES]
       }
       {
         const int16_t raw = d == PSG_ ? r->psg->ch_out[ch] : d == SCC_ ? r->scc->ch_out[ch]
-                          : d == OPLL_ ? r->opll->ch_out[ch] : r->opl->ch_out[ch];
+                          : d == OPLL_ ? r->opllOut[ch] : r->oplOut[ch];
         *out[i] = muted ? 0 : (int16_t)lrintf(raw * t->gain);
       }
       continue;
     }
-    /* Partie, et rien ne la remplace : elle se tait, bruits du PSG compris */
+    /* Partie, et rien ne la remplace : elle se tait. Le bruit du PSG est remis par kssplay.c */
     if (d >= MOON_)
       continue; /* déjà masquée dans la puce */
     *out[i] = 0;

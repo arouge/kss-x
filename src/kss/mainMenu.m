@@ -69,6 +69,7 @@
     
     _equalizer = [[equalizer alloc] initWithWindowNibName:@"equalizer" coordinator:self];
     [_equalizer window];
+    dispatch_async(dispatch_get_main_queue(), ^{ [self reopenWindows]; }); // après le lecteur
     
     
     id consentStatus = [[NSUserDefaults standardUserDefaults] objectForKey:@"AllowAutoUpdate"];
@@ -115,6 +116,41 @@
     [[NSUserDefaults standardUserDefaults] setBool:(answer == 0) forKey:@"AllowAutoUpdate"];
     [[NSUserDefaults standardUserDefaults] synchronize];
 }
+
+#pragma mark Les fenêtres ouvertes la dernière fois
+
+// macOS garde la place de chaque fenêtre ; il reste à savoir lesquelles étaient ouvertes. Le lecteur s'ouvre toujours.
+- (void)reopenWindows
+{
+    NSArray *names = [defaults arrayForKey:@"openWindows"];
+    [mixingDesk reopen:names];
+    [patchBay reopen:names];
+    if ([names containsObject:@"effectsParametric"]) [_equalizer showWindow:self];
+    [[_playerController window] makeKeyAndOrderFront:nil];
+    
+    // À partir d'ici seulement, pour ne pas effacer la liste avant de l'avoir lue
+    NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+    [center addObserver:self selector:@selector(windowsChanged:) name:NSWindowDidBecomeKeyNotification object:nil];
+    [center addObserver:self selector:@selector(windowsChanged:) name:NSWindowWillCloseNotification object:nil];
+    [center addObserver:self selector:@selector(rememberWindows) name:NSApplicationWillTerminateNotification object:nil];
+}
+
+// Au tour suivant : pendant WillClose, la fenêtre est encore visible
+- (void)windowsChanged:(NSNotification *)notification
+{
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(rememberWindows) object:nil];
+    [self performSelector:@selector(rememberWindows) withObject:nil afterDelay:0];
+}
+
+- (void)rememberWindows
+{
+    NSMutableArray *names = [NSMutableArray array];
+    for (NSWindow *window in [NSApp windows])
+        if (([window isVisible] || [window isMiniaturized]) && [[window frameAutosaveName] length]) [names addObject:[window frameAutosaveName]];
+    [defaults setObject:names forKey:@"openWindows"];
+}
+
+#pragma mark -
 
 // Nouvelle version : la même fenêtre au lancement et depuis le menu
 - (void)proposeUpdate:(NSDictionary *)json
@@ -377,6 +413,17 @@
 - (NSInteger)getVdpSpeed
 {
     return [myKSS getVdpSpeed];
+}
+
+// La barre de progression : aller à cet instant. songMoved: revient du moteur, une fois arrivé.
+- (void)seekTo:(int)seconds
+{
+    if ([myKSS fileOpen]) [myKSS seekTo:seconds];
+}
+
+- (void)songMoved:(int)seconds
+{
+    [_playerController songMoved:seconds];
 }
 
 - (void)setVdpSpeed:(NSInteger)vdpSpeed

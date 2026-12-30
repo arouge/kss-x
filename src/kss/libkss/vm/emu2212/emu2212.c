@@ -12,6 +12,9 @@
   2004 10-21 : Version 1.14 -- Fixed the problem where SCC+ is disabled.
   2015 12-13 : Version 1.15 -- Changed own integer types to C99 stdint.h types.
   2016 09-06 : Version 1.16 -- Support per-channel output.
+  2026 07-22 : Version 1.17 -- Added SCC_{save,load}State().
+  2026 11-30 : Version 1.18 -- Fixed the pitch error at quality 1 (issue#1).
+                               Fixed the register mirror at 9890h-989Fh (issue#2).
 
   Registar map for SCC_writeReg()
 
@@ -43,10 +46,10 @@
   $E2    : Extra Flags
 
 *****************************************************************************/
-#import <stdio.h>
-#import <stdlib.h>
-#import <string.h>
-#import "emu2212.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "emu2212.h"
 
 #define GETA_BITS 22
 
@@ -56,8 +59,9 @@ internal_refresh (SCC * scc)
   if (scc->quality)
   {
     scc->base_incr = 2 << GETA_BITS;
-    scc->realstep = (uint32_t) ((1 << 31) / scc->rate);
-    scc->sccstep = (uint32_t) ((1 << 31) / (scc->clk / 2));
+    /* Exact integer ratio: one output sample = clk units, one SCC step (clk/2) = rate*2 units. */
+    scc->realstep = scc->clk;
+    scc->sccstep = scc->rate * 2;
     scc->scctime = 0;
   }
   else
@@ -135,7 +139,7 @@ SCC_reset (SCC * scc)
 
   for (i = 0; i < 5; i++)
   {
-    for (j = 0; j < 5; j++)
+    for (j = 0; j < 32; j++)
       scc->wave[i][j] = 0;
     scc->count[i] = 0;
     scc->freq[i] = 0;
@@ -310,6 +314,9 @@ static inline void
 write_standard (SCC * scc, uint32_t adr, uint32_t val)
 {
   adr &= 0xFF;
+
+  if (0x90 <= adr && adr < 0xA0) /* 90h-9Fh is a mirror of 80h-8Fh */
+    adr -= 0x10;
 
   if (adr < 0x80)               /* wave */
   {
@@ -488,4 +495,12 @@ void
 SCC_set_type (SCC * scc, uint32_t type)
 {
   scc->type = type;
+}
+
+int SCC_save_state(SCC *scc, uint8_t *out) {
+  if (out) memcpy(out, scc, sizeof(SCC));
+  return (int)sizeof(SCC);
+}
+void SCC_load_state(SCC *scc, const uint8_t *in, int size) {
+  if (size >= (int)sizeof(SCC)) memcpy(scc, in, sizeof(SCC)); /* scalar-only state */
 }

@@ -1,5 +1,29 @@
 KSS-X V1.x.x Change log
 
+Version 1.4.0
+=============
+
+KSS-X now plays VGM files, and you can move anywhere in a song.
+
+NEW
+- VGM and VGZ files: the music of the MSX sound chips, alone, in a playlist or in a whole zip.
+- The progress bar: click it or drag it to move within the song. It also works during a pause.
+- MIDI sound tables: load the list of sounds of your synthesizer, and choose them by name.
+- MIDI: with FOLLOW, your synthesizer changes sounds with the instruments of the song.
+- The noise of the PSG has its own plug in the patchbay: send its drums to a real drum kit.
+
+IMPROVED
+- The latest sound chip emulators by Mitsutaka Okazaki, and a more exact tempo.
+- Cleaner MIDI notes: no more stuttering, doubled notes or stray blips.
+- The windows you left open come back in the same place.
+
+FIXED
+- Patchbay: the instruments of the MoonSound FM voices play as they should.
+- KSS-X no longer crashes on a damaged file, or when you change songs very quickly.
+
+This version needs macOS 14 or later.
+
+
 Version 1.3.0
 =============
 

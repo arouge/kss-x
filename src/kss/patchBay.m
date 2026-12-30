@@ -1,6 +1,7 @@
 #import "patchBay.h"
 #import "darkAlert.h"
 #import "kssmidi.h"
+#import "midiNames.h"
 #import "KSSArchive.h"
 #import "localized.h"
 #import <AudioToolbox/AudioToolbox.h>
@@ -38,6 +39,10 @@ typedef struct {
     int  identifier;            // celui de macOS, 0 : le port virtuel de KSS-X
     NSString *name;
     int  channel, program, volume; // 1-16, 0-128 (0 : celui de l'appareil), 0-127
+    int  bank;                  // MSB * 128 + LSB, -1 : aucune
+    BOOL following;             // ce qu'on a dit à kssmidi.m
+    ROUTE_MIDI_SOUND own[16];   // SUIVRE : le son choisi pour chaque instrument de l'OPLL. program 0 : celui qui lui ressemble
+    NSString *table;            // les noms de ses sons, voir midiNames.h. nil : General MIDI
 } Midi;
 static Midi midis[ROUTE_MIDIS];
 
@@ -53,9 +58,13 @@ static CGFloat midiHeight(void) { return midiCount() >= 8 ? 110 : 70; }
 static CGFloat viewHeight(void) { return 612 + midiHeight() + 40; }
 static CGFloat sideHeight(void) { return 612 + midiHeight() - kSideY; }
 
+// Les percussions de l'OPLL et le bruit du PSG : cinq percussions sur un seul câble, en départ seulement
+static BOOL isDrums(int track) { return track == ROUTE_RHYTHM || track == ROUTE_NOISE; }
+
 static int bankOf(int track)
 {
     if (track == ROUTE_RHYTHM) return BankOPLL;
+    if (track == ROUTE_NOISE) return BankPSG;
     int bank = 0;
     while (bank < BankCount - 1 && track >= kBanks[bank + 1].first) bank++;
     return bank;
@@ -65,7 +74,7 @@ static int colorOf(int track) { return kBanks[bankOf(track)].color; }
 
 static NSString *nameOf(int track)
 {
-    if (track == ROUTE_RHYTHM) return @"DRUM"; // entre deux prises, il n'y a pas la place d'un mot
+    if (isDrums(track)) return @"DRUM"; // entre deux prises, il n'y a pas la place d'un mot
     if (track >= ROUTE_MIDI) return midis[track - ROUTE_MIDI].name;
     const Bank *bank = &kBanks[bankOf(track)];
     return [NSString stringWithFormat:@"%s%d", bank->name, track - bank->first];
@@ -75,17 +84,18 @@ static NSString *nameOf(int track)
 static NSString *longNameOf(int track)
 {
     if (track == ROUTE_RHYTHM) return L(@"OPLL Rhythm");
+    if (track == ROUTE_NOISE) return L(@"PSG Noise");
     if (track >= ROUTE_MIDI) return [NSString stringWithFormat:@"%@ (%d)", midis[track - ROUTE_MIDI].name, midis[track - ROUTE_MIDI].channel];
     const Bank *bank = &kBanks[bankOf(track)];
     return [NSString stringWithFormat:@"%s%d", bank->longName, track - bank->first];
 }
 
 // Un appareil MIDI n'existe que si on l'a ajouté
-static BOOL exists(int track) { return track < ROUTE_MIDI || track == ROUTE_RHYTHM || midis[track - ROUTE_MIDI].used; }
+static BOOL exists(int track) { return track < ROUTE_MIDI || isDrums(track) || midis[track - ROUTE_MIDI].used; }
 
-// Rien ne sort d'un appareil MIDI, rien n'entre dans la rythmique
-static BOOL canSend(int track) { return track < ROUTE_MIDI || track == ROUTE_RHYTHM; }
-static BOOL canReceive(int track) { return track != ROUTE_RHYTHM; }
+// Rien ne sort d'un appareil MIDI, rien n'entre dans une rythmique
+static BOOL canSend(int track) { return track < ROUTE_MIDI || isDrums(track); }
+static BOOL canReceive(int track) { return !isDrums(track); }
 
 // La vue est retournée : y descend
 static NSRect placeRect(const Bank *bank, int place)
@@ -94,12 +104,15 @@ static NSRect placeRect(const Bank *bank, int place)
                       bank->tileW, bank->tileH);
 }
 
+static const CGFloat kNoiseW = 232; // à côté du titre, qui est court
+
 static NSRect tileRect(int track)
 {
     const Bank *bank = &kBanks[bankOf(track)];
     int place = track - bank->first;
     // Au-dessus des voies 6 à 8 : ce sont elles que la rythmique occupe
     if (track == ROUTE_RHYTHM) return NSMakeRect(bank->x + 7 + 6 * bank->stepX, bank->y + 4, 2 * bank->stepX + bank->tileW, 20);
+    if (track == ROUTE_NOISE) return NSMakeRect(bank->x + 7 + 2 * bank->stepX + bank->tileW - kNoiseW, bank->y + 4, kNoiseW, 20);
     if (track >= ROUTE_MIDI)
     {
         // À la suite, sans trous
@@ -126,7 +139,7 @@ static NSPoint inputOf(int track)
 static NSPoint outputOf(int track)
 {
     NSRect r = tileRect(track);
-    if (track == ROUTE_RHYTHM) return NSMakePoint(NSMaxX(r) - 14, NSMidY(r));
+    if (isDrums(track)) return NSMakePoint(NSMaxX(r) - 14, NSMidY(r));
     return track >= ROUTE_WAVE ? NSMakePoint(NSMaxX(r) - 11, NSMinY(r) + 15) : NSMakePoint(NSMaxX(r) - 14, NSMaxY(r) - 14);
 }
 
@@ -240,7 +253,7 @@ static int programOf(int track);
 // La rythmique garde ses hauteurs quand la piste a une vraie batterie : en MIDI, et dans la ROM d'ondes
 static BOOL isKit(int track)
 {
-    return sourceOf(track) == ROUTE_RHYTHM && (track >= ROUTE_MIDI || (isWave(track) && modeOf(track) != SoundCustom && programOf(track)));
+    return sourceOf(track) >= 0 && isDrums(sourceOf(track)) && (track >= ROUTE_MIDI || (isWave(track) && modeOf(track) != SoundCustom && programOf(track)));
 }
 
 // Un son qui n'est plus tout à fait celui du morceau
@@ -252,7 +265,7 @@ static BOOL isTuned(int track)
 
 @interface kssObject (PatchBay)
 - (void)patchSet:(const ROUTES *)routes;
-- (void)patchDrums:(float *)level;             // HH, CYM, TOM, SD, BD
+- (void)patchDrums:(float *)level of:(int)track; // HH, CYM, TOM, SD, BD
 - (float)patchLevel:(int)track hz:(float *)hz; // ce que le morceau demande à la piste, câbles ou non
 - (void)patchWave:(int8_t *)wave channel:(int)channel; // l'onde que le morceau donne à une voie du SCC
 - (int)patchSamples:(uint8_t *)used;           // les samples MoonSound que le morceau a joués, sur 512
@@ -273,10 +286,12 @@ static BOOL isTuned(int track)
     return level;
 }
 
-- (void)patchDrums:(float *)level
+- (void)patchDrums:(float *)level of:(int)track
 {
     memset(level, 0, ROUTE_DRUMS * sizeof(float));
-    if (m_fileOpen) KSSPLAY_get_drums(kssplay, level);
+    if (!m_fileOpen) return;
+    if (track == ROUTE_NOISE) KSSPLAY_get_noise_drums(kssplay, level);
+    else KSSPLAY_get_drums(kssplay, level);
 }
 
 - (void)patchWave:(int8_t *)wave channel:(int)channel
@@ -649,11 +664,25 @@ static NSString *keepSample(NSData *data, NSString *name)
 // ---------------------------------------------------------------------------
 // Garder et rendre les réglages
 // ---------------------------------------------------------------------------
+static void likeMidi(ROUTES *routes);
+static void sendMidi(int place);
+static NSArray *ownOf(const Midi *m);
+
 static void applySetup(void)
 {
     ROUTES routes = setup;
+    likeMidi(&routes);
     for (int i = 0; i < ROUTE_TRACKS; i++) if (bypassed || (setup.to[i] >= 0 && isMissing(setup.to[i]))) routes.to[i] = -1;
     [bayEngine patchSet:&routes];
+    
+    // Un câble déplacé peut faire cesser SUIVRE : l'appareil retrouve son son de base
+    for (int i = 0; i < ROUTE_MIDIS; i++)
+    {
+        BOOL follows = midis[i].used && modeOf(ROUTE_MIDI + i) == SoundFollow;
+        if (follows == midis[i].following) continue;
+        midis[i].following = follows;
+        if (midis[i].used) sendMidi(i);
+    }
 }
 
 // samples : avec le son lui-même, pour un fichier qui se suffit
@@ -704,11 +733,14 @@ static NSDictionary *describeSetup(BOOL samples)
         const Midi *m = &midis[i];
         const ROUTE_SOUND *sound = &setup.sound[ROUTE_MIDI + i];
         if (!m->used) continue;
+        NSArray *names = samples ? [midiNames soundsOf:m->table] : nil;
         [devices addObject:[NSDictionary dictionaryWithObjectsAndKeys:
                             [NSNumber numberWithInt:i], @"place", [NSNumber numberWithInt:m->identifier], @"id", m->name, @"name",
                             [NSNumber numberWithInt:m->channel], @"channel", [NSNumber numberWithInt:m->program], @"program",
                             [NSNumber numberWithInt:m->volume], @"volume", [NSNumber numberWithInt:sound->bend], @"bend",
-                            [NSNumber numberWithInt:sound->follow], @"follow", nil]];
+                            [NSNumber numberWithInt:sound->follow], @"follow", [NSNumber numberWithInt:m->bank], @"bank",
+                            [NSNumber numberWithInt:sound->custom == SoundFollow], @"instruments", ownOf(m), @"own",
+                            m->table, m->table ? @"table" : nil, names, names ? @"tableSounds" : nil, nil]];
     }
     return [NSDictionary dictionaryWithObjectsAndKeys:saved, @"cables", sounds, @"sounds", devices, @"midi", nil];
 }
@@ -732,7 +764,106 @@ static id ofClass(id object, Class wanted) { return [object isKindOfClass:wanted
 static void sendMidi(int place)
 {
     const Midi *m = &midis[place];
-    [kssMidi setSlot:place device:m->identifier name:m->used ? m->name : nil channel:m->channel program:m->program volume:m->volume];
+    [kssMidi setSlot:place device:m->identifier name:m->used ? m->name : nil channel:m->channel bank:m->bank program:m->program follow:modeOf(ROUTE_MIDI + place) == SoundFollow volume:m->volume];
+}
+
+// Les sons de l'appareil dans sa table, ou nil avec les noms du General MIDI
+static NSArray *tableOf(const Midi *m) { return m->table ? [midiNames soundsOf:m->table] : nil; }
+
+static BOOL isSound(NSDictionary *one, const Midi *m)
+{
+    return [[one objectForKey:@"program"] intValue] == m->program && [[one objectForKey:@"bank"] intValue] == m->bank;
+}
+
+static NSString *soundOf(const Midi *m)
+{
+    NSArray *table = tableOf(m);
+    if (!table) return [NSString stringWithFormat:@"%d  %s", m->program, kPrograms[m->program - 1]];
+    for (NSDictionary *one in table)
+        if (isSound(one, m)) return [NSString stringWithFormat:@"%d  %@", m->program, [one objectForKey:@"name"]];
+    return [NSString stringWithFormat:@"%d", m->program];
+}
+
+static NSArray *ownOf(const Midi *m)
+{
+    NSMutableArray *all = [NSMutableArray array];
+    for (int i = 1; i < 16; i++)
+        if (m->own[i].program) [all addObject:[NSArray arrayWithObjects:[NSNumber numberWithInt:i], [NSNumber numberWithInt:m->own[i].program],
+                                               [NSNumber numberWithInt:m->own[i].bank], nil]];
+    return all;
+}
+
+// Avant le premier et après le dernier : le son choisi sur l'appareil
+static void stepProgram(Midi *m, int step)
+{
+    NSArray *table = tableOf(m);
+    int count = table ? (int)[table count] : 128, now = m->program;
+    if (table && now)
+    {
+        now = 0;
+        for (int i = 0; i < count && !now; i++) if (isSound([table objectAtIndex:i], m)) now = i + 1;
+    }
+    now = (now + step + count + 1) % (count + 1);
+    m->program = now && table ? [[[table objectAtIndex:now - 1] objectForKey:@"program"] intValue] : now;
+    m->bank = now && table ? [[[table objectAtIndex:now - 1] objectForKey:@"bank"] intValue] : -1;
+}
+
+// Le son de l'appareil pour un instrument de l'OPLL (1-15) : celui qu'on a choisi, sinon celui dont le nom ressemble, sinon le son
+// de base. automatic : sans tenir compte du choix
+static ROUTE_MIDI_SOUND soundLike(const Midi *m, int instrument, BOOL automatic)
+{
+    ROUTE_MIDI_SOUND like = { (uint8_t)m->program, (int16_t)m->bank };
+    if (m->own[instrument & 15].program && !automatic) return m->own[instrument & 15];
+    if (!tableOf(m))
+    {
+        like.program = (uint8_t)ROUTE_program_like(instrument);
+        like.bank = -1;
+        return like;
+    }
+    NSDictionary *one = [midiNames soundLike:instrument in:m->table];
+    if (one)
+    {
+        like.program = (uint8_t)[[one objectForKey:@"program"] intValue];
+        like.bank = (int16_t)[[one objectForKey:@"bank"] intValue];
+    }
+    return like;
+}
+
+static void likeMidi(ROUTES *routes)
+{
+    memset(routes->midi, 0, sizeof(routes->midi));
+    for (int i = 0; i < ROUTE_MIDIS; i++)
+        for (int n = 1; n < 16 && midis[i].used && modeOf(ROUTE_MIDI + i) == SoundFollow; n++) routes->midi[i][n] = soundLike(&midis[i], n, NO);
+}
+
+// Le même appareil, avec le son qu'il prend pour cet instrument
+static Midi playing(const Midi *m, int instrument)
+{
+    Midi now = *m;
+    if (instrument < 1) return now;
+    ROUTE_MIDI_SOUND like = soundLike(m, instrument, NO);
+    now.program = like.program;
+    now.bank = like.bank;
+    return now;
+}
+
+// Le même numéro de son, dans une banque que la nouvelle table connaît
+static void setTable(Midi *m, NSString *name)
+{
+    name = [name copy];
+    [m->table release];
+    m->table = name;
+    memset(m->own, 0, sizeof(m->own)); // ils venaient de l'autre table
+    int bank = -1;
+    BOOL found = NO;
+    for (NSDictionary *one in tableOf(m))
+    {
+        if ([[one objectForKey:@"program"] intValue] != m->program) continue;
+        if (isSound(one, m)) return;
+        if (!found) bank = [[one objectForKey:@"bank"] intValue];
+        found = YES;
+    }
+    m->bank = bank;
 }
 
 static int numberIn(NSDictionary *one, NSString *key, int low, int high)
@@ -745,6 +876,7 @@ static void adoptMidi(NSArray *devices)
     for (int i = 0; i < ROUTE_MIDIS; i++)
     {
         [midis[i].name release];
+        [midis[i].table release];
         memset(&midis[i], 0, sizeof(Midi));
     }
     for (id one in devices)
@@ -760,6 +892,21 @@ static void adoptMidi(NSArray *devices)
         m->channel = numberIn(one, @"channel", 1, 16);
         m->program = numberIn(one, @"program", 0, 128);
         m->volume = numberIn(one, @"volume", 0, 127);
+        m->bank = [one objectForKey:@"bank"] ? numberIn(one, @"bank", -1, 16383) : -1;
+        // Un patch venu d'ailleurs apporte sa table. Celle qu'on a déjà passe avant
+        NSString *table = ofClass([one objectForKey:@"table"], [NSString class]);
+        if (table && ![midiNames soundsOf:table]) table = [midiNames keep:[one objectForKey:@"tableSounds"] as:table];
+        m->table = [table copy];
+        setup.sound[ROUTE_MIDI + place].custom = numberIn(one, @"instruments", 0, 1) ? SoundFollow : SoundSong;
+        for (id own in ofClass([one objectForKey:@"own"], [NSArray class]))
+        {
+            // instrument de l'OPLL, son, banque
+            if (![own isKindOfClass:[NSArray class]] || [own count] != 3) continue;
+            int instrument = [ofClass([own objectAtIndex:0], [NSNumber class]) intValue];
+            if (instrument < 1 || instrument > 15) continue;
+            m->own[instrument].program = (uint8_t)within([ofClass([own objectAtIndex:1], [NSNumber class]) intValue], 0, 128);
+            m->own[instrument].bank = (int16_t)within([ofClass([own objectAtIndex:2], [NSNumber class]) intValue], -1, 16383);
+        }
         setup.sound[ROUTE_MIDI + place].bend = (uint8_t)numberIn(one, @"bend", 0, 1);
         setup.sound[ROUTE_MIDI + place].follow = (uint8_t)numberIn(one, @"follow", 0, 1);
     }
@@ -792,6 +939,7 @@ static void adoptSetup(NSArray *cables, NSDictionary *sounds, NSArray *devices)
         ROUTE_SOUND *s = &setup.sound[i];
         s->octave = (int8_t)within([ofClass([one objectForKey:@"octave"], [NSNumber class]) intValue], -2, 2);
         s->cents = (int8_t)within([ofClass([one objectForKey:@"cents"], [NSNumber class]) intValue], -100, 100);
+        if (i >= ROUTE_MIDI) continue; // le reste est avec son appareil, dans adoptMidi()
         NSData *wave = ofClass([one objectForKey:@"wave"], [NSData class]), *operators = ofClass([one objectForKey:@"operators"], [NSData class]);
         int mode = within([ofClass([one objectForKey:@"custom"], [NSNumber class]) intValue], SoundSong, SoundFollow);
         BOOL complete = NO;
@@ -884,7 +1032,7 @@ typedef enum {
     KnobWave, KnobShape,                                    // SCC
     KnobInstrument, KnobOperator, KnobFeedback, KnobAdditive, // FM
     KnobSample, KnobProgram, KnobStep, KnobLoad, KnobGrab, KnobLoop, KnobNote, KnobOther, KnobList, // Wave
-    KnobDevice, KnobChannel, KnobTone, KnobToneStep, KnobVolume, KnobBend, KnobLevel, KnobTest, KnobRemove // MIDI
+    KnobDevice, KnobChannel, KnobTable, KnobTone, KnobToneStep, KnobVolume, KnobBend, KnobLevel, KnobTest, KnobRemove // MIDI
 } KnobKind;
 
 enum { OpMult, OpLevel, OpAR, OpDR, OpSL, OpRR, OpKSL, OpWave, OpAM, OpVIB, OpSUS, OpKSR, OpCount };
@@ -911,7 +1059,7 @@ static uint8_t *operatorValue(ROUTE_OPERATOR *op, int field)
 static int listKnobs(int track, Knob *knobs)
 {
     int count = 0;
-    if (track < 0 || track == ROUTE_RHYTHM) return 0;
+    if (track < 0 || isDrums(track)) return 0;
     const BOOL kit = isKit(track);
     const CGFloat x = kSideX + 13, w = kSideW - 26, right = x + w;
 #define ADD(k, i, lo, hi, X, Y, W, H, dead) do { Knob knob = { k, i, lo, hi, NSMakeRect(X, Y, W, H), dead }; knobs[count++] = knob; } while (0)
@@ -921,6 +1069,9 @@ static int listKnobs(int track, Knob *knobs)
         ADD(KnobDevice, 0, 0, 0, x, y, w, 24, NO);
         ADD(KnobChannel, -1, 0, 0, right - 104, y + 40, 26, 24, NO);
         ADD(KnobChannel, 1, 0, 0, right - 26, y + 40, 26, 24, NO);
+        const int from = sourceOf(track);
+        ADD(KnobFollow, 0, 0, 0, x + 46, y + 72, 58, 21, from < 0 || !isFm(from));
+        ADD(KnobTable, 0, 0, 0, x + 110, y + 72, w - 110, 21, NO);
         ADD(KnobToneStep, -1, 0, 0, x, y + 98, 26, 24, NO);
         ADD(KnobTone, 0, 0, 0, x + 30, y + 98, w - 60, 24, NO);
         ADD(KnobToneStep, 1, 0, 0, right - 26, y + 98, 26, 24, NO);
@@ -1035,7 +1186,7 @@ static void shapeWave(int shape, int8_t *wave)
 // ---------------------------------------------------------------------------
 #define LEVEL_DELAY 4 // le moteur calcule 0,1 à 0,2 s en avance sur ce qu'on entend
 
-@interface patchBayView : NSView
+@interface patchBayView : NSView <NSMenuDelegate>
 {
     int8_t removed[ROUTE_TRACKS]; // pour UNDO
     BOOL   canUndo;
@@ -1046,7 +1197,7 @@ static void shapeWave(int shape, int8_t *wave)
     NSPoint hand;                 // son autre bout
     float  shown[ROUTE_TRACKS];  // niveaux affichés
     float  late[LEVEL_DELAY][ROUTE_TRACKS];
-    float  drums[ROUTE_DRUMS], lateDrums[LEVEL_DELAY][ROUTE_DRUMS]; // les cinq percussions de l'OPLL
+    float  drums[2][ROUTE_DRUMS], lateDrums[LEVEL_DELAY][2][ROUTE_DRUMS]; // les cinq percussions de l'OPLL, et du bruit du PSG
     int    tick;
     float  phase;                 // les lumières qui courent dans les câbles
     int    chosen;                // piste dont on montre les réglages, ou -1
@@ -1262,7 +1413,11 @@ static void shapeWave(int shape, int8_t *wave)
     switch (held.kind)
     {
         case KnobSong:   sound->custom = SoundSong; break;
-        case KnobFollow: sound->custom = SoundFollow; break;
+        case KnobFollow:
+            if (chosen < ROUTE_MIDI) { sound->custom = SoundFollow; break; }
+            sound->custom = modeOf(chosen) == SoundFollow ? SoundSong : SoundFollow;
+            sendMidi(chosen - ROUTE_MIDI);
+            break;
         case KnobCustom:
             if (isWave(chosen) && !sound->sample && ![bayEngine patchHasRom]) { holding = NO; [self performSelector:@selector(loadFile) withObject:nil afterDelay:0]; return; }
             // Un son déjà fait est repris tel quel
@@ -1317,6 +1472,7 @@ static void shapeWave(int shape, int8_t *wave)
             break;
         case KnobDevice: holding = NO; [self performSelector:@selector(showDevices:) withObject:event afterDelay:0]; return;
         case KnobTone:   holding = NO; [self performSelector:@selector(showPrograms:) withObject:event afterDelay:0]; return;
+        case KnobTable:  holding = NO; [self performSelector:@selector(showTables:) withObject:event afterDelay:0]; return;
         case KnobRemove: holding = NO; [self removeMidi:chosen - ROUTE_MIDI]; return;
         case KnobTest:   holding = NO; [kssMidi test:chosen - ROUTE_MIDI]; return;
         case KnobBend:   sound->bend = !sound->bend; break;
@@ -1331,7 +1487,17 @@ static void shapeWave(int shape, int8_t *wave)
         case KnobToneStep:
         {
             Midi *m = &midis[chosen - ROUTE_MIDI];
-            m->program = (m->program + held.index + 129) % 129;
+            int instrument = [self followed];
+            if (instrument > 0)
+            {
+                Midi now = playing(m, instrument);
+                stepProgram(&now, held.index);
+                if (!now.program) stepProgram(&now, held.index); // « le son choisi sur l'appareil » n'a pas de sens ici
+                m->own[instrument].program = (uint8_t)now.program;
+                m->own[instrument].bank = (int16_t)now.bank;
+                break;
+            }
+            stepProgram(m, held.index);
             sendMidi(chosen - ROUTE_MIDI);
             break;
         }
@@ -1599,6 +1765,7 @@ static void shapeWave(int shape, int8_t *wave)
         m->name = [[device objectForKey:@"name"] copy];
         m->channel = (int)[item tag];
         m->program = 0;
+        m->bank = -1;
         m->volume = 100;
         memset(&setup.sound[ROUTE_MIDI + i], 0, sizeof(ROUTE_SOUND));
         setup.sound[ROUTE_MIDI + i].bend = 1;
@@ -1631,6 +1798,8 @@ static void shapeWave(int shape, int8_t *wave)
     sendMidi(place);
     [midis[place].name release];
     midis[place].name = nil;
+    [midis[place].table release];
+    midis[place].table = nil;
     chosen = hovered = hinted = -1;
     [self midiChanged];
 }
@@ -1652,8 +1821,55 @@ static void shapeWave(int shape, int8_t *wave)
     if (!NSEqualRects(old, frame)) [window setFrame:frame display:YES];
 }
 
+// L'instrument de l'OPLL que l'appareil suit en ce moment (1-15), 0 s'il ne suit rien
+- (int)followed
+{
+    int nearest = 0;
+    if (chosen < ROUTE_MIDI || modeOf(chosen) != SoundFollow) return 0;
+    return [bayEngine patchInstrument:sourceOf(chosen) sound:NULL nearest:&nearest] >= 0 ? nearest : 0;
+}
+
+// SUIVRE : la correspondance entière, un sous-menu par instrument de l'OPLL. Il se remplit quand on l'ouvre
+- (void)showLikes:(NSEvent *)event
+{
+    const Midi *m = &midis[chosen - ROUTE_MIDI];
+    NSMenu *menu = [[[NSMenu alloc] initWithTitle:@""] autorelease];
+    int now = [self followed];
+    for (int i = 1; i < 16; i++)
+    {
+        Midi like = playing(m, i);
+        NSString *title = [NSString stringWithFormat:@"%@  \u2192  %@", L(kFmNames[i]), like.program ? soundOf(&like) : @"\u2013"];
+        NSMenuItem *item = [[[NSMenuItem alloc] initWithTitle:title action:NULL keyEquivalent:@""] autorelease];
+        NSMenu *sounds = [[[NSMenu alloc] initWithTitle:[NSString stringWithFormat:@"%d", i]] autorelease];
+        [sounds setDelegate:self];
+        if (i == now) [item setState:NSControlStateValueOn];
+        [menu addItem:item];
+        [menu setSubmenu:sounds forItem:item];
+    }
+    [NSMenu popUpContextMenu:menu withEvent:event forView:self];
+}
+
+- (void)menuNeedsUpdate:(NSMenu *)menu
+{
+    int instrument = [[menu title] intValue];
+    if ([menu numberOfItems] || instrument < 1 || instrument > 15 || chosen < ROUTE_MIDI) return;
+    const Midi *m = &midis[chosen - ROUTE_MIDI];
+    Midi like = *m;
+    ROUTE_MIDI_SOUND automatic = soundLike(m, instrument, YES);
+    like.program = automatic.program;
+    like.bank = automatic.bank;
+    NSString *title = like.program ? [NSString stringWithFormat:@"%@ : %@", L(@"AUTO"), soundOf(&like)] : L(@"AUTO");
+    NSMenuItem *item = [self add:title action:@selector(chooseProgram:) object:nil to:menu];
+    [item setTag:instrument * 1000];
+    if (!m->own[instrument].program) [item setState:NSControlStateValueOn];
+    [menu addItem:[NSMenuItem separatorItem]];
+    like = playing(m, instrument);
+    [self addSoundsOf:&like instrument:instrument to:menu];
+}
+
 - (void)showPrograms:(NSEvent *)event
 {
+    if (chosen >= ROUTE_MIDI && modeOf(chosen) == SoundFollow) { [self showLikes:event]; return; }
     NSMenu *menu = [[[NSMenu alloc] initWithTitle:@""] autorelease];
     int now = chosen >= ROUTE_MIDI ? midis[chosen - ROUTE_MIDI].program : programOf(chosen);
     if (chosen >= ROUTE_MIDI)
@@ -1664,7 +1880,18 @@ static void shapeWave(int shape, int8_t *wave)
         [menu addItem:none];
         [menu addItem:[NSMenuItem separatorItem]];
     }
-    for (int f = 0; f < 16; f++)
+    Midi rom = { .program = now, .bank = -1 };
+    [self addSoundsOf:chosen >= ROUTE_MIDI ? &midis[chosen - ROUTE_MIDI] : &rom instrument:0 to:menu];
+    [NSMenu popUpContextMenu:menu withEvent:event forView:self];
+}
+
+// Tous les sons, par famille. instrument : celui de l'OPLL qu'on remplace, ou 0
+- (void)addSoundsOf:(const Midi *)m instrument:(int)instrument to:(NSMenu *)menu
+{
+    const int now = m->program;
+    NSArray *table = tableOf(m);
+    if (table) [self addTable:table sound:m instrument:instrument to:menu];
+    else for (int f = 0; f < 16; f++)
     {
         NSMenu *family = [[[NSMenu alloc] initWithTitle:@""] autorelease];
         for (int i = f * 8; i < f * 8 + 8; i++)
@@ -1672,7 +1899,7 @@ static void shapeWave(int shape, int8_t *wave)
             NSMenuItem *item = [[[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:@"%d  %s", i + 1, kPrograms[i]]
                                                            action:@selector(chooseProgram:) keyEquivalent:@""] autorelease];
             [item setTarget:self];
-            [item setTag:i + 1];
+            [item setTag:instrument * 1000 + i + 1];
             if (i + 1 == now) [item setState:NSControlStateValueOn];
             [family addItem:item];
         }
@@ -1681,13 +1908,155 @@ static void shapeWave(int shape, int8_t *wave)
         [menu addItem:item];
         [menu setSubmenu:family forItem:item];
     }
+}
+
+// Un sous-menu par groupe. Sans groupes, on coupe tous les 16 sons
+- (void)addTable:(NSArray *)table sound:(const Midi *)m instrument:(int)instrument to:(NSMenu *)menu
+{
+    NSUInteger count = [table count];
+    BOOL grouped = NO;
+    for (NSDictionary *one in table) if ([one objectForKey:@"group"]) grouped = YES;
+    for (NSUInteger start = 0, end; start < count; start = end)
+    {
+        NSString *group = [[table objectAtIndex:start] objectForKey:@"group"], *title;
+        for (end = start + 1; end < count; end++)
+        {
+            NSString *other = [[table objectAtIndex:end] objectForKey:@"group"];
+            if (grouped ? other != group && ![other isEqualToString:group] : end - start == 16) break;
+        }
+        if (group) title = group;
+        else title = [NSString stringWithFormat:@"%@ \u2013 %@", [[table objectAtIndex:start] objectForKey:@"name"], [[table objectAtIndex:end - 1] objectForKey:@"name"]];
+        
+        NSMenu *part = [[[NSMenu alloc] initWithTitle:@""] autorelease];
+        NSMenuItem *parent = [[[NSMenuItem alloc] initWithTitle:title action:NULL keyEquivalent:@""] autorelease];
+        for (NSUInteger i = start; i < end; i++)
+        {
+            NSDictionary *one = [table objectAtIndex:i];
+            NSMenuItem *item = [[[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:@"%@  %@", [one objectForKey:@"program"], [one objectForKey:@"name"]]
+                                                           action:@selector(chooseProgram:) keyEquivalent:@""] autorelease];
+            [item setTarget:self];
+            [item setTag:instrument * 1000 + [[one objectForKey:@"program"] intValue]];
+            [item setRepresentedObject:one];
+            if (m->program && isSound(one, m)) { [item setState:NSControlStateValueOn]; [parent setState:NSControlStateValueOn]; }
+            [part addItem:item];
+        }
+        [menu addItem:parent];
+        [menu setSubmenu:part forItem:parent];
+    }
+}
+
+- (NSMenuItem *)add:(NSString *)title action:(SEL)action object:(id)object to:(NSMenu *)menu
+{
+    NSMenuItem *item = [[[NSMenuItem alloc] initWithTitle:title action:action keyEquivalent:@""] autorelease];
+    [item setTarget:self];
+    [item setRepresentedObject:object];
+    [menu addItem:item];
+    return item;
+}
+
+// Les tables d'instruments
+- (void)showTables:(NSEvent *)event
+{
+    if (chosen < ROUTE_MIDI) return;
+    const Midi *m = &midis[chosen - ROUTE_MIDI];
+    BOOL own = tableOf(m) != nil;
+    NSMenu *menu = [[[NSMenu alloc] initWithTitle:@""] autorelease];
+    if (!own) [[self add:@"General MIDI" action:@selector(chooseTable:) object:nil to:menu] setState:NSControlStateValueOn];
+    else [self add:@"General MIDI" action:@selector(chooseTable:) object:nil to:menu];
+    for (NSString *name in [midiNames names])
+    {
+        NSMenuItem *item = [self add:name action:@selector(chooseTable:) object:name to:menu];
+        if (own && [name isEqualToString:m->table]) [item setState:NSControlStateValueOn];
+    }
+    [menu addItem:[NSMenuItem separatorItem]];
+    [self add:L(@"Load a Table\u2026") action:@selector(loadTable:) object:nil to:menu];
+    if (own) [self add:[NSString stringWithFormat:L(@"Remove %@"), m->table] action:@selector(forgetTable:) object:m->table to:menu];
     [NSMenu popUpContextMenu:menu withEvent:event forView:self];
+}
+
+- (void)chooseTable:(NSMenuItem *)item
+{
+    if (chosen < ROUTE_MIDI) return;
+    setTable(&midis[chosen - ROUTE_MIDI], [item representedObject]);
+    sendMidi(chosen - ROUTE_MIDI);
+    applySetup();
+    saveSetup();
+    [self setNeedsDisplay:YES];
+}
+
+- (void)loadTable:(NSMenuItem *)item
+{
+    NSOpenPanel *panel = [NSOpenPanel openPanel];
+    [panel setTitle:L(@"Load a Table\u2026")];
+    [panel setAllowedFileTypes:[midiNames fileTypes]];
+    if (runPanel(panel, @"folderInstruments") == NSModalResponseOK) [self openTable:[[panel URL] path]];
+    [[self window] makeKeyAndOrderFront:nil];
+}
+
+- (void)openTable:(NSString *)path
+{
+    NSArray *tables = [midiNames tablesInFile:path];
+    if ([tables count] == 0)
+    {
+        [darkAlert runWithTitle:L(@"The table was not loaded") message:L(@"KSS-X found no list of sounds in this file.") notes:nil
+                        buttons:[NSArray arrayWithObject:L(@"OK")]];
+        return;
+    }
+    if ([tables count] == 1) { [self takeTable:[tables objectAtIndex:0]]; return; }
+    
+    // Un fichier .ins peut décrire plusieurs appareils : on choisit le sien
+    NSMenu *menu = [[[NSMenu alloc] initWithTitle:@""] autorelease];
+    for (NSDictionary *one in tables) [self add:[one objectForKey:@"name"] action:@selector(pickTable:) object:one to:menu];
+    [menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(kSideX + 103, kSideY + 131) inView:self];
+}
+
+- (void)pickTable:(NSMenuItem *)item { [self takeTable:[item representedObject]]; }
+
+- (void)takeTable:(NSDictionary *)table
+{
+    if (chosen < ROUTE_MIDI) return;
+    NSString *name = [midiNames keep:[table objectForKey:@"sounds"] as:[table objectForKey:@"name"]];
+    if (!name)
+    {
+        [darkAlert runWithTitle:L(@"The table was not loaded") message:L(@"KSS-X can't write in this folder.") notes:nil
+                        buttons:[NSArray arrayWithObject:L(@"OK")]];
+        return;
+    }
+    setTable(&midis[chosen - ROUTE_MIDI], name);
+    sendMidi(chosen - ROUTE_MIDI);
+    applySetup();
+    saveSetup();
+    [self setNeedsDisplay:YES];
+}
+
+// Les autres appareils qui s'en servaient reviennent aussi au General MIDI
+- (void)forgetTable:(NSMenuItem *)item
+{
+    NSString *name = [[[item representedObject] retain] autorelease];
+    [midiNames forget:name];
+    for (int i = 0; i < ROUTE_MIDIS; i++)
+        if (midis[i].used && [midis[i].table isEqualToString:name]) { setTable(&midis[i], nil); sendMidi(i); }
+    applySetup();
+    saveSetup();
+    [self setNeedsDisplay:YES];
 }
 
 - (void)chooseProgram:(NSMenuItem *)item
 {
     if (chosen >= ROUTE_MIDI)
     {
+        NSNumber *bank = [[item representedObject] objectForKey:@"bank"];
+        int instrument = (int)[item tag] / 1000;
+        if (instrument > 0 && instrument < 16)
+        {
+            ROUTE_MIDI_SOUND own = { (uint8_t)([item tag] % 1000), (int16_t)(bank ? [bank intValue] : -1) };
+            midis[chosen - ROUTE_MIDI].own[instrument] = own;
+            applySetup();
+            saveSetup();
+            [self setNeedsDisplay:YES];
+            return;
+        }
+        midis[chosen - ROUTE_MIDI].bank = bank ? [bank intValue] : -1;
         midis[chosen - ROUTE_MIDI].program = (int)[item tag];
         sendMidi(chosen - ROUTE_MIDI);
         saveSetup();
@@ -1724,7 +2093,8 @@ static void shapeWave(int shape, int8_t *wave)
         case KnobSong:     return chosen < ROUTE_WAVE ? L(@"The sound this song gives to the track.") : L(@"A ready-made sound, different on each track.");
         case KnobProgram:
         case KnobStep:     return L(@"The 128 instruments of the MoonSound ROM.");
-        case KnobFollow:   return L(@"The instrument of the source track, even when it changes during the song.");
+        case KnobFollow:   if (chosen >= ROUTE_MIDI) return L(@"The sound changes with the instruments of the song.");
+                           return L(@"The instrument of the source track, even when it changes during the song.");
         case KnobCustom:   return L(@"Your own sound, kept for all songs.");
         case KnobWave:     return L(@"Draw the waveform with the mouse.");
         case KnobGrab:     return L(@"Takes a sample from the MoonSound song that is playing.");
@@ -1732,8 +2102,9 @@ static void shapeWave(int shape, int8_t *wave)
         case KnobOther:    return L(@"The other samples of the .zip file.");
         case KnobSample:   return L(@"Click to set the start of the loop.");
         case KnobNote:     return L(@"The note recorded in the sample. Change it if the melody is out of tune.");
+        case KnobTable:    return L(@"The names of the sounds. KSS-X reads .midnam, .ins and .txt files.");
         case KnobTone:
-        case KnobToneStep: return L(@"The sound asked of the instrument. The names are those of General MIDI.");
+        case KnobToneStep: return chosen >= ROUTE_MIDI && tableOf(&midis[chosen - ROUTE_MIDI]) ? L(@"The sound asked of the instrument.") : L(@"The sound asked of the instrument. The names are those of General MIDI.");
         case KnobVolume:   return L(@"The volume of the instrument, next to the sound of KSS-X.");
         case KnobBend:     return L(@"Sends vibratos and slides. Turn it off if the instrument sounds out of tune.");
         case KnobLevel:    return L(@"The volume follows the song all along the note. Good for strings and organs.");
@@ -1870,12 +2241,13 @@ static void shapeWave(int shape, int8_t *wave)
         return;
     }
     
-    if (chosen == ROUTE_RHYTHM)
+    if (isDrums(chosen))
     {
         fillRound(NSMakeRect(kSideX + 9, kSideY + 11, 4, 14), 2, rgb(colorOf(chosen), 1));
         drawText(longNameOf(chosen), kSideX + 20, kSideY + 18, 0, 14, YES, rgb(0xf2f4f7, 1));
-        drawParagraph(L(@"The five drums of the OPLL, on a single cable. MIDI and the MoonSound ROM play them all together, with a real drum kit. The other tracks play one at a time."),
-                      NSMakeRect(kSideX + 30, kSideY + 200, kSideW - 60, 160));
+        drawParagraph(chosen == ROUTE_NOISE ? L(@"The PSG has no drums, only noise. KSS-X listens to each hit on its three voices and picks the closest drum. MIDI and the MoonSound ROM play them all together, with a real drum kit. The other tracks play one at a time.")
+                                            : L(@"The five drums of the OPLL, on a single cable. MIDI and the MoonSound ROM play them all together, with a real drum kit. The other tracks play one at a time."),
+                      NSMakeRect(kSideX + 30, kSideY + 200, kSideW - 60, 260));
         return;
     }
     
@@ -1909,9 +2281,15 @@ static void shapeWave(int shape, int8_t *wave)
             case KnobToneStep:   title = k->index < 0 ? @"\u25C2" : @"\u25B8"; break;
             case KnobTone:
             {
-                int program = midis[chosen - ROUTE_MIDI].program;
-                title = program ? [NSString stringWithFormat:@"%d  %s", program, kPrograms[program - 1]] : L(@"INSTRUMENT");
-                lit = program > 0;
+                const Midi here = playing(&midis[chosen - ROUTE_MIDI], [self followed]), *m = &here;
+                title = m->program ? shorten(soundOf(m), 10, r.size.width - 12) : L(@"INSTRUMENT");
+                lit = m->program > 0;
+                break;
+            }
+            case KnobTable:
+            {
+                const Midi *m = &midis[chosen - ROUTE_MIDI];
+                title = shorten([(tableOf(m) ? m->table : @"General MIDI") stringByAppendingString:@" \u25BE"], 10, r.size.width - 12);
                 break;
             }
             case KnobBend:       title = L(@"PITCH"); lit = sound->bend && !k->off; break;
@@ -1974,13 +2352,13 @@ static void shapeWave(int shape, int8_t *wave)
         const Midi *m = &midis[chosen - ROUTE_MIDI];
         drawText(L(@"CHANNEL"), x, kSideY + 38 + 52, 0, 9, YES, rgb(0x8d95a0, 1));
         drawText([NSString stringWithFormat:@"%d", m->channel], kSideX + kSideW - 13 - 52, kSideY + 38 + 52, 0.5, 13, YES, rgb(0xf2f4f7, 1));
-        drawText(L(@"SOUND"), x, kSideY + 38 + 84, 0, 9, YES, rgb(0x8d95a0, 1));
+        drawText(L(@"SOUND"), x, kSideY + 38 + 83, 0, 9, YES, rgb(0x8d95a0, 1));
         NSRect note = NSMakeRect(kSideX + 24, kSideY + 38 + 268, kSideW - 48, 100);
         if (isMissing(chosen)) drawParagraph(L(@"This instrument is not connected: the track plugged here keeps its own sound."), note);
-        else if (from == ROUTE_RHYTHM && m->channel != 10) drawParagraph(L(@"Drums are usually on channel 10."), note);
+        else if (from >= 0 && isDrums(from) && m->channel != 10) drawParagraph(L(@"Drums are usually on channel 10."), note);
         else if (m->identifier == 0) drawParagraph(L(@"In Logic or GarageBand, KSS-X appears as a MIDI input."), note);
     }
-    if (chosen < ROUTE_SCC && from != ROUTE_RHYTHM)
+    if (chosen < ROUTE_SCC && (from < 0 || !isDrums(from)))
     {
         drawParagraph(L(@"The PSG only knows the square wave: its octave and its tuning are all there is to adjust."), NSMakeRect(kSideX + 30, kSideY + 200, kSideW - 60, 100));
     }
@@ -2108,15 +2486,16 @@ static void shapeWave(int shape, int8_t *wave)
         if (level > 0 && setup.to[i] >= 0) change = YES;
         shown[i] = level;
     }
+    for (int kit = 0; kit < 2; kit++)
     {
-        float *next = lateDrums[tick % LEVEL_DELAY];
+        float *next = lateDrums[tick % LEVEL_DELAY][kit];
         for (int i = 0; i < ROUTE_DRUMS; i++)
         {
-            float level = MAX(next[i] > 0 ? 0.35f + 0.65f * sqrtf(next[i]) : 0, drums[i] - 0.09f);
-            if (level != drums[i]) change = YES;
-            drums[i] = level;
+            float level = MAX(next[i] > 0.02f ? 0.35f + 0.65f * sqrtf(next[i]) : 0, drums[kit][i] - 0.09f);
+            if (level != drums[kit][i]) change = YES;
+            drums[kit][i] = level;
         }
-        [bayEngine patchDrums:next];
+        [bayEngine patchDrums:next of:ROUTE_RHYTHM + kit];
     }
     tick++;
     phase += 0.022f;
@@ -2155,14 +2534,16 @@ static void shapeWave(int shape, int8_t *wave)
     fillRound(NSInsetRect(r, -1.5, -1.5), 7.5, rgb(edge, target ? 0.95 : from >= 0 && !bypassed ? 0.75 : 1));
     fillRound(r, 6, rgb(chosen == track ? 0x3d4a5c : hovered == track ? 0x363c46 : silent ? 0x1c1f24 : 0x2c3138, 1));
     
-    if (track == ROUTE_RHYTHM)
+    if (isDrums(track))
     {
+        const BOOL noise = track == ROUTE_NOISE;
+        const CGFloat first = noise ? 62 : 82, step = noise ? 28 : 34;
         static const char * const names[ROUTE_DRUMS] = { "BD", "SD", "TOM", "CYM", "HH" };
-        drawText(L(@"RHYTHM"), NSMinX(r) + 9, NSMidY(r), 0, 10, YES, rgb(silent ? 0x6b7480 : 0xf2f4f7, 1));
+        drawText(noise ? L(@"NOISE") : L(@"RHYTHM"), NSMinX(r) + 9, NSMidY(r), 0, 10, YES, rgb(silent ? 0x6b7480 : 0xf2f4f7, 1));
         for (int i = 0; i < ROUTE_DRUMS; i++)
         {
-            float lit = drums[ROUTE_DRUMS - 1 - i]; // dans l'ordre où on les cite : la grosse caisse d'abord
-            NSRect lamp = NSMakeRect(NSMinX(r) + 82 + i * 34, NSMinY(r) + 4, 31, 12);
+            float lit = drums[noise][ROUTE_DRUMS - 1 - i]; // dans l'ordre où on les cite : la grosse caisse d'abord
+            NSRect lamp = NSMakeRect(NSMinX(r) + first + i * step, NSMinY(r) + 4, step - 3, 12);
             fillRound(lamp, 3, rgb(0x0d0f12, 1));
             if (lit > 0.02f) fillRound(lamp, 3, rgb(color, MIN(lit, 1)));
             drawText([NSString stringWithUTF8String:names[i]], NSMidX(lamp), NSMidY(lamp), 0.5, 8, YES, rgb(lit > 0.5f ? 0x101214 : 0x7b838e, 1));
@@ -2395,6 +2776,16 @@ static NSPoint pointOn(NSPoint a, NSPoint c1, NSPoint c2, NSPoint b, CGFloat t)
     *routes = setup;
     // Un appareil MIDI ne s'entend pas dans un WAV : ses pistes y gardent leur propre son
     for (int i = 0; i < ROUTE_TRACKS; i++) if (bypassed || !bayEngine || routes->to[i] >= ROUTE_MIDI) routes->to[i] = -1;
+}
+
++ (void)reopen:(NSArray *)names
+{
+    if ([names containsObject:@"patchBay"]) [sharedBay showWindow:nil];
+}
+
++ (BOOL)takesNoise
+{
+    return !bypassed && bayEngine && setup.to[ROUTE_NOISE] >= 0 && !isMissing(setup.to[ROUTE_NOISE]);
 }
 
 + (int)sourceOfTrack:(int)track

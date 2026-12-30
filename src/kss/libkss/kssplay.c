@@ -44,7 +44,8 @@ static int mgs_text_update(VM *vm, uint32_t a, uint32_t d) {
         break;
 
       default:
-        mgs_text[mgs_pos++] = buf[i];
+        if (mgs_pos < 80) /* un texte sans code de position avancerait sans fin (corrigé dans libkss 1.3.2) */
+          mgs_text[mgs_pos++] = buf[i];
         break;
       }
     }
@@ -83,6 +84,18 @@ static void update_opl4(KSSPLAY *kssplay) {
 int KSSPLAY_set_data(KSSPLAY *kssplay, KSS *kss) {
   uint32_t logical_size, header_size;
   int i;
+
+  if (kss->type == VGMDATA) { /* pas de programme à charger : KSSPLAY_reset() fera le reste */
+    kss->load_len = 0;
+    kssplay->main_data = kssplay->bank_data = kss->data;
+    kssplay->kss = kss;
+    for (i = 0; i < EDSC_MAX; i++)
+      kssplay->device_volume[i] = 0;
+    kssplay->vm->scc_disable = 0;
+    kssplay->vm->DA8_enable = 0;
+    update_opl4(kssplay);
+    return 0;
+  }
 
   if (kss->kssx) {
     header_size = 16 + kss->extra_size;
@@ -198,6 +211,7 @@ void KSSPLAY_reset(KSSPLAY *kssplay, uint32_t song, uint32_t cpu_speed) {
   ROUTER_reset(kssplay->router);
   VM_reset(kssplay->vm, getclk(kssplay), kssplay->kss->init_adr, kssplay->kss->play_adr, kssplay->vsync_freq, song,
            kssplay->kss->DA8_enable);
+  VGM_reset(&kssplay->vgm, kssplay->kss, kssplay->vm);
 
   kssplay->fade = 0;
   kssplay->fade_flag = 0;
@@ -205,6 +219,7 @@ void KSSPLAY_reset(KSSPLAY *kssplay, uint32_t song, uint32_t cpu_speed) {
   kssplay->step = kssplay->vm->clock / kssplay->rate;
   kssplay->step_rest = kssplay->vm->clock % kssplay->rate;
   kssplay->step_left = 0;
+  kssplay->step_over = 0;
   kssplay->decoded_length = 0;
   kssplay->silent = 0;
 
@@ -445,6 +460,40 @@ static inline void fade_per_ch(KSSPLAY *kssplay, KSSPLAY_PER_CH_OUT *out) {
   }
 }
 
+/* Le processeur finit toujours l'instruction en cours : ce qu'il a pris en trop compte pour la fois suivante. Sans cela, un
+   morceau joue jusqu'à 2 % trop vite (corrigé dans libkss 1.2.0). */
+static inline void run_cpu(KSSPLAY *kssplay) {
+  int32_t cycles = (int32_t)kssplay->step - kssplay->step_over;
+  if (kssplay->kss->type == VGMDATA) {
+    VGM_step(&kssplay->vgm, kssplay->vm, kssplay->rate, kssplay->vsync_freq);
+    return;
+  }
+  kssplay->step_left += kssplay->step_rest;
+  if (kssplay->step_left >= kssplay->rate) {
+    kssplay->step_left -= kssplay->rate;
+    cycles++;
+  }
+  kssplay->step_over = cycles > 0 ? (int32_t)VM_exec(kssplay->vm, cycles) - cycles : -cycles;
+}
+
+static int32_t mix_opl(KSSPLAY *kssplay) {
+  int16_t ch[15];
+  int32_t i, sum = 0;
+  RATE_calc_opl(kssplay->vm->opl_rate, kssplay->vm->opl, ch);
+  for (i = 0; i < 15; i++)
+    sum += ch[i];
+  return sum;
+}
+
+static int32_t mix_opll(KSSPLAY *kssplay) {
+  int16_t ch[14];
+  int32_t i, sum = 0;
+  RATE_calc_opll(kssplay->vm->opll_rate, kssplay->vm->opll, ch);
+  for (i = 0; i < 14; i++)
+    sum += ch[i];
+  return sum;
+}
+
 static inline void copy_opl4(KSSPLAY *kssplay, int16_t *out) {
   const int16_t *ch = kssplay->vm->opl4->ch_out;
   if (!kssplay->device_mute[EDSC_OPL4_FM]) {
@@ -470,6 +519,38 @@ static void apply_masks(KSSPLAY *kssplay) {
   vm->opl4->wave_mask = mask[5] | ROUTER_busy(kssplay->router, 5);
 }
 
+/* Une voie du PSG sans sa note, ou sans son bruit. Dans la puce, les deux passent par la même sortie : le bruit découpe la
+   note. Quand ils jouent ensemble, il ne reste à chacun que la moitié de l'énergie qu'il aurait seul : -3 dB. */
+static int psg_level(const PSG *psg, int ch, int both) {
+  const uint32_t volume = psg->volume[ch];
+  const int level = psg->voltbl[volume & 32 ? psg->env_ptr & 31 : volume & 31] << 4;
+  return both ? level * 181 / 256 : level;
+}
+static int psg_noise(const PSG *psg, int ch) {
+  return !psg->nmask[ch] && psg->noise_seed & 1 ? psg_level(psg, ch, !psg->tmask[ch]) : 0;
+}
+static int psg_tone(const PSG *psg, int ch) {
+  return !psg->tmask[ch] && psg->edge[ch] && psg->freq[ch] > 8 ? psg_level(psg, ch, 1) : 0;
+}
+
+/* Un câble emporte les notes d'une voie du PSG, pas son bruit : il reste chez lui. Sauf si le bruit a son propre câble. */
+static void route_noise(KSSPLAY *kssplay, KSSPLAY_PER_CH_OUT *out) {
+  const PSG *psg = kssplay->vm->psg;
+  const uint32_t moved = ROUTER_moved(kssplay->router, 0), away = ROUTER_moved(kssplay->router, 8), busy = ROUTER_busy(kssplay->router, 0);
+  int i;
+  if (!moved && !away)
+    return;
+  for (i = 0; i < 3; i++) {
+    if (kssplay->channel_mask[0] >> i & 1 || psg->nmask[i])
+      continue;
+    if (moved >> i & 1) {
+      if (!away)
+        out->psg[i] += psg_noise(psg, i);
+    } else if (away && !(busy >> i & 1))
+      out->psg[i] = psg_tone(psg, i);
+  }
+}
+
 static inline void route(KSSPLAY *kssplay, KSSPLAY_PER_CH_OUT *out) {
   int16_t *track[ROUTE_MOON];
   int32_t moon[4] = {0, 0, 0, 0};
@@ -484,32 +565,26 @@ static inline void route(KSSPLAY *kssplay, KSSPLAY_PER_CH_OUT *out) {
     track[ROUTE_OPL + i] = out->opl + i;
   }
   ROUTER_calc(kssplay->router, kssplay->vm, sega, kssplay->channel_mask, track, moon);
+  if (!sega && !kssplay->device_mute[EDSC_PSG])
+    route_noise(kssplay, out);
   for (i = 0; i < 4; i++)
     out->opl4[i] = clip(-32768, out->opl4[i] + moon[i], 32767);
 }
 
 static inline void calc_per_ch(KSSPLAY *kssplay, KSSPLAY_PER_CH_OUT *out) {
 
-  kssplay->step_left += kssplay->step_rest;
-  if (kssplay->step_left >= kssplay->rate) {
-    kssplay->step_left -= kssplay->rate;
-    VM_exec(kssplay->vm, kssplay->step + 1);
-  } else {
-    VM_exec(kssplay->vm, kssplay->step);
-  }
+  run_cpu(kssplay);
 
   memset(out, 0, sizeof(*out));
   ROUTER_update(kssplay->router);
   apply_masks(kssplay);
 
   if (kssplay->kss->msx_audio && !kssplay->device_mute[EDSC_OPL]) {
-    OPL_calc(kssplay->vm->opl);
-    memcpy(out->opl, kssplay->vm->opl->ch_out, sizeof(out->opl));
+    RATE_calc_opl(kssplay->vm->opl_rate, kssplay->vm->opl, out->opl);
   }
 
   if (kssplay->kss->fmpac && !kssplay->device_mute[EDSC_OPLL]) {
-    OPLL_calc(kssplay->vm->opll);
-    memcpy(out->opll, kssplay->vm->opll->ch_out, sizeof(out->opll));
+    RATE_calc_opll(kssplay->vm->opll_rate, kssplay->vm->opll, out->opll);
   }
 
   if (!kssplay->device_mute[EDSC_PSG]) {
@@ -581,22 +656,16 @@ static inline void calc_mono(KSSPLAY *kssplay, int16_t *buf, uint32_t length) {
   }
 
   for (i = 0; i < length; i++) {
-    kssplay->step_left += kssplay->step_rest;
-    if (kssplay->step_left >= kssplay->rate) {
-      kssplay->step_left -= kssplay->rate;
-      VM_exec(kssplay->vm, kssplay->step + 1);
-    } else {
-      VM_exec(kssplay->vm, kssplay->step);
-    }
+    run_cpu(kssplay);
 
     if (kssplay->kss->msx_audio && !kssplay->device_mute[EDSC_OPL]) {
-      d = apply_volume(FIR_calc(kssplay->device_fir[0][EDSC_OPL], OPL_calc(kssplay->vm->opl)), volume[EDSC_OPL]);
+      d = apply_volume(FIR_calc(kssplay->device_fir[0][EDSC_OPL], mix_opl(kssplay)), volume[EDSC_OPL]);
     } else {
       d = 0;
     }
 
     if (kssplay->kss->fmpac && !kssplay->device_mute[EDSC_OPLL]) {
-      d += apply_volume(FIR_calc(kssplay->device_fir[0][EDSC_OPLL], OPLL_calc(kssplay->vm->opll)), volume[EDSC_OPLL]);
+      d += apply_volume(FIR_calc(kssplay->device_fir[0][EDSC_OPLL], mix_opll(kssplay)), volume[EDSC_OPLL]);
     }
 
     if (!kssplay->device_mute[EDSC_PSG]) {
@@ -647,16 +716,10 @@ static inline void calc_stereo(KSSPLAY *kssplay, int16_t *buf, uint32_t length) 
   }
 
   for (i = 0; i < length; i++) {
-    kssplay->step_left += kssplay->step_rest;
-    if (kssplay->step_left >= kssplay->rate) {
-      kssplay->step_left -= kssplay->rate;
-      VM_exec(kssplay->vm, kssplay->step + 1);
-    } else {
-      VM_exec(kssplay->vm, kssplay->step);
-    }
+    run_cpu(kssplay);
 
     if (kssplay->kss->msx_audio && !kssplay->device_mute[EDSC_OPL]) {
-      c = FIR_calc(kssplay->device_fir[0][EDSC_OPL], OPL_calc(kssplay->vm->opl));
+      c = FIR_calc(kssplay->device_fir[0][EDSC_OPL], mix_opl(kssplay));
       ch[0] = apply_volume(c, volume[EDSC_OPL][0]);
       ch[1] = apply_volume(c, volume[EDSC_OPL][1]);
     } else
@@ -664,11 +727,11 @@ static inline void calc_stereo(KSSPLAY *kssplay, int16_t *buf, uint32_t length) 
 
     if (kssplay->kss->fmpac && !kssplay->device_mute[EDSC_OPLL]) {
       if (kssplay->opll_stereo) {
-        OPLL_calc_stereo(kssplay->vm->opll, b);
+        b[0] = b[1] = mix_opll(kssplay);
         ch[0] += apply_volume(FIR_calc(kssplay->device_fir[0][EDSC_OPLL], b[0]), volume[EDSC_OPLL][0]);
         ch[1] += apply_volume(FIR_calc(kssplay->device_fir[1][EDSC_OPLL], b[1]), volume[EDSC_OPLL][1]);
       } else {
-        c = FIR_calc(kssplay->device_fir[0][EDSC_OPLL], OPLL_calc(kssplay->vm->opll));
+        c = FIR_calc(kssplay->device_fir[0][EDSC_OPLL], mix_opll(kssplay));
         ch[0] += apply_volume(c, volume[EDSC_OPLL][0]);
         ch[1] += apply_volume(c, volume[EDSC_OPLL][1]);
       }
@@ -740,13 +803,7 @@ void KSSPLAY_calc(KSSPLAY *kssplay, int16_t *buf, uint32_t length) {
 void KSSPLAY_calc_silent(KSSPLAY *kssplay, uint32_t length) {
   uint32_t i;
   for (i = 0; i < length; i++) {
-    kssplay->step_left += kssplay->step_rest;
-    if (kssplay->step_left >= kssplay->rate) {
-      kssplay->step_left -= kssplay->rate;
-      VM_exec(kssplay->vm, kssplay->step + 1);
-    } else {
-      VM_exec(kssplay->vm, kssplay->step);
-    }
+    run_cpu(kssplay);
   }
   kssplay->decoded_length += length;
   LPDETECT_update(kssplay->vm->lpde, kssplay->decoded_length * 1000 / kssplay->rate, 30 * 1000, 1000);
@@ -759,6 +816,24 @@ void KSSPLAY_calc_silent(KSSPLAY *kssplay, uint32_t length) {
       kssplay->fade_flag = KSSPLAY_FADE_END;
     }
   }
+}
+
+void KSSPLAY_skip(KSSPLAY *kssplay, uint32_t length) {
+  VM *vm = kssplay->vm;
+  const int program = kssplay->kss->type != VGMDATA;
+  uint32_t i;
+  for (i = 0; i < length; i++) {
+    run_cpu(kssplay);
+    /* Un programme peut attendre une réponse de ces deux puces : elles doivent vivre un peu, sinon il attendrait sans fin */
+    if (program && (vm->opl4->active || kssplay->kss->msx_audio) &&
+        ((uint32_t)kssplay->decoded_length + i < kssplay->rate * 5 || i % 16 == 0)) {
+      if (vm->opl4->active)
+        OPL4_calc(vm->opl4);
+      if (kssplay->kss->msx_audio)
+        OPL_calc(vm->opl);
+    }
+  }
+  kssplay->decoded_length += length;
 }
 
 int KSSPLAY_get_loop_count(KSSPLAY *kssplay) {
@@ -878,3 +953,4 @@ void KSSPLAY_set_memwrite_handler(KSSPLAY *kssplay, void *context, void (*handle
 }
 
 void KSSPLAY_get_drums(KSSPLAY *kssplay, float level[ROUTE_DRUMS]) { ROUTE_drum_levels(kssplay->vm, level); }
+void KSSPLAY_get_noise_drums(KSSPLAY *kssplay, float level[ROUTE_DRUMS]) { ROUTER_noise_levels(kssplay->router, level); }

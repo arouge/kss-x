@@ -17,13 +17,14 @@ extern "C" {
  *
  * Pistes : 0-2 PSG (ou SN76489), 3-7 SCC, 8-16 OPLL, 17-25 OPL, 26-43 MoonSound FM, 44-67 MoonSound Wave,
  * 68-83 appareils MIDI, en arrivée seulement. 84 la rythmique de l'OPLL, en départ seulement : ses cinq percussions ensemble.
+ * 85 le bruit du PSG, en départ seulement : les coups des trois voies, chacun reconnu comme une percussion.
  * La puce ne dit pas quelle note joue un sample : ceux de la ROM ont leur accord dans kssyrw801.h, les autres sont mesurés.
  */
 #define ROUTE_MIDIS 16
-#define ROUTE_TRACKS (68 + ROUTE_MIDIS + 1)
-#define ROUTE_DEVICES 8
+#define ROUTE_TRACKS (68 + ROUTE_MIDIS + 2)
+#define ROUTE_DEVICES 9
 #define ROUTE_DRUMS 5 /* HH, CYM, TOM, SD, BD */
-enum { ROUTE_PSG = 0, ROUTE_SCC = 3, ROUTE_OPLL = 8, ROUTE_OPL = 17, ROUTE_MOON = 26, ROUTE_WAVE = 44, ROUTE_MIDI = 68, ROUTE_RHYTHM = ROUTE_MIDI + ROUTE_MIDIS };
+enum { ROUTE_PSG = 0, ROUTE_SCC = 3, ROUTE_OPLL = 8, ROUTE_OPL = 17, ROUTE_MOON = 26, ROUTE_WAVE = 44, ROUTE_MIDI = 68, ROUTE_RHYTHM = ROUTE_MIDI + ROUTE_MIDIS, ROUTE_NOISE };
 
 /* Un sample mono, de -1 à 1. Partagé sans copie : il doit vivre aussi longtemps que les moteurs qui s'en servent. */
 typedef struct {
@@ -46,7 +47,8 @@ typedef struct {
 
 /* Le son d'une piste d'arrivée. Tout à zéro : celui que le morceau lui donne */
 typedef struct {
-  uint8_t custom;     /* 1 : le son ci-dessous. 2 : l'instrument FM de la piste de départ, à mesure qu'il change */
+  uint8_t custom;     /* 1 : le son ci-dessous. 2 : l'instrument FM de la piste de départ, à mesure qu'il change ;
+                         en MIDI, voir ROUTES.midi */
   int8_t octave;      /* -3 à 3, avec ou sans custom */
   int8_t cents;       /* -100 à 100, de même */
   int8_t wave[32];    /* SCC */
@@ -59,19 +61,27 @@ typedef struct {
   uint8_t follow;     /* MIDI : 1, le volume du morceau en continu. 0 : seulement à l'attaque de la note */
 } ROUTE_SOUND;
 
+/* Un son d'un appareil MIDI */
+typedef struct {
+  uint8_t program; /* 1-128, 0 : aucun */
+  int16_t bank;    /* MSB * 128 + LSB, -1 : aucune */
+} ROUTE_MIDI_SOUND;
+
 typedef struct {
   int8_t to[ROUTE_TRACKS]; /* la piste d'arrivée de chacune, ou -1 */
   ROUTE_SOUND sound[ROUTE_TRACKS];
+  ROUTE_MIDI_SOUND midi[ROUTE_MIDIS][16]; /* custom 2 : le son qui remplace chaque instrument de l'OPLL (1-15) */
 } ROUTES;
 
 /* Ce qu'il faut envoyer à un appareil MIDI */
-enum { ROUTE_NOTE_OFF, ROUTE_NOTE_ON, ROUTE_BEND, ROUTE_EXPRESSION };
+enum { ROUTE_NOTE_OFF, ROUTE_NOTE_ON, ROUTE_BEND, ROUTE_EXPRESSION, ROUTE_PROGRAM };
 typedef struct {
   uint32_t at;    /* en échantillons, depuis la dernière collecte */
   uint8_t slot;   /* 0 à ROUTE_MIDIS - 1 */
   uint8_t kind;
   uint8_t note;
-  uint16_t value; /* vélocité 1-127 ; hauteur 0-16383, 8192 au centre, +/- 2 demi-tons ; volume 0-127 */
+  uint16_t value; /* vélocité 1-127 ; hauteur 0-16383, 8192 au centre, +/- 2 demi-tons ; volume 0-127 ;
+                     son : sa banque + 1, son numéro (1-128) est dans note */
 } ROUTE_EVENT;
 
 typedef struct tagROUTER ROUTER;
@@ -115,7 +125,7 @@ void ROUTER_calc(ROUTER *r, VM *vm, int sega, const uint32_t mask[ROUTE_DEVICES]
 /* Les voies MoonSound du même échantillon, ajoutées à celles de la vraie puce. Renvoie 0 s'il n'y en a pas. */
 int ROUTER_moon_voices(ROUTER *r, float out[84]);
 
-/* Bit à 1 : la vraie voie n'est plus à entendre. device : 0 PSG, 1 SCC, 2 OPLL, 3 OPL, 4 MoonSound FM, 5 MoonSound Wave */
+/* Bit à 1 : la vraie voie n'est plus à entendre. device : 0 PSG, 1 SCC, 2 OPLL, 3 OPL, 4 MoonSound FM, 5 MoonSound Wave, 8 le bruit du PSG */
 uint32_t ROUTER_busy(ROUTER *r, int device);
 /* Bit à 1 : voie de départ, à calculer même si elle est muette (son enveloppe avance avec elle) */
 uint32_t ROUTER_moved(ROUTER *r, int device);
@@ -131,6 +141,9 @@ float ROUTE_note(VM *vm, int sega, int track, float *level);
 
 /* Ce qu'on entend de chaque percussion de l'OPLL, de 0 à 1 */
 void ROUTE_drum_levels(const VM *vm, float level[ROUTE_DRUMS]);
+
+/* La même chose pour les percussions reconnues dans le bruit du PSG */
+void ROUTER_noise_levels(const ROUTER *r, float level[ROUTE_DRUMS]);
 
 /* La note d'un sample, en Hz, 0 s'il n'en a pas (un bruit, une percussion). loop : début de sa boucle, ou length */
 float ROUTE_pitch(const float *data, int length, int loop, float rate);

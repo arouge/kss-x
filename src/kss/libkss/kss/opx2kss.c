@@ -1,10 +1,12 @@
-#import <stdio.h>
-#import <stdlib.h>
-#import <string.h>
-#import "kss.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "kss.h"
 
 static uint8_t OPXDRV[16384] = {
-#import "drivers/opx4kss.h"
+#if !defined(EXCLUDE_DRIVER_ALL) && !defined(EXCLUDE_DRIVER_OPX4KSS)
+#include "drivers/opx4kss.h"
+#endif
 };
 static uint32_t opxdrv_size = sizeof(OPXDRV);
 
@@ -41,11 +43,57 @@ static uint8_t FMTONE[512] = {
     0x63, 0x4A, 0xC1, 0xC1, 0xC1, 0xC1, 0x21, 0x04, 0x00, 0x09, 0x7E, 0x23, 0x66, 0x6F, 0xC5, 0xCD, 0xD5, 0x72,
 };
 
+/*
+ * OPX file format (MSX OPLLdriver2). The layout below was determined from
+ * the driver source code (the MSAVE / TITLE routines in A.MAC), distributed
+ * as srcpack.lzh, downloadable from
+ *   https://sakuramail.net/fswold/music.html#musopx
+ *   (https://sakuramail.net/fswold/music/srcpack.lzh)
+ *
+ * CALL MSAVE writes a fixed 128-byte header at the start of the file:
+ *
+ *   0x00..0x34  TITLE  (space-padded text, filled in by CALL TITLE)
+ *   0x35..0x36  CR LF
+ *   0x37..0x6B  MEMO   (space-padded text)
+ *   0x6C..0x6D  CR LF
+ *   0x6E..0x7A  CODE   (space-padded text)
+ *   0x7B..0x7C  CR LF
+ *   0x7D        0x1A   (EOF marker)
+ *
+ * followed by a 31-byte information block at 0x80:
+ *
+ *   0x82  FM voice count      0x84  envelope count
+ *   0x85  mode flags          0x86  format version (OPXVER: 0=v1, 1=v2)
+ *   0x87..0x9E  12 track-start pointers (2 bytes each)
+ *
+ * then the music data and the voice/rhythm/envelope tables.
+ *
+ * KSS_isOPXdata() detects this header; KSS_get_info_opxdata() reads the TITLE
+ * (and MEMO/CODE as extra info).
+ */
+#define MATCHES_AT(offset, bytes) (memcmp(&(data[offset]), (bytes), sizeof(bytes) - 1) == 0)
+
+// Detect the OPX header by its fixed markers (CR/LF terminators, EOF byte) and
+// printable leading text. This follows the improved detection by Kaens
+// (https://github.com/Kaens/audio1sg); most of its fixed value-range checks on
+// the information block were dropped, since the voice/envelope counts and the
+// track-pointer bytes legitimately vary between songs and rejected valid files.
+// The checks kept are the two the format actually bounds: the format version
+// (OPXVER is 0 or 1) and the track-start pointers, which must stay below the
+// 16 KiB music-data limit (OPLLdriver2 measures free space against 0x4000).
 int KSS_isOPXdata(uint8_t *data, uint32_t size) {
-  if ((128 + 32 < size) && /*data[0x7B]==0x0D&&data[0x7C]==0x0A&&*/ data[0x7D] == 0x1A)
-    return 1;
-  else
-    return 0;
+  if (size < 128 + 32) return 0;
+  if (MATCHES_AT(0x7A, " \x0D\x0A\x1A")) {
+    if (!MATCHES_AT(0x35, "\x0D\x0A") || !MATCHES_AT(0x6C, "\x0D\x0A")) return 0;
+  } else if (!MATCHES_AT(0x7A, "    ")) return 0;
+  if (data[0] != 4)
+    for (uint8_t i = 0; i < 0x35; i++)
+      if (data[i] < 0x20) return 0;
+  if (data[0x86] > 1) return 0; // format version (OPXVER) is 0 or 1
+  // the 12 track-start pointers (0x87..0x9E) are offsets into the <=16KiB music data
+  for (uint8_t i = 0; i < 12; i++)
+    if ((data[0x87 + i * 2] | (data[0x88 + i * 2] << 8)) >= 0x4000) return 0;
+  return 1;
 }
 
 int KSS_set_fmbios(const uint8_t *data, uint32_t size) {
@@ -83,7 +131,7 @@ int KSS_load_opxdrv(const char *opxdrv) {
     return 1;
 
   fseek(fp, 0, SEEK_END);
-  opxdrv_size = (int)ftell(fp);
+  opxdrv_size = ftell(fp);
 
   if (opxdrv_size > 16384) {
     fclose(fp);

@@ -67,7 +67,7 @@ static const CGFloat kRowH = 32;
 // Tout ce que le lecteur sait ouvrir
 static NSArray *musicExtensions(void)
 {
-    return [NSArray arrayWithObjects:@"k3u", @"m3u", @"kss", @"mpk", @"opx", @"mgs", @"mbm", @"bgm", @"bgr", @"zip", nil];
+    return [NSArray arrayWithObjects:@"k3u", @"m3u", @"kss", @"mpk", @"opx", @"mgs", @"mbm", @"bgm", @"bgr", @"vgm", @"vgz", @"zip", nil];
 }
 
 // Toute la fenêtre accepte les fichiers du Finder : ce que ses vues ne prennent pas arrive ici
@@ -268,7 +268,12 @@ static const double  kScrollWait  = 2;  // arrêt au début du texte, en seconde
     int  elapsed, duration;
     BOOL endless;   // la durée de la liste est ignorée
     BOOL remaining; // un clic sur le temps : temps restant au lieu du temps écoulé
+    int  aim;       // la seconde visée avec la souris, -1 : aucune. Elle reste affichée jusqu'à ce que le morceau y soit
+    BOOL held, over; // la barre est tenue ; la souris est sur l'afficheur
+    id   target;    // non retenu : c'est le lecteur
 }
+- (void)setTarget:(id)aTarget; // reçoit seekTo:, en secondes
+- (void)landed;                // le morceau a rejoint la seconde visée
 - (void)showTitle:(NSString *)newTitle file:(NSString *)newFile;
 - (void)showElapsed:(int)seconds of:(int)total endless:(BOOL)isEndless;
 @end
@@ -280,22 +285,43 @@ static const double  kScrollWait  = 2;  // arrêt au début du texte, en seconde
     self = [super initWithFrame:frame];
     if (self)
     {
+        aim = -1;
         CGFloat width = frame.size.width - 14 - 118; // à droite : le temps
         title = [[[kssPlayerLine alloc] initWithFrame:NSMakeRect(14, 9, width, 22) style:textStyle(16, YES, kText)] autorelease];
         file = [[[kssPlayerLine alloc] initWithFrame:NSMakeRect(14, 32, width, 16) style:textStyle(11, NO, kSoft)] autorelease];
         [self addSubview:title];
         [self addSubview:file];
         [self showTitle:@"KSS X" file:L(@"Open a .kss, .k3u, .m3u or .zip file")];
+#ifdef __APPLE__
+        [self addTrackingArea:[[[NSTrackingArea alloc] initWithRect:NSZeroRect options:NSTrackingMouseEnteredAndExited | NSTrackingActiveInKeyWindow |
+                                NSTrackingInVisibleRect owner:self userInfo:nil] autorelease]];
+#endif
     }
     return self;
+}
+
+- (void)setTarget:(id)aTarget { target = aTarget; }
+- (void)mouseEntered:(NSEvent *)event { over = YES; [self setNeedsDisplay:YES]; }
+- (void)mouseExited:(NSEvent *)event { over = NO; [self setNeedsDisplay:YES]; }
+
+- (void)landed
+{
+    if (!held) aim = -1;
+    [self setNeedsDisplay:YES];
 }
 
 - (BOOL)isFlipped { return YES; }
 
 - (NSRect)timeRect { return NSMakeRect([self bounds].size.width - 104, 8, 92, 42); }
 
+// La barre, et autour d'elle de quoi l'attraper sans viser
+- (NSRect)barRect { return NSMakeRect(14, [self bounds].size.height - 12, [self bounds].size.width - 28, 4); }
+- (NSRect)grabRect { return NSInsetRect([self barRect], -8, -6); }
+
 - (void)showTitle:(NSString *)newTitle file:(NSString *)newFile
 {
+    held = NO; // un autre morceau
+    aim = -1;
     [title showText:newTitle];
     [file showText:newFile];
 }
@@ -309,11 +335,40 @@ static const double  kScrollWait  = 2;  // arrêt au début du texte, en seconde
     [self setNeedsDisplay:YES];
 }
 
+- (void)aimAt:(NSPoint)where
+{
+    NSRect bar = [self barRect];
+    CGFloat part = (where.x - NSMinX(bar)) / bar.size.width;
+    int wanted = (int)(MAX(0, MIN(1, part)) * duration);
+    aim = MAX(0, MIN(wanted, duration - 1)); // la toute fin passerait au morceau suivant
+    [self setNeedsDisplay:YES];
+}
+
 - (void)mouseDown:(NSEvent *)event
 {
-    if (!NSPointInRect([self convertPoint:[event locationInWindow] fromView:nil], [self timeRect])) return;
+    NSPoint where = [self convertPoint:[event locationInWindow] fromView:nil];
+    if (duration > 0 && NSPointInRect(where, [self grabRect]))
+    {
+        held = YES;
+        [self aimAt:where];
+        return;
+    }
+    if (!NSPointInRect(where, [self timeRect])) return;
     remaining = !remaining;
     [self setNeedsDisplay:YES];
+}
+
+- (void)mouseDragged:(NSEvent *)event
+{
+    if (held) [self aimAt:[self convertPoint:[event locationInWindow] fromView:nil]];
+}
+
+// Le morceau ne bouge qu'une fois la souris lâchée
+- (void)mouseUp:(NSEvent *)event
+{
+    if (!held) return;
+    held = NO;
+    [target seekTo:aim];
 }
 
 - (void)drawRight:(NSString *)text y:(CGFloat)y style:(NSDictionary *)style
@@ -324,24 +379,24 @@ static const double  kScrollWait  = 2;  // arrêt au début du texte, en seconde
 - (void)drawRect:(NSRect)dirty
 {
     NSRect b = [self bounds];
+    int shown = aim >= 0 ? aim : elapsed;
     fillRound(b, 8, rgb(kDark, 1));
     
     if (duration > 0)
     {
         BOOL left = remaining && !endless;
-        NSString *now = left ? [@"-" stringByAppendingString:timeText(duration - elapsed)] : timeText(elapsed);
+        NSString *now = left ? [@"-" stringByAppendingString:timeText(duration - shown)] : timeText(shown);
         [self drawRight:now y:6 style:textStyle(20, YES, kGreen)];
         [self drawRight:(endless ? L(@"no limit") : timeText(duration)) y:32 style:textStyle(11, NO, kSoft)];
     }
     
     // Progression
-    NSRect track = NSMakeRect(14, b.size.height - 12, b.size.width - 28, 4);
+    NSRect track = [self barRect];
     fillRound(track, 2, rgb(kButton, 1));
-    if (duration > 0 && !endless && elapsed > 0)
-    {
-        track.size.width *= elapsed >= duration ? 1.0 : (CGFloat)elapsed / duration;
-        if (track.size.width >= 4) fillRound(track, 2, rgb(kGreen, 1));
-    }
+    if (duration <= 0) return; // avec IGNORE TIME, elle reste pleine une fois la durée dépassée
+    track.size.width *= shown >= duration ? 1.0 : (CGFloat)shown / duration;
+    if (track.size.width >= 4) fillRound(track, 2, rgb(kGreen, 1));
+    if (over || held) fillRound(NSMakeRect(NSMaxX(track) - 5, NSMidY(track) - 5, 10, 10), 5, rgb(kText, 1)); // la poignée
 }
 
 @end
@@ -817,6 +872,7 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
     
     display = [[[kssPlayerDisplay alloc] initWithFrame:NSMakeRect(kMargin, 10, w - kMargin * 2, kDisplayH)] autorelease];
     [display setAutoresizingMask:NSViewWidthSizable];
+    [display setTarget:self];
     [back addSubview:display];
     
     wave = [[[kssPlayerWave alloc] initWithFrame:NSMakeRect(14, 52, w - kMargin * 2 - 28, 44)] autorelease];
@@ -1297,8 +1353,24 @@ static BOOL titleMatches(NSString *title, NSArray *words)
     else [self showTime];
 }
 
+// De l'afficheur : la barre a été lâchée ici
+- (void)seekTo:(int)seconds
+{
+    if (selectedPlayListItem < 0) return;
+    [_coordinator seekTo:seconds];
+}
+
+- (void)songMoved:(int)seconds
+{
+    secondPlayed = seconds;
+    [display landed];
+    [self showTime];
+    [self updateNowPlaying];
+}
+
 - (void)resetTime
 {
+    [display landed];
     secondPlayed = 0;
     [self showTime];
 }
@@ -1324,6 +1396,7 @@ static BOOL titleMatches(NSString *title, NSArray *words)
 
 // Fichiers venus du Finder, du Dock ou lâchés sur la fenêtre. On n'en joue qu'un : une liste d'abord,
 // puis un zip, puis une musique. Lâcher Jeu.k3u et Jeu.kss ensemble ouvre donc la liste.
+// Des VGM, eux, s'ouvrent tous : chacun ne contient qu'un morceau.
 - (void)openFiles:(NSArray *)paths
 {
     NSString *chosen = nil;
@@ -1334,6 +1407,15 @@ static BOOL titleMatches(NSString *title, NSArray *words)
     
     if ([[self window] isMiniaturized]) [[self window] deminiaturize:nil];
     [self showWindow:nil]; // elle était peut-être fermée
+    if ([m3uParser isVgm:chosen] && [paths count] > 1)
+    {
+        NSMutableArray *songs = [NSMutableArray array];
+        for (NSString *path in [paths sortedArrayUsingSelector:@selector(localizedStandardCompare:)])
+            if ([m3uParser isVgm:path]) [songs addObject:path];
+        m3uParser *parser = [[[m3uParser alloc] init] autorelease];
+        [self openList:[parser listOfVgm:songs] skipped:[parser skipped]];
+        return;
+    }
     if ([self openPath:chosen])
         [[NSDocumentController sharedDocumentController] noteNewRecentDocumentURL:[NSURL fileURLWithPath:chosen]];
 }
@@ -1387,12 +1469,13 @@ static BOOL titleMatches(NSString *title, NSArray *words)
     
     NSString *extension = [[musicPath pathExtension] lowercaseString];
     NSMutableArray *newList;
+    NSArray *skipped = nil; // les VGM que KSS-X ne sait pas jouer
+    m3uParser *parser = [[[m3uParser alloc] init] autorelease];
     
     if ([extension isEqualToString:@"m3u"] || [extension isEqualToString:@"k3u"])
     {
-        m3uParser *parser = [[m3uParser alloc] init];
-        newList = [parser parseM3uFile:musicPath];
-        [parser release];
+        newList = [[parser parseM3uFile:musicPath] autorelease];
+        skipped = [parser skipped];
         
         // Liste vide ou illisible : dans un zip, on se rabat sur la musique
         if ([newList count] == 0 && isZip)
@@ -1401,12 +1484,45 @@ static BOOL titleMatches(NSString *title, NSArray *words)
                               [NSArray arrayWithObjects:@"kss", @"mgs", @"bgm", @"mbm", @"mpk", @"opx", nil]];
             if ([music count]) newList = [self openKss:[music objectAtIndex:0]];
         }
+        if ([newList count] == 0 && isZip && skipped == nil)
+        {
+            newList = [parser listOfVgm:[KSSArchive filesInArchive:filePath withExtensions:[NSArray arrayWithObjects:@"vgm", @"vgz", nil]]];
+            skipped = [parser skipped];
+        }
+    }
+    else if ([m3uParser isVgm:musicPath])
+    {
+        // Dans un zip : tous ceux qu'il contient
+        newList = [parser listOfVgm:isZip ? [KSSArchive filesInArchive:filePath withExtensions:[NSArray arrayWithObjects:@"vgm", @"vgz", nil]]
+                                          : [NSArray arrayWithObject:musicPath]];
+        skipped = [parser skipped];
     }
     else newList = [self openKss:musicPath];
     
+    return [self openList:newList skipped:skipped];
+}
+
+// Un morceau dont une puce manque ne sonnerait qu'à moitié : on ne le joue pas, et on dit pourquoi
+- (void)explainSkipped:(NSArray *)skipped played:(BOOL)played
+{
+    NSMutableArray *chips = [NSMutableArray array];
+    for (NSString *chip in skipped)
+        if ([chip length] && ![chips containsObject:chip]) [chips addObject:chip];
+    NSString *title = played ? [NSString stringWithFormat:LN(@"%d song was left out", @"%d songs were left out", [skipped count]), (int)[skipped count]]
+                             : L(@"KSS-X can't play this file");
+    NSString *message = [chips count] ? [NSString stringWithFormat:L(@"KSS-X plays the chips of the MSX. This one is missing: %@."),
+                                         [chips componentsJoinedByString:@", "]]
+                                      : L(@"The music file could not be read.");
+    [darkAlert runWithTitle:title message:message notes:nil buttons:[NSArray arrayWithObject:L(@"OK")]];
+}
+
+// Remplace la liste, et joue son premier morceau
+- (BOOL)openList:(NSMutableArray *)newList skipped:(NSArray *)skipped
+{
     if ([newList count] == 0)
     {
-        NSBeep();
+        if ([skipped count]) [self explainSkipped:skipped played:NO];
+        else NSBeep();
         return NO;
     }
     
@@ -1419,6 +1535,7 @@ static BOOL titleMatches(NSString *title, NSArray *words)
     [oldList release];
     
     [self playItem:0];
+    if ([skipped count]) [self explainSkipped:skipped played:YES];
     return YES;
 }
 

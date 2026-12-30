@@ -1,142 +1,252 @@
 #ifndef _EMU2413_H_
 #define _EMU2413_H_
 
-#import <stdint.h>
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#define PI 3.14159265358979323846
+#define OPLL_DEBUG 0
 
-enum OPLL_TONE_ENUM {OPLL_2413_TONE=0, OPLL_VRC7_TONE=1, OPLL_281B_TONE=2} ;
+enum OPLL_TONE_ENUM { OPLL_2413_TONE = 0, OPLL_VRC7_TONE = 1, OPLL_281B_TONE = 2 };
 
 /* voice data */
 typedef struct __OPLL_PATCH {
-  uint32_t TL,FB,EG,ML,AR,DR,SL,RR,KR,KL,AM,PM,WF ;
-} OPLL_PATCH ;
+  uint32_t TL, FB, EG, ML, AR, DR, SL, RR, KR, KL, AM, PM, WS;
+} OPLL_PATCH;
 
 /* slot */
 typedef struct __OPLL_SLOT {
+  uint8_t number;
 
-  OPLL_PATCH *patch;  
+  /* type flags:
+   * 000000SM
+   *       |+-- M: 0:modulator 1:carrier
+   *       +--- S: 0:normal 1:single slot mode (sd, tom, hh or cym)
+   */
+  uint8_t type;
 
-  int32_t type ;          /* 0 : modulator 1 : carrier */
+  OPLL_PATCH *patch; /* voice parameter */
 
-  /* OUTPUT */
-  int32_t feedback ;
-  int32_t output[2] ;   /* Output value of slot */
+  /* slot output */
+  int32_t output[2]; /* output value, latest and previous. */
 
-  /* for Phase Generator (PG) */
-  uint16_t *sintbl ;    /* Wavetable */
-  uint32_t phase ;      /* Phase */
-  uint32_t dphase ;     /* Phase increment amount */
-  uint32_t pgout ;      /* output */
+  /* phase generator (pg) */
+  uint16_t *wave_table; /* wave table */
+  uint32_t pg_phase;    /* pg phase */
+  uint32_t pg_out;      /* pg output, as index of wave table */
+  uint8_t pg_keep;      /* if 1, pg_phase is preserved when key-on */
+  uint16_t blk_fnum;    /* (block << 9) | f-number */
+  uint16_t fnum;        /* f-number (9 bits) */
+  uint8_t blk;          /* block (3 bits) */
 
-  /* for Envelope Generator (EG) */
-  int32_t fnum ;          /* F-Number */
-  int32_t block ;         /* Block */
-  int32_t volume ;        /* Current volume */
-  int32_t sustine ;       /* Sustine 1 = ON, 0 = OFF */
-  uint32_t tll ;	      /* Total Level + Key scale level*/
-  uint32_t rks ;        /* Key scale offset (Rks) */
-  int32_t eg_mode ;       /* Current state */
-  uint32_t eg_phase ;   /* Phase */
-  uint32_t eg_dphase ;  /* Phase increment amount */
-  uint32_t egout ;      /* output */
+  /* envelope generator (eg) */
+  uint8_t eg_state;  /* current state */
+  int32_t volume;    /* current volume */
+  uint8_t key_flag;  /* key-on flag 1:on 0:off */
+  uint8_t sus_flag;  /* key-sus option 1:on 0:off */
+  uint16_t tll;      /* total level + key scale level*/
+  uint8_t rks;       /* key scale offset (rks) for eg speed */
+  uint8_t eg_rate_h; /* eg speed rate high 4bits */
+  uint8_t eg_rate_l; /* eg speed rate low 2bits */
+  uint32_t eg_shift; /* shift for eg global counter, controls envelope speed */
+  uint32_t eg_out;   /* eg output */
 
-} OPLL_SLOT ;
+  uint32_t update_requests; /* flags to debounce update */
 
-/* Mask */
-#define OPLL_MASK_CH(x) (1<<(x))
-#define OPLL_MASK_HH (1<<(9))
-#define OPLL_MASK_CYM (1<<(10))
-#define OPLL_MASK_TOM (1<<(11))
-#define OPLL_MASK_SD (1<<(12))
-#define OPLL_MASK_BD (1<<(13))
-#define OPLL_MASK_RHYTHM ( OPLL_MASK_HH | OPLL_MASK_CYM | OPLL_MASK_TOM | OPLL_MASK_SD | OPLL_MASK_BD )
+#if OPLL_DEBUG
+  uint8_t last_eg_state;
+#endif
+} OPLL_SLOT;
 
-/* opll */
+/* mask */
+#define OPLL_MASK_CH(x) (1 << (x))
+#define OPLL_MASK_HH (1 << (9))
+#define OPLL_MASK_CYM (1 << (10))
+#define OPLL_MASK_TOM (1 << (11))
+#define OPLL_MASK_SD (1 << (12))
+#define OPLL_MASK_BD (1 << (13))
+#define OPLL_MASK_RHYTHM (OPLL_MASK_HH | OPLL_MASK_CYM | OPLL_MASK_TOM | OPLL_MASK_SD | OPLL_MASK_BD)
+
+/* rate conveter */
+typedef struct __OPLL_RateConv {
+  int ch;
+  uint32_t timer; /* fractional phase of the output in 0.32 fixed point */
+  uint32_t timer_step; /* fractional part of f_ratio in 0.32 fixed point */
+  double f_ratio;
+  int16_t *sinc_table;
+  int16_t **buf; /* ring buffer of LW samples per channel, stored twice so that the latest LW samples are contiguous */
+  int *pos;
+} OPLL_RateConv;
+
+OPLL_RateConv *OPLL_RateConv_new(double f_inp, double f_out, int ch);
+void OPLL_RateConv_reset(OPLL_RateConv *conv);
+void OPLL_RateConv_putData(OPLL_RateConv *conv, int ch, int16_t data);
+int16_t OPLL_RateConv_getData(OPLL_RateConv *conv, int ch);
+void OPLL_RateConv_delete(OPLL_RateConv *conv);
+
 typedef struct __OPLL {
+  uint32_t clk;
+  uint32_t rate;
 
-  uint32_t adr ;
-  int32_t out ;
+  uint8_t chip_type;
 
-  uint32_t realstep ;
-  uint32_t oplltime ;
-  uint32_t opllstep ;
-  uint32_t pan[16];
+  uint32_t adr;
 
-  /* Register */
-  uint8_t reg[0x40] ; 
-  int32_t slot_on_flag[18] ;
+  /* in units of 1/(clk * rate) sec, so that all steps are integers */
+  uint32_t inp_step;
+  uint32_t out_step;
+  uint32_t out_time;
+  /* inp_recip = ceil(2^inp_shift / inp_step), to get the rate converter phase without division */
+  uint32_t inp_recip;
+  uint32_t inp_shift;
 
-  /* Pitch Modulator */
-  uint32_t pm_phase ;
-  int32_t lfo_pm ;
+  uint8_t reg[0x40];
+  uint8_t test_flag;
+  uint32_t slot_key_status;
+  uint8_t rhythm_mode;
 
-  /* Amp Modulator */
-  int32_t am_phase ;
-  int32_t lfo_am ;
+  uint32_t eg_counter;
 
-  uint32_t quality;
+  uint32_t pm_phase;
+  int32_t am_phase;
 
-  /* Noise Generator */
-  uint32_t noise_seed ;
+  uint8_t lfo_am;
 
-  /* Channel Data */
+  uint32_t noise;
+  uint8_t short_noise;
+
   int32_t patch_number[9];
-  int32_t key_status[9] ;
+  OPLL_SLOT slot[18];
+  OPLL_PATCH patch[19 * 2];
 
-  /* Slot */
-  OPLL_SLOT slot[18] ;
+  uint8_t pan[16];
+  int32_t pan_fine[16][2]; /* 4.12 fixed point */
 
-  /* Voice Data */
-  OPLL_PATCH patch[19*2] ;
-  int32_t patch_update[2] ; /* flag for check patch update */
+  uint32_t mask;
 
-  uint32_t mask ;
+  /* channel output */
+  /* 0..8:tone 9:bd 10:hh 11:sd 12:tom 13:cym */
+  int16_t ch_out[14];
 
-  /* Output of each channels / 0-8:TONE, 9:BD 10:HH 11:SD, 12:TOM, 13:CYM, 14:Reserved for DAC */
-  int16_t ch_out[15];
+  int16_t mix_out[2];
 
-} OPLL ;
+  OPLL_RateConv *conv;
+} OPLL;
 
-/* Create Object */
-OPLL *OPLL_new(uint32_t clk, uint32_t rate) ;
-void OPLL_delete(OPLL *) ;
+OPLL *OPLL_new(uint32_t clk, uint32_t rate);
+void OPLL_delete(OPLL *);
 
-/* Setup */
-void OPLL_reset(OPLL *) ;
-void OPLL_reset_patch(OPLL *, int32_t) ;
-void OPLL_set_rate(OPLL *opll, uint32_t r) ;
-void OPLL_set_quality(OPLL *opll, uint32_t q) ;
-void OPLL_set_pan(OPLL *, uint32_t ch, uint32_t pan);
+void OPLL_reset(OPLL *);
+void OPLL_resetPatch(OPLL *, uint8_t);
 
-/* Port/Register access */
-void OPLL_writeIO(OPLL *, uint32_t reg, uint32_t val) ;
-void OPLL_writeReg(OPLL *, uint32_t reg, uint32_t val) ;
+/**
+ * Set output wave sampling rate.
+ * @param rate sampling rate. If clock / 72 (typically 49716 or 49715 at 3.58MHz) is set, the internal rate converter is
+ * disabled.
+ */
+void OPLL_setRate(OPLL *opll, uint32_t rate);
 
-/* Synthsize */
-int16_t OPLL_calc(OPLL *) ;
-void OPLL_calc_stereo(OPLL *, int32_t out[2]) ;
+/**
+ * Set internal calcuration quality. Currently no effects, just for compatibility.
+ * >= v1.0.0 always synthesizes internal output at clock/72 Hz.
+ */
+void OPLL_setQuality(OPLL *opll, uint8_t q);
 
-/* Misc */
-void OPLL_setPatch(OPLL *, const uint8_t *dump) ;
-void OPLL_copyPatch(OPLL *, int32_t, OPLL_PATCH *) ;
-void OPLL_forceRefresh(OPLL *) ;
-/* Utility */
-void OPLL_dump2patch(const uint8_t *dump, OPLL_PATCH *patch) ;
-void OPLL_patch2dump(const OPLL_PATCH *patch, uint8_t *dump) ;
-void OPLL_getDefaultPatch(int32_t type, int32_t num, OPLL_PATCH *) ;
+/**
+ * Set pan pot (extra function - not YM2413 chip feature)
+ * @param ch 0..8:tone 9:bd 10:hh 11:sd 12:tom 13:cym 14,15:reserved
+ * @param pan 0:mute 1:right 2:left 3:center
+ * ```
+ * pan: 76543210
+ *            |+- bit 1: enable Left output
+ *            +-- bit 0: enable Right output
+ * ```
+ */
+void OPLL_setPan(OPLL *opll, uint32_t ch, uint8_t pan);
 
-/* Channel Mask */
-uint32_t OPLL_setMask(OPLL *, uint32_t mask) ;
-uint32_t OPLL_toggleMask(OPLL *, uint32_t mask) ;
+/**
+ * Set fine-grained panning
+ * @param ch 0..8:tone 9:bd 10:hh 11:sd 12:tom 13:cym 14,15:reserved
+ * @param pan output strength of left/right channel.
+ *            pan[0]: left, pan[1]: right. pan[0]=pan[1]=1.0f for center.
+ */
+void OPLL_setPanFine(OPLL *opll, uint32_t ch, float pan[2]);
+
+enum OPLL_CHIP_TYPE { OPLL_YM2413 = 0, OPLL_VRC7 = 1, OPLL_YM2420 = 2 };
+
+/**
+ * Set chip type. If vrc7 is selected, r#14 is ignored.
+ * If YM2420 is selected, the frequency registers use the YM2420 layout:
+ *   $10-$18 : BLOCK (D7-D5) and F-Number bits 8-4 (D4-D0)
+ *   $20-$28 : SUS (D5), KEY (D4) and F-Number bits 3-0 (D3-D0)
+ * All other registers and the ROM patches are the same as YM2413.
+ * This method not change the current ROM patch set.
+ * To change ROM patch set, use OPLL_resetPatch.
+ * @param type 0:YM2413 1:VRC7 2:YM2420
+ */
+void OPLL_setChipType(OPLL *opll, uint8_t type);
+
+void OPLL_writeIO(OPLL *opll, uint32_t reg, uint8_t val);
+void OPLL_writeReg(OPLL *opll, uint32_t reg, uint8_t val);
+
+/**
+ * Calculate one sample
+ */
+int16_t OPLL_calc(OPLL *opll);
+
+/**
+ * Calulate stereo sample
+ */
+void OPLL_calcStereo(OPLL *opll, int32_t out[2]);
+
+void OPLL_setPatch(OPLL *, const uint8_t *dump);
+void OPLL_copyPatch(OPLL *, int32_t, OPLL_PATCH *);
+
+/**
+ * Force to refresh.
+ * External program should call this function after updating patch parameters.
+ */
+void OPLL_forceRefresh(OPLL *);
+
+int OPLL_save_state(OPLL *, uint8_t *out); /* save state to out; out=NULL -> required size */
+void OPLL_load_state(OPLL *, const uint8_t *in, int size);
+
+void OPLL_dumpToPatch(const uint8_t *dump, OPLL_PATCH *patch);
+void OPLL_patchToDump(const OPLL_PATCH *patch, uint8_t *dump);
+void OPLL_getDefaultPatch(int32_t type, int32_t num, OPLL_PATCH *);
+
+/**
+ *  Set channel mask
+ *  @param mask mask flag: OPLL_MASK_* can be used.
+ *  - bit 0..8: mask for ch 1 to 9 (OPLL_MASK_CH(i))
+ *  - bit 9: mask for Hi-Hat (OPLL_MASK_HH)
+ *  - bit 10: mask for Top-Cym (OPLL_MASK_CYM)
+ *  - bit 11: mask for Tom (OPLL_MASK_TOM)
+ *  - bit 12: mask for Snare Drum (OPLL_MASK_SD)
+ *  - bit 13: mask for Bass Drum (OPLL_MASK_BD)
+ */
+uint32_t OPLL_setMask(OPLL *, uint32_t mask);
+
+/**
+ * Toggler channel mask flag
+ */
+uint32_t OPLL_toggleMask(OPLL *, uint32_t mask);
+
+/* for compatibility */
+#define OPLL_set_rate OPLL_setRate
+#define OPLL_set_quality OPLL_setQuality
+#define OPLL_set_pan OPLL_setPan
+#define OPLL_set_pan_fine OPLL_setPanFine
+#define OPLL_calc_stereo OPLL_calcStereo
+#define OPLL_reset_patch OPLL_resetPatch
+#define OPLL_dump2patch OPLL_dumpToPatch
+#define OPLL_patch2dump OPLL_patchToDump
+#define OPLL_setChipMode OPLL_setChipType
 
 #ifdef __cplusplus
 }
 #endif
 
 #endif
-

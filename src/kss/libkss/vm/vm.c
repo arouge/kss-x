@@ -197,6 +197,34 @@ static void iowrite(VM *vm, uint32_t a, uint32_t d) {
   }
 }
 
+void VM_write_io(VM *vm, uint32_t port, uint32_t value) { iowrite(vm, port, value); }
+
+static uint32_t sane_clock(uint32_t clock) { return 400000 <= clock && clock <= 20000000 ? clock : MSX_CLK; }
+
+void VM_set_chip_clocks(VM *vm, uint32_t psg, uint32_t scc, uint32_t opll, uint32_t opl, uint32_t sng) {
+  const int sega = sng != 0;
+  psg = sane_clock(psg);
+  scc = sane_clock(scc);
+  opll = sane_clock(opll);
+  opl = sane_clock(opl);
+  sng = sane_clock(sng);
+  PSG_setClock(vm->psg, psg);
+  if (vm->scc->clk != scc) {
+    vm->scc->clk = scc;
+    SCC_set_rate(vm->scc, vm->rate);
+  }
+  if (vm->sng->clk != sng) {
+    vm->sng->clk = sng;
+    SNG_set_quality(vm->sng, vm->sng->quality);
+  }
+  RATE_set_speed(vm->opll_rate, opll / 72.0, vm->rate);
+  RATE_set_speed(vm->opl_rate, opl / 72.0, vm->rate);
+  vm->tune[0] = (float)(sega ? sng : psg) / MSX_CLK;
+  vm->tune[1] = (float)scc / MSX_CLK;
+  vm->tune[2] = (float)opll / MSX_CLK;
+  vm->tune[3] = (float)opl / MSX_CLK;
+}
+
 static uint32_t busread(VM *vm, uint32_t mode) { return 0x38; }
 
 static void exec_setup(VM *vm, uint32_t pc) {
@@ -241,12 +269,17 @@ VM *VM_new(int rate) {
 
   memset(vm, 0, sizeof(VM));
 
+  vm->rate = rate;
+  vm->tune[0] = vm->tune[1] = vm->tune[2] = vm->tune[3] = 1.0f;
   vm->sng = SNG_new(MSX_CLK, rate);
   vm->psg = PSG_new(MSX_CLK, rate);
   PSG_setClockDivider(vm->psg, 1); /* MSX_CLK : le PSG tourne a la moitie */
   vm->scc = SCC_new(MSX_CLK, rate);
-  vm->opll = OPLL_new(MSX_CLK, rate);
-  vm->opl = OPL_new(MSX_CLK, rate);
+  /* KSS-X : à leur vraie cadence, chaque voie est convertie ensuite. Voir kssrate.h */
+  vm->opll = OPLL_new(MSX_CLK, FM_NATIVE(MSX_CLK));
+  vm->opl = OPL_new(MSX_CLK, FM_NATIVE(MSX_CLK));
+  vm->opll_rate = RATE_new(MSX_CLK / 72.0, rate, 14);
+  vm->opl_rate = RATE_new(MSX_CLK / 72.0, rate, 15);
   vm->opl4 = OPL4_new(rate);
   vm->opl4_enable = 1;
   vm->mmap = MMAP_new();
@@ -272,12 +305,14 @@ void VM_delete(VM *vm) {
   SCC_delete(vm->scc);
   OPLL_delete(vm->opll);
   OPL_delete(vm->opl);
+  RATE_delete(vm->opll_rate);
+  RATE_delete(vm->opl_rate);
   OPL4_delete(vm->opl4);
   kmevent_free(&vm->kme, vm->vsync_id);
   free(vm);
 }
 
-void VM_exec(VM *vm, uint32_t cycles) { kmz80_exec(&vm->context, cycles); }
+uint32_t VM_exec(VM *vm, uint32_t cycles) { return kmz80_exec(&vm->context, cycles); }
 
 void VM_exec_func(VM *vm, uint32_t func_adr) { exec_setup(vm, func_adr); }
 
@@ -300,6 +335,8 @@ void VM_reset_device(VM *vm) {
   OPLL_reset(vm->opll);
   VM_set_OPLL_type(vm, vm->opll_type);
   OPL_reset(vm->opl);
+  RATE_reset(vm->opll_rate);
+  RATE_reset(vm->opl_rate);
   VM_set_OPL_type(vm, vm->opl_type);
   SNG_reset(vm->sng);
   OPL4_reset(vm->opl4);
@@ -437,6 +474,11 @@ void VM_init_bank(VM *vm, uint32_t mode, uint32_t num, uint32_t offset, uint8_t 
 
   assert(vm);
   assert(vm->mmap);
+
+  if (offset > 0x100) /* KSS-X : un en-tête abîmé ne doit pas arrêter l'application */
+    offset = 0x100;
+  if (num > 0x100 - offset)
+    num = 0x100 - offset;
 
   vm->bank_mode = mode;
   vm->bank_min = offset;

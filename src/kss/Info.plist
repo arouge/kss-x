@@ -193,6 +193,46 @@
 			<false/>
 		</dict>
 		<dict>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>vgm</string>
+			</array>
+			<key>CFBundleTypeIconFile</key>
+			<string>kss-file.icns</string>
+			<key>CFBundleTypeMIMETypes</key>
+			<array>
+				<string>bin/vgm</string>
+			</array>
+			<key>CFBundleTypeName</key>
+			<string>vgm</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Default</string>
+			<key>LSTypeIsPackage</key>
+			<false/>
+		</dict>
+		<dict>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>vgz</string>
+			</array>
+			<key>CFBundleTypeIconFile</key>
+			<string>kss-file.icns</string>
+			<key>CFBundleTypeMIMETypes</key>
+			<array>
+				<string>bin/vgz</string>
+			</array>
+			<key>CFBundleTypeName</key>
+			<string>vgz</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Default</string>
+			<key>LSTypeIsPackage</key>
+			<false/>
+		</dict>
+		<dict>
 			<key>CFBundleTypeName</key>
 			<string>zip</string>
 			<key>CFBundleTypeRole</key>

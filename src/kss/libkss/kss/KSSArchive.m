@@ -40,7 +40,7 @@ static int addName(void *context, const char *name, uint32_t size)
 + (NSString *)fileToOpenInArchive:(NSString *)path
 {
     return [self firstFileInArchive:path extensions:[NSArray arrayWithObjects:
-            @"k3u", @"m3u", @"kss", @"mgs", @"bgm", @"mbm", @"mpk", @"opx", nil]];
+            @"k3u", @"m3u", @"kss", @"mgs", @"bgm", @"mbm", @"mpk", @"opx", @"vgm", @"vgz", nil]];
 }
 
 // Les extensions sont essayées dans l'ordre.

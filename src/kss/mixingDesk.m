@@ -99,6 +99,13 @@ typedef struct {
     int source = [patchBay sourceOfTrack:track];
     if (source == track) return NO;
     *hz = source < 0 ? 0.0f : KSSPLAY_get_note(kssplay, source, NULL);
+    if (*hz > 0.0f)
+    {
+        // Avec les réglages OCTAVE et DÉSACCORD de la piste, comme dans kssroute.c
+        ROUTES routes;
+        [patchBay readRoutes:&routes];
+        *hz *= exp2f(routes.sound[track].octave + routes.sound[track].cents / 1200.0f);
+    }
     return YES;
 }
 
@@ -119,6 +126,20 @@ typedef struct {
     if ([self deskPatched:ROUTE_PSG + voice hz:&hz])
     {
         memset(state, 0, sizeof(*state));
+        if ([patchBay sourceOfTrack:ROUTE_PSG + voice] < 0)
+        {
+            // Ses notes sont parties, son bruit est resté : voir psg_noise() dans kssplay.c
+            const uint8_t *reg = kssplay->vm->psg->reg;
+            if (!kssplay->kss || kssplay->kss->sn76489 || [patchBay takesNoise] || (reg[7] >> (voice + 3) & 1)) return;
+            state->noise       = 1;
+            state->noisePeriod = reg[6] & 31;
+            state->volume      = reg[8 + voice] & 15;
+            state->envelope    = reg[8 + voice] >> 4 & 1;
+            if (!state->envelope) return;
+            state->shape       = reg[13] & 15;
+            state->envPeriod   = reg[11] | reg[12] << 8;
+            return;
+        }
         if (hz <= 0.0f) return;
         state->tone = 1;
         state->period = (int)lroundf(3579545.0f / 32 / hz);
@@ -127,8 +148,8 @@ typedef struct {
     }
     const uint8_t *reg = kssplay->vm->psg->reg;
     state->tone        = !(reg[7] >> voice & 1);
-    state->noise       = !(reg[7] >> (voice + 3) & 1);
-    state->period      = reg[voice * 2] | (reg[voice * 2 + 1] & 15) << 8;
+    state->noise       = !(reg[7] >> (voice + 3) & 1) && ![patchBay takesNoise];
+    state->period      = (int)lroundf((reg[voice * 2] | (reg[voice * 2 + 1] & 15) << 8) / kssplay->vm->tune[0]); // tune : 1, sauf un VGM d'une autre machine
     state->volume      = reg[8 + voice] & 15;
     state->envelope    = reg[8 + voice] >> 4 & 1;
     state->shape       = reg[13] & 15;
@@ -142,15 +163,24 @@ typedef struct {
 }
 
 static int cyclesInWave(const signed char *wave);
+static BOOL isFlat(const signed char *wave);
 
 - (void)deskSccState:(DeskSccState *)state voice:(int)voice
 {
     const SCC *scc = kssplay->vm->scc;
     memcpy(state->wave, scc->wave[voice], sizeof(state->wave));
-    state->period = (scc->ch_enable >> voice & 1) && scc->volume[voice] ? (int)scc->freq[voice] : 0;
+    state->period = (scc->ch_enable >> voice & 1) && scc->volume[voice] ? (int)lroundf((scc->freq[voice] + 1) / kssplay->vm->tune[1]) - 1 : 0;
     float hz;
     if ([self deskPatched:ROUTE_SCC + voice hz:&hz])
+    {
+        // L'onde de la baie de brassage, comme playScc() dans kssroute.c
+        ROUTES routes;
+        [patchBay readRoutes:&routes];
+        const ROUTE_SOUND *sound = &routes.sound[ROUTE_SCC + voice];
+        if (sound->custom) memcpy(state->wave, sound->wave, sizeof(state->wave));
+        else if (isFlat(state->wave)) ROUTE_default_wave(voice, (int8_t *)state->wave);
         state->period = hz > 0.0f ? (int)lroundf(3579545.0f / 32 / hz * cyclesInWave(state->wave)) - 1 : 0;
+    }
 }
 
 static int doubledMultiple(int ml)
@@ -180,7 +210,7 @@ static float fmPitch(float base, int mod, int car)
     state->mod = doubledMultiple(opll->slot[voice * 2].patch->ML);
     state->car = doubledMultiple(opll->slot[voice * 2 + 1].patch->ML);
     if (state->instrument <= 15)
-        state->hz = fmPitch(fnum * (3579545.0f / 72) / (1 << (19 - (high >> 1 & 7))), state->mod, state->car);
+        state->hz = kssplay->vm->tune[2] * fmPitch(fnum * (3579545.0f / 72) / (1 << (19 - (high >> 1 & 7))), state->mod, state->car);
 }
 
 - (void)deskOplState:(DeskFmState *)state voice:(int)voice
@@ -190,14 +220,19 @@ static float fmPitch(float base, int mod, int car)
     {
         memset(state, 0, sizeof(*state));
         state->instrument = -1;
-        state->sampleRate = (opl->reg[0x10] | opl->reg[0x11] << 8) / 65536.0f * (3579545.0f / 72);
+        state->sampleRate = (opl->reg[0x10] | opl->reg[0x11] << 8) / 65536.0f * (3579545.0f / 72) * kssplay->vm->tune[3];
         return;
     }
     if ([self deskPatched:ROUTE_OPL + voice state:state]) return;
+    if (voice >= 6 && opl->rhythm_mode) // la batterie prend ces trois voies
+    {
+        state->instrument = 16;
+        return;
+    }
     int high = opl->reg[0xB0 + voice], fnum = opl->reg[0xA0 + voice] | (high & 3) << 8;
-    state->mod = doubledMultiple(opl->ch[voice]->mod->patch->ML);
-    state->car = doubledMultiple(opl->ch[voice]->car->patch->ML);
-    state->hz = fmPitch(fnum * (3579545.0f / 72) / (1 << (20 - (high >> 2 & 7))), state->mod, state->car);
+    state->mod = doubledMultiple(opl->slot[voice * 2].patch->ML);
+    state->car = doubledMultiple(opl->slot[voice * 2 + 1].patch->ML);
+    state->hz = kssplay->vm->tune[3] * fmPitch(fnum * (3579545.0f / 72) / (1 << (20 - (high >> 2 & 7))), state->mod, state->car);
 }
 
 - (void)deskMoonFmState:(DeskFmState *)state voice:(int)voice
@@ -518,30 +553,27 @@ static const int kOplAdpcm = 9; // sur l'OPL, tranche 9 = ADPCM : bus 38 (24 + 1
 // ---------------------------------------------------------------------------
 // Le carré de la batterie : actif ou muet, avec un voyant, mais sans volume
 // ---------------------------------------------------------------------------
-typedef enum { PadsDrums = 0, DeskPadSetCount } DeskPadSet;
+typedef enum { PadsDrums = 0, PadsOplDrums, DeskPadSetCount } DeskPadSet;
 
 typedef struct {
     NSString *title;
     DeskPage page;
+    DeskGroup group;           // la puce qui les joue
     int first, count, columns; // première touche, nombre, touches par ligne
     CGFloat y;                 // haut du panneau
     CGFloat height, fontSize;  // d'une touche
 } DeskPadSetInfo;
 
 static const DeskPadSetInfo kPadSets[DeskPadSetCount] = {
-    { @"DRUMS", PageOPLL, 0,  5,  2, 50,  62, 15 },
+    { @"DRUMS", PageOPLL, DeskOPLL, 0,  5,  2, 50,  62, 15 },
+    { @"DRUMS", PageOPL,  DeskOPL,  5,  5,  2, 50,  62, 15 },
 };
-#define DESK_PADS 5
+#define DESK_PADS 10
 
-// Batterie de l'OPLL. Attention : l'ordre des masques n'est pas celui des bus.
-// (Celle de l'OPL n'est pas calculée par emu8950 : il n'y a rien à couper.)
-#define DESK_DRUMS 5
-static const struct { NSString *name; int bus; int bit; } kDrums[DESK_DRUMS] = {
-    { @"BD",  18, 13 },
-    { @"SD",  20, 12 },
-    { @"TOM", 21, 11 },
-    { @"CYM", 22, 10 },
-    { @"HH",  19, 9  },
+// Batteries de l'OPLL puis de l'OPL. Attention : l'ordre des masques n'est pas celui des bus.
+static const struct { NSString *name; int bus; int bit; } kDrums[DESK_PADS] = {
+    { @"BD",  18, 13 }, { @"SD",  20, 12 }, { @"TOM", 21, 11 }, { @"CYM", 22, 10 }, { @"HH",  19, 9 },
+    { @"BD",  33, 13 }, { @"SD",  35, 12 }, { @"TOM", 36, 11 }, { @"CYM", 37, 10 }, { @"HH",  34, 9 },
 };
 
 typedef enum { PartNone = 0, PartOn, PartSolo, PartWave, PartPan, PartFader, PartInvert } DeskPart;
@@ -1339,14 +1371,16 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
 
 - (void)togglePad:(int)pad
 {
-    [self setMask:[self maskOfGroup:DeskOPLL] ^ (1 << [self bitOfPad:pad]) ofGroup:DeskOPLL];
+    DeskGroup group = kPadSets[[self setOfPad:pad]].group;
+    [self setMask:[self maskOfGroup:group] ^ (1 << [self bitOfPad:pad]) ofGroup:group];
 }
 
-- (void)invertPads
+- (void)invertPadSet:(int)set
 {
+    const DeskPadSetInfo *s = &kPadSets[set];
     NSInteger bits = 0;
-    for (int i = 0; i < DESK_PADS; i++) bits |= 1 << [self bitOfPad:i];
-    [self setMask:[self maskOfGroup:DeskOPLL] ^ bits ofGroup:DeskOPLL];
+    for (int i = 0; i < s->count; i++) bits |= 1 << [self bitOfPad:s->first + i];
+    [self setMask:[self maskOfGroup:s->group] ^ bits ofGroup:s->group];
 }
 
 - (void)toggleVoice:(int)strip
@@ -1611,14 +1645,14 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
     for (int p = 0; p < DeskPadSetCount; p++)
     {
         if (kPadSets[p].page != page) continue;
-        NSInteger mask = [self maskOfGroup:DeskOPLL];
+        NSInteger mask = [self maskOfGroup:kPadSets[p].group];
 
         for (int n = 0; n < kPadSets[p].count; n++)
         {
             int pad = kPadSets[p].first + n;
             float levels[2];
-            [engine deskLevels:levels ofBus:kDrums[n].bus];
-            float db = gainToDb((bus_silenced[kDrums[n].bus] ? 0.0f : levels[0]) * kFullScale);
+            [engine deskLevels:levels ofBus:kDrums[pad].bus];
+            float db = gainToDb((bus_silenced[kDrums[pad].bus] ? 0.0f : levels[0]) * kFullScale);
             padLevel[pad] = fmaxf(fmaxf(db > 0.0f ? 0.0f : db, padLevel[pad] - 2.0f * kFallDb / kFps), kFloorDb);
             [lamps[pad] showGlow:padLevel[pad] <= -36.0f ? 0 : (int)ceilf((padLevel[pad] + 36.0f) / 36.0f * 8.0f)];
 
@@ -1673,7 +1707,7 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
     {
         if (kPadSets[s].page != page) continue;
         BOOL hit = NSPointInRect(p, [self invertRectOfPadSet:s]);
-        if (hit) [self invertPads];
+        if (hit) [self invertPadSet:s];
         for (int i = kPadSets[s].first; i < kPadSets[s].first + kPadSets[s].count && !hit; i++)
             if ((hit = NSPointInRect(p, [self rectOfPad:i]))) [self togglePad:i];
         if (hit) { [self refresh]; return; }
@@ -1888,7 +1922,7 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
         BOOL on = padOn[s->first + n];
         [self fillRound:pad radius:7 color:rgb(0x0d0f12, 1)];
         [self fillRound:NSInsetRect(pad, 1, 1) radius:6 color:on ? rgb(0x3ddc84, 1) : rgb(0x31363e, 1)];
-        [self drawText:kDrums[n].name
+        [self drawText:kDrums[s->first + n].name
                 center:NSMakePoint(NSMidX(pad), NSMidY(pad) - 6) size:s->fontSize bold:YES
                  color:on ? rgb(0x101214, 1) : rgb(0xa9b0ba, 1)];
     }
@@ -1962,6 +1996,9 @@ static void saveDetached(void)
     [[NSUserDefaults standardUserDefaults] setInteger:bits forKey:@"mixingDeskDetached"];
 }
 
+// Le nom sous lequel macOS garde la place d'une fenêtre. -1 : la principale
+static NSString *nameOfDesk(int page) { return page < 0 ? @"mixingDesk" : [NSString stringWithFormat:@"mixingDesk-%d", page]; }
+
 @implementation mixingDesk
 
 + (void)installWithEngine:(kssObject *)engine
@@ -2018,6 +2055,15 @@ static void saveDetached(void)
     [sharedDesk toggle:nil];
 }
 
++ (void)reopen:(NSArray *)names
+{
+    for (int p = 0; p < DeskPageCount; p++)
+        if (detachedPage[p] && [names containsObject:nameOfDesk(p)]) [[mixingDesk deskOfPage:(DeskPage)p] showWindow:nil];
+    if (!sharedDesk || ![names containsObject:nameOfDesk(-1)]) return;
+    [sharedDesk showWindow:nil];
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"mixingDeskOpened" object:sharedDesk]; // pour le bouton MIXER du lecteur
+}
+
 + (BOOL)deskIsOpen
 {
     return sharedDesk && [[sharedDesk window] isVisible];
@@ -2047,6 +2093,7 @@ static void saveDetached(void)
     self = [super initWithWindow:window];
     if (self)
     {
+        [self setShouldCascadeWindows:NO]; // sinon macOS la décale à l'ouverture, et oublie sa place
         deskView = [[mixingDeskView alloc] initWithEngine:engine page:(DeskPage)page alone:(onlyPage >= 0)];
         [window setTitle:(onlyPage >= 0 ? [NSString stringWithFormat:L(@"Mixing Desk - %@"), L(kPageNames[page])] : L(@"Mixing Desk"))];
 #ifdef __APPLE__
@@ -2056,7 +2103,7 @@ static void saveDetached(void)
         [window setContentView:deskView];
         [window setDelegate:self];
         [window center];
-        [window setFrameAutosaveName:(onlyPage >= 0 ? [NSString stringWithFormat:@"mixingDesk-%d", (int)page] : @"mixingDesk")];
+        [window setFrameAutosaveName:nameOfDesk(onlyPage)];
         [self fitWindowToPage:(DeskPage)page]; // la position est retrouvée, la taille dépend de l'écran
     }
     return self;

@@ -10,6 +10,7 @@
 #include "opl4/opl4.h"
 
 #include "mmap.h"
+#include "../kssrate.h"
 #include "detect.h"
 
 #ifdef __cplusplus
@@ -43,6 +44,8 @@ struct tagVM {
   VM_WIOPROC WIOPROC[0x100];
 
   uint32_t clock; /* CPU clock */
+  uint32_t rate; /* KSS-X : cadence de sortie */
+  float tune[4]; /* KSS-X : horloge du PSG (ou SN76489), de la SCC, de l'OPLL et de l'OPL, 1 : celle du MSX. Un VGM peut venir d'ailleurs */
 
   uint32_t bank_mode;
   uint32_t bank_min;
@@ -62,6 +65,7 @@ struct tagVM {
   SCC *scc;
   OPLL *opll;
   OPL *opl;
+  RATE *opll_rate, *opl_rate; /* KSS-X : leurs voies, à la cadence de sortie */
   SNG *sng;
 
   void *fp;
@@ -97,9 +101,12 @@ void VM_reset(VM *vm, uint32_t cpu_clk, uint32_t pc, uint32_t play_adr, uint32_t
               uint32_t DA8);
 void VM_init_memory(VM *vm, uint32_t ram_mode, uint32_t offset, uint32_t num, uint8_t *data);
 void VM_init_bank(VM *vm, uint32_t mode, uint32_t num, uint32_t offset, uint8_t *data);
-void VM_exec(VM *vm, uint32_t cycles);
+uint32_t VM_exec(VM *vm, uint32_t cycles); /* renvoie les cycles vraiment exécutés */
 void VM_exec_func(VM *vm, uint32_t init_adr);
 void VM_set_clock(VM *vm, uint32_t clock, uint32_t vsync_freq);
+/* KSS-X, pour les VGM */
+void VM_write_io(VM *vm, uint32_t port, uint32_t value);
+void VM_set_chip_clocks(VM *vm, uint32_t psg, uint32_t scc, uint32_t opll, uint32_t opl, uint32_t sng); /* en Hz, 0 : le MSX */
 void VM_set_wioproc(VM *vm, uint32_t a, VM_WIOPROC p);
 
 void VM_set_PSG_type(VM *vm, uint32_t psg_type);

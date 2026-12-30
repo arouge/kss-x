@@ -1,11 +1,13 @@
 /* MGS2KSS CONVERTER */
-#import <stdio.h>
-#import <stdlib.h>
-#import <string.h>
-#import "kss.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "kss.h"
 
 static uint8_t MGSDRV[0x2000] = {
-#import "drivers/mgsdrv.h"
+#if !defined(EXCLUDE_DRIVER_ALL) && !defined(EXCLUDE_DRIVER_MGSDRV)
+#include "drivers/mgsdrv.h"
+#endif
 };
 static uint32_t mgsdrv_size = sizeof(MGSDRV);
 
@@ -22,7 +24,7 @@ static uint8_t mgsdrv_init[0x100] = {
     0xDD, 0x77, 0x00, /* LD (IX+0), A */
     0xDD, 0x77, 0x01, /* LD (IX+1), A */
 
-    /* SAVE POINTER TO WORK AREA */
+    /* SAVE MIB POINTER TO WORK AREA */
     0xDD, 0x22, 0xF0, 0x7F, /* LD (07FF0H),IX */
 
     /* FORCE ACTIVATE SCC(MEGAROM MODE) */
@@ -89,7 +91,7 @@ int KSS_load_mgsdrv(const char *mgsdrv) {
     return 1;
 
   fseek(fp, 0, SEEK_END);
-  mgsdrv_size = (int)ftell(fp);
+  mgsdrv_size = ftell(fp);
 
   if (mgsdrv_size > sizeof(MGSDRV)) {
     fclose(fp);
@@ -130,6 +132,11 @@ KSS *KSS_mgs2kss(uint8_t *data, uint32_t size) {
   uint8_t *buf;
   uint16_t load_adr = 0x200, load_size = 0x8000 + 0x200 - 0x200;
   uint16_t init_adr = 0x8000, play_adr = init_adr + 0x100;
+  /* MGSDRV is mapped at 0x6000, so the song can only use the gap between the
+     load address and the driver. Anything past that is dropped: a truncated
+     song plays wrong, but it must not run over the driver or the buffer. */
+  uint32_t max_data_size = 0x6000 - load_adr;
+  uint32_t data_size = (size < max_data_size) ? size : max_data_size;
 
   if (mgsdrv_size == 0)
     return NULL;
@@ -137,9 +144,12 @@ KSS *KSS_mgs2kss(uint8_t *data, uint32_t size) {
   if ((buf = malloc(load_size + KSS_HEADER_SIZE)) == NULL)
     return NULL;
 
+  /* the gap between the song and the driver is mapped as RAM, so leave it
+     zeroed rather than filled with whatever malloc handed back */
+  memset(buf, 0, load_size + KSS_HEADER_SIZE);
   KSS_make_header(buf, load_adr, load_size, init_adr, play_adr);
-  memcpy(buf + KSS_HEADER_SIZE, data, size);
-  memcpy(buf + KSS_HEADER_SIZE + 0x6000 - load_adr, MGSDRV + 0x0D, 0x2000);
+  memcpy(buf + KSS_HEADER_SIZE, data, data_size);
+  memcpy(buf + KSS_HEADER_SIZE + 0x6000 - load_adr, MGSDRV + 0x0D, sizeof(MGSDRV) - 0x0D); /* KSS-X : 0x2000 lisait 13 octets de trop */
   memcpy(buf + KSS_HEADER_SIZE + init_adr - load_adr, mgsdrv_init, 0x100);
   memcpy(buf + KSS_HEADER_SIZE + init_adr + 0x100 - load_adr, mgsdrv_play, 0x100);
 

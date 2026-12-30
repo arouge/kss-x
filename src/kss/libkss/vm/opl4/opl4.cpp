@@ -271,6 +271,24 @@ int OPL4_set_rom(OPL4 *o, const uint8_t *data, uint32_t size) {
   return 0;
 }
 
+void OPL4_load(OPL4 *o, int ram, uint32_t start, const uint8_t *data, uint32_t size) {
+  Bus &bus = impl(o)->bus;
+  if (start >= OPL4_ROM_SIZE)
+    return;
+  size = std::min<uint32_t>(size, OPL4_ROM_SIZE - start);
+  if (ram) {
+    std::copy(data, data + size, bus.ram.begin() + start);
+    bus.ram_used = std::max(bus.ram_used, start + size);
+    return;
+  }
+  try {
+    if (bus.rom.size() < start + size)
+      bus.rom.resize(start + size, 0);
+    std::copy(data, data + size, bus.rom.begin() + start);
+  } catch (...) {
+  }
+}
+
 int OPL4_has_rom(const OPL4 *o) { return !static_cast<const Impl *>(o->impl)->bus.rom.empty(); }
 
 int OPL4_copy_rom(OPL4 *to, const OPL4 *from) {

@@ -199,10 +199,10 @@ static uint8_t *zip_extract(const ZIP *z, const ENTRY *e) {
 
 /* 0: not music. The smaller, the better the choice when only the zip is given. */
 static int music_rank(const char *name) {
-  static const char *ext[] = {"kss", "mgs", "bgm", "mbm", "mpk", "opx"};
+  static const char *ext[] = {"kss", "mgs", "bgm", "mbm", "mpk", "opx", "vgm", "vgz"};
   const char *p = strrchr(base_name(name), '.');
   int i;
-  for (i = 0; p && i < 6; i++)
+  for (i = 0; p && i < 8; i++)
     if (same_ascii_nocase(p + 1, ext[i]))
       return i + 1;
   return 0;

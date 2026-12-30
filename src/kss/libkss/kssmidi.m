@@ -12,6 +12,8 @@ typedef struct {
     int  identifier;
     unsigned char channel;   // 0 à 15
     unsigned char program;   // 0 : aucun
+    short bank;              // -1 : aucune
+    BOOL follow;             // le son change avec le morceau : ne pas y toucher
     unsigned char volume;
     volatile uint32_t held[4]; // les notes en cours, un bit chacune : la rythmique en a plusieurs
 } MidiSlot;
@@ -89,21 +91,32 @@ static void send3(const MidiSlot *slot, int status, int a, int b, uint64_t time)
     sendTo(slot, bytes, 3, time);
 }
 
-// Ce que l'appareil doit savoir avant la première note : son, volume, et molette de hauteur à 2 demi-tons
+// Le son, puis la molette de hauteur à 2 demi-tons : la MT-32 oublie ce réglage à chaque changement de son
+static void sendSound(const MidiSlot *slot, uint64_t time)
+{
+    if (slot->program)
+    {
+        if (slot->bank >= 0)
+        {
+            send3(slot, 0xB0, 0, slot->bank >> 7, time);
+            send3(slot, 0xB0, 32, slot->bank & 127, time);
+        }
+        unsigned char bytes[2] = { (unsigned char)(0xC0 | slot->channel), (unsigned char)(slot->program - 1) };
+        sendTo(slot, bytes, 2, time);
+    }
+    send3(slot, 0xB0, 101, 0, time);
+    send3(slot, 0xB0, 100, 0, time);
+    send3(slot, 0xB0, 6, 2, time);
+    send3(slot, 0xB0, 38, 0, time);
+    send3(slot, 0xB0, 101, 127, time); // on referme ce réglage
+    send3(slot, 0xB0, 100, 127, time);
+}
+
+// Ce que l'appareil doit savoir avant la première note
 static void prepareSlot(const MidiSlot *slot)
 {
     uint64_t now = kssHostNow();
-    if (slot->program)
-    {
-        unsigned char bytes[2] = { (unsigned char)(0xC0 | slot->channel), (unsigned char)(slot->program - 1) };
-        sendTo(slot, bytes, 2, now);
-    }
-    send3(slot, 0xB0, 101, 0, now);
-    send3(slot, 0xB0, 100, 0, now);
-    send3(slot, 0xB0, 6, 2, now);
-    send3(slot, 0xB0, 38, 0, now);
-    send3(slot, 0xB0, 101, 127, now); // on referme ce réglage
-    send3(slot, 0xB0, 100, 127, now);
+    sendSound(slot, now);
     send3(slot, 0xB0, 7, slot->volume, now);
     send3(slot, 0xB0, 11, 127, now);
 }
@@ -165,7 +178,7 @@ static void releaseSlot(MidiSlot *slot)
     for (int i = 0; i < ROUTE_MIDIS; i++) if (slots[i].used) [self findDevice:i];
 }
 
-+ (void)setSlot:(int)index device:(int)identifier name:(NSString *)name channel:(int)channel program:(int)program volume:(int)volume
++ (void)setSlot:(int)index device:(int)identifier name:(NSString *)name channel:(int)channel bank:(int)bank program:(int)program follow:(BOOL)follow volume:(int)volume
 {
     if (index < 0 || index >= ROUTE_MIDIS) return;
     MidiSlot *slot = &slots[index];
@@ -186,7 +199,12 @@ static void releaseSlot(MidiSlot *slot)
     }
     slot->identifier = identifier;
     slot->channel = (unsigned char)((channel - 1) & 15);
-    slot->program = (unsigned char)(program < 0 ? 0 : program > 128 ? 128 : program);
+    if (!follow || !slot->follow || !slot->used)
+    {
+        slot->program = (unsigned char)(program < 0 ? 0 : program > 128 ? 128 : program);
+        slot->bank = (short)(bank < 0 || bank > 16383 ? -1 : bank);
+    }
+    slot->follow = follow;
     slot->volume = (unsigned char)(volume < 0 ? 0 : volume > 127 ? 127 : volume);
     if (moved)
     {
@@ -217,6 +235,11 @@ static void releaseSlot(MidiSlot *slot)
             case ROUTE_NOTE_OFF:
                 send3(slot, 0x80, e->note, 64, time);
                 slot->held[(e->note & 127) >> 5] &= ~(1u << (e->note & 31));
+                break;
+            case ROUTE_PROGRAM:
+                slot->program = e->note;
+                slot->bank = (short)((int)e->value - 1);
+                sendSound(slot, time);
                 break;
             case ROUTE_BEND:       send3(slot, 0xE0, e->value & 127, e->value >> 7, time); break;
             case ROUTE_EXPRESSION: send3(slot, 0xB0, 11, e->value, time); break;
