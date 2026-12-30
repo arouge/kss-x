@@ -16,7 +16,8 @@ KSS-X plays the soundtracks of MSX games on macOS. Every voice is emulated, disp
 
 - **Sound chips:** PSG, SCC and SCC+, OPLL (FM-PAC, MSX-MUSIC), OPL (MSX-AUDIO), OPL4 (MoonSound), SN76489.
 - **Patchbay:** plug one voice into another, and its notes play with a new sound. Draw SCC waves, build FM instruments, or load your own samples.
-- **MIDI:** send the notes to your synthesizers, to Logic or to GarageBand. The five OPLL drums too.
+- **MIDI:** send the notes to your synthesizers, to Logic or to GarageBand. Load the list of sounds of your instrument, and they follow the instruments of the song. The drums of the OPLL and the noise of the PSG go to a real drum kit.
+- **Progress bar:** click it or drag it to move within a song.
 - **Mixing desk:** volume, pan, mute, solo and peak meter for every voice. Drag a tab out to give it its own window.
 - **Live display:** waveforms, oscilloscopes and note names, voice by voice, and the spectrum of the final sound.
 - **Drag songs out:** drop them in the Finder to get WAV files that sound like your mix.
@@ -27,7 +28,7 @@ KSS-X plays the soundtracks of MSX games on macOS. Every voice is emulated, disp
 - **Seven languages:** English, French, Italian, Spanish, Portuguese, Japanese and Korean.
 - **Export:** a whole playlist to WAV files.
 - **Drop files in:** on the player, on the Dock icon, or with a double-click in the Finder.
-- **Files:** `kss`, `mgs`, `bgm`, `bgr`, `mbm`, `mpk`, `opx`, `m3u`, `k3u`, and `zip` archives without unpacking them.
+- **Files:** `kss`, `mgs`, `bgm`, `bgr`, `mbm`, `mpk`, `opx`, `vgm`, `vgz`, `m3u`, `k3u`, and `zip` archives without unpacking them. VGM files play when they only use the chips above.
 
 ## Requirements
 
@@ -45,7 +46,9 @@ Open the project in Xcode and build the KSS-X target.
 
 The windows are drawn in code, in the same style: `kssPlayer`, `mixingDesk`, `patchBay`, `equalizer`, `exportwave`, `preferencesController`, `aboutWindow`, `darkAlert` and `studioMode`.
 
-`patchBay` holds the cables. `libkss/kssroute` sends the notes from one chip to another, and `libkss/kssmidi` sends them to MIDI instruments.
+`patchBay` holds the cables. `libkss/kssroute` sends the notes from one chip to another, and `libkss/kssmidi` sends them to MIDI instruments. `libkss/midiNames` reads the lists of sounds.
+
+`libkss/vgm` plays the VGM files: it writes to the chips in place of the MSX processor.
 
 `parametricEQ` computes the equalizer. The texts are translated in `Localizable.xcstrings`.
 

@@ -1,5 +1,5 @@
 ============================================================
-KSS-X 1.3 | The music of the MSX, on your Mac
+KSS-X 1.4 | The music of the MSX, on your Mac
 ============================================================
 
 Thank you for downloading KSS-X!
@@ -29,13 +29,14 @@ PLAYING MUSIC
 Drop a file on the player or on the KSS-X icon, double-click
 it in the Finder, or choose File > Open:
 
-  Music      kss, mgs, bgm, bgr, mbm, mpk, opx
+  Music      kss, mgs, bgm, bgr, mbm, mpk, opx, vgm, vgz
   Playlists  m3u, k3u
   Archives   zip (no need to unpack them; a double-click in
              the Finder still unpacks them)
 
 Double-click a song to play it, or select it and press Return.
-Click the time to see the remaining time instead.
+Click the time to see the remaining time instead. Click or drag
+the progress bar to move within the song.
 
 Songs fade out at the end, for as long as the playlist says,
 or 5 seconds if it says nothing. IGNORE TIME plays a song
@@ -43,6 +44,9 @@ endlessly, without a fade.
 
 A kss file without a playlist shows 256 numbered tracks. Many
 of them are silent or are sound effects: this is normal.
+
+A vgm file holds one song. KSS-X plays those that use the sound
+chips of the MSX, and tells you when a chip is missing.
 
 KSS-X comes without music. The songs belong to their composers
 and publishers.
@@ -81,8 +85,11 @@ Click a track to change its sound:
 
 MIDI: click +, then plug a track into your synthesizer. With
 "KSS-X (for other applications)", Logic and GarageBand can play
-the music too. The five OPLL drums share a single cable, called
-RHYTHM.
+the music too. Load the list of sounds of your instrument, and
+FOLLOW changes them with the instruments of the song.
+
+The five OPLL drums share a single cable, called RHYTHM. The
+noise of the PSG has its own, called NOISE.
 
 The cables stay from one song to the next. BYPASS plays the song
 as it was written, and CLEAR unplugs everything.
