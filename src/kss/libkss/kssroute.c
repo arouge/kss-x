@@ -11,6 +11,7 @@
 #define FM_RATE (CLOCK / 72)          /* OPLL et OPL */
 #define MOON_RATE (33868800.0f / 684) /* MoonSound FM */
 #define STEP 32                       /* échantillons entre deux lectures des registres : 0,7 ms */
+#define DAMP 8                        /* lectures pour faire taire une note FM : 6 ms */
 #define DEVICES ROUTE_DEVICES
 enum { PSG_ = 0, SCC_, OPLL_, OPL_, MOON_, WAVE_, MIDI_, RHYTHM_ };
 
@@ -36,6 +37,7 @@ typedef struct {
   uint32_t attack;
   ROUTE_SOUND live;     /* custom 2 : l'instrument suivi */
   int program_like;     /* le même, dans la ROM d'ondes ; 0 : pas encore connu */
+  int damp;             /* MoonSound FM : lectures avant l'attaque, le temps que la note d'avant se taise */
   /* MoonSound Wave */
   double pos, step;     /* dans le sample */
   int program;          /* instrument en cours sur la puce, ou 0 : le sample */
@@ -594,7 +596,7 @@ int ROUTE_read_instrument(const VM *vm, int track, ROUTE_SOUND *out, int *neares
     for (i = 0; i < 2; i++) {
       const uint8_t *reg = all + bank + kOperator[ch] + i * 3;
       const ROUTE_OPERATOR o = {reg[0x20] >> 7, reg[0x20] >> 6 & 1, reg[0x20] >> 5 & 1, reg[0x20] >> 4 & 1, reg[0x20] & 15,
-                                slope[reg[0x40] >> 6], reg[0x40] & 63, reg[0x60] >> 4, reg[0x60] & 15, reg[0x80] >> 4,
+                                moon ? slope[reg[0x40] >> 6] : reg[0x40] >> 6, reg[0x40] & 63, reg[0x60] >> 4, reg[0x60] & 15, reg[0x80] >> 4,
                                 reg[0x80] & 15, (uint8_t)(moon ? all[bank + 0xE0 + kOperator[ch] + i * 3] & 7 : 0)};
       sound.op[i] = o;
     }
@@ -678,13 +680,13 @@ static void fmWrite(FMCHIP *chip, int reg, int value) {
 }
 
 /* Un son dans les registres de l'OPL : AM/MUL, KSL/TL, AR/DR, SL/RR et onde, pour deux opérateurs */
-static void toVoice(const ROUTE_SOUND *sound, uint8_t voice[4][5], uint8_t link[2]) {
-  static const uint8_t slope[4] = {0, 2, 1, 3}; /* 1,5 et 3 dB y sont échangés */
+static void toVoice(const ROUTE_SOUND *sound, int moon, uint8_t voice[4][5], uint8_t link[2]) {
+  static const uint8_t slope[4] = {0, 2, 1, 3}; /* 1,5 et 3 dB sont échangés sur l'OPL4 */
   int i;
   for (i = 0; i < 2; i++) {
     const ROUTE_OPERATOR *o = sound->op + i;
     voice[i][0] = (uint8_t)((o->am & 1) << 7 | (o->vib & 1) << 6 | (o->sus & 1) << 5 | (o->ksr & 1) << 4 | (o->mult & 15));
-    voice[i][1] = (uint8_t)(slope[o->ksl & 3] << 6 | (o->tl & 63));
+    voice[i][1] = (uint8_t)((moon ? slope[o->ksl & 3] : o->ksl & 3) << 6 | (o->tl & 63));
     voice[i][2] = (uint8_t)((o->ar & 15) << 4 | (o->dr & 15));
     voice[i][3] = (uint8_t)((o->sl & 15) << 4 | (o->rr & 15));
     voice[i][4] = o->wave & 7;
@@ -692,9 +694,9 @@ static void toVoice(const ROUTE_SOUND *sound, uint8_t voice[4][5], uint8_t link[
   link[0] = (uint8_t)((sound->feedback & 7) << 1 | (sound->additive & 1));
 }
 
-/* real : les registres de la vraie puce. four : le son de cette voie utilise aussi les opérateurs de la voie + 3 */
+/* damp : repartir du silence à chaque attaque, comme l'OPLL. real : les registres de la vraie puce. four : le son de cette voie utilise aussi les opérateurs de la voie + 3 */
 static void playOpl(FMCHIP *chip, const uint8_t *real, int bank, int ch, int four, int ready, int fallback, float clock,
-                    const ROUTE_SOUND *sound, const SOURCE *s, TARGET *t) {
+                    int damp, const ROUTE_SOUND *sound, const SOURCE *s, TARGET *t) {
   static const uint8_t group[5] = {0x20, 0x40, 0x60, 0x80, 0xE0};
   uint8_t voice[4][5], link[2] = {0, 0};
   int offset[4], count = four ? 4 : 2, i, g, heard, least = 63, multiples = 0, block, fnum, high;
@@ -708,7 +710,7 @@ static void playOpl(FMCHIP *chip, const uint8_t *real, int bank, int ch, int fou
     four = 0;
     if (!sound->custom)
       ROUTE_instrument(fallback, &plain);
-    toVoice(sound->custom ? sound : &plain, voice, link);
+    toVoice(sound->custom ? sound : &plain, chip->opl4 != NULL, voice, link);
   } else {
     for (i = 0; i < count; i++)
       for (g = 0; g < 5; g++)
@@ -720,6 +722,24 @@ static void playOpl(FMCHIP *chip, const uint8_t *real, int bank, int ch, int fou
 
   /* Le volume vient de la piste de départ : ce son-ci joue à fond */
   heard = carriers(four, link[0], link[1]);
+
+  /* Sur l'OPL4, une attaque part du volume où en est la note d'avant : une montée lente (AR) ne s'entendrait qu'à la
+     première note. On fait donc d'abord taire l'ancienne. Et la puce ne voit une nouvelle note que si elle a eu le temps
+     de voir l'ancienne relâchée : sinon, un son qui décroît s'efface peu à peu, note après note. */
+  if (chip->opl4 && (!t->key || t->attack != s->attack)) {
+    int slow = 0;
+    for (i = 0; i < count; i++)
+      slow |= damp && voice[i][2] >> 4 < 13;
+    t->damp = slow ? DAMP : t->key ? 1 : 0;
+    for (i = 0; slow && i < count; i++)
+      fmWrite(chip, 0x80 + offset[i], chip->last[0x80 + offset[i]] | 15);
+    if (t->damp) {
+      fmWrite(chip, bank + 0xB0 + ch, chip->last[bank + 0xB0 + ch] & ~0x20);
+      return;
+    }
+  }
+  if (t->damp && --t->damp)
+    return;
   for (i = 0; i < count; i++) {
     if (heard >> i & 1 && (voice[i][1] & 63) < least)
       least = voice[i][1] & 63;
@@ -961,6 +981,27 @@ static void release(ROUTER *r, int track) {
   t->key = 0;
 }
 
+/* L'OPLL ne relâche pas une note comme l'OPL. Un son qui décroît tout seul (sans SUS) s'arrête vite, à la vitesse 7 et non à
+   celle de RR ; avec le « sustain » de la voie, à la vitesse 5. Sinon, les basses, guitares et pianos traînent. Et son
+   modulateur ne se relâche jamais. */
+static void releaseLikeOpll(ROUTER *r, const VM *vm, int track, const ROUTE_SOUND *sound) {
+  const int from = r->from[track], d = deviceOf(track), voice = track - kFirst[d];
+  const int reg = 0x80 + kOperator[voice % 9] + (voice < 9 ? 0 : 0x100);
+  FMCHIP chip = {d == OPL_ ? r->opl : NULL, r->opl4, d == OPL_ ? r->opl->reg : r->moonReg};
+  int i;
+  if ((d != OPL_ && d != MOON_) || !sound->custom || from < ROUTE_OPLL || from >= ROUTE_OPL)
+    return;
+  for (i = 0; i < 2; i++) {
+    const ROUTE_OPERATOR *o = sound->op + i;
+    int rate = o->rr & 15;
+    if (i || sound->additive)
+      rate = vm->opll->reg[0x20 + from - ROUTE_OPLL] & 0x20 ? 5 : o->sus ? rate : 7;
+    else if (o->sus)
+      rate = 0;
+    fmWrite(&chip, reg + i * 3, (o->sl & 15) << 4 | rate); /* la prochaine attaque remet le vrai */
+  }
+}
+
 static void play(ROUTER *r, const VM *vm, int track, const SOURCE *source) {
   const int d = deviceOf(track), ch = track - kFirst[d];
   const ROUTE_SOUND *sound = r->now.sound + track;
@@ -981,8 +1022,10 @@ static void play(ROUTER *r, const VM *vm, int track, const SOURCE *source) {
     sound = &t->live; /* custom y reste à 0 tant qu'on ne sait rien : le son du morceau */
   }
   if (!s->on) {
-    if (t->key)
+    if (t->key) {
+      releaseLikeOpll(r, vm, track, sound);
       release(r, track); /* en FM, le son s'éteint avec sa propre enveloppe */
+    }
     return;
   }
   switch (d) {
@@ -997,7 +1040,7 @@ static void play(ROUTER *r, const VM *vm, int track, const SOURCE *source) {
     break;
   case OPL_: {
     FMCHIP chip = {r->opl, NULL, r->opl->reg};
-    playOpl(&chip, vm->opl->reg, 0, ch, 0, !(vm->opl->rhythm_mode && ch >= 6), ch + 1, FM_RATE, sound, s, t);
+    playOpl(&chip, vm->opl->reg, 0, ch, 0, !(vm->opl->rhythm_mode && ch >= 6), ch + 1, FM_RATE, 0, sound, s, t);
     break;
   }
   case MOON_: {
@@ -1015,7 +1058,8 @@ static void play(ROUTER *r, const VM *vm, int track, const SOURCE *source) {
       OPL4_writeIO(r->opl4, 0x7E, 0xF8);
       OPL4_writeIO(r->opl4, 0x7F, vm->opl4->wave_reg[0xF8]);
     }
-    playOpl(&chip, real, ch < 9 ? 0 : 0x100, c, four, vm->opl4->active && !drums, ch % 15 + 1, MOON_RATE, sound, s, t);
+    playOpl(&chip, real, ch < 9 ? 0 : 0x100, c, four, vm->opl4->active && !drums, ch % 15 + 1, MOON_RATE,
+            r->now.sound[track].custom == 1 || deviceOf(r->from[track]) != MOON_, sound, s, t);
     break;
   }
   case MIDI_:
@@ -1461,6 +1505,15 @@ static float drumsOf(const ROUTER *r) {
   return sum;
 }
 
+/* La profondeur du trémolo et du vibrato, commune à toute la puce : celle de l'OPLL est fixe (4,8 dB et 14 centièmes de
+   demi-ton) et vaut aussi pour les sons à soi ; un son venu de l'OPL ou de l'OPL4 garde celle du morceau */
+static int depthOf(const ROUTER *r, const VM *vm, int track) {
+  const int from = r->from[track], custom = r->now.sound[track].custom, d = deviceOf(custom == 2 ? from : track);
+  if (custom == 1)
+    return 0xC0;
+  return (d == OPL_ ? vm->opl->reg[0xBD] : d == MOON_ ? vm->opl4->fm_reg[0xBD] : 0xC0) & 0xC0;
+}
+
 void ROUTER_calc(ROUTER *r, VM *vm, int sega, const uint32_t mask[ROUTE_DEVICES], int16_t *out[26], int32_t moon[4]) {
   int i, d;
   r->clock++;
@@ -1475,12 +1528,16 @@ void ROUTER_calc(ROUTER *r, VM *vm, int sega, const uint32_t mask[ROUTE_DEVICES]
     }
 
   if (r->count == 0) {
+    int depth[2] = {0, 0};
     r->count = STEP;
     r->steps++;
     for (i = 0; i < ROUTE_TRACKS; i++) {
       NOTE n;
       if (r->now.to[i] < 0)
         continue;
+      d = deviceOf(r->now.to[i]);
+      if (d == OPL_ || d == MOON_)
+        depth[d == MOON_] |= depthOf(r, vm, r->now.to[i]);
       if (i == ROUTE_RHYTHM) {
         playRhythm(r, vm, r->now.to[i]);
         continue;
@@ -1489,6 +1546,10 @@ void ROUTER_calc(ROUTER *r, VM *vm, int sega, const uint32_t mask[ROUTE_DEVICES]
       follow(r->source + i, &n, r->now.to[i] >= ROUTE_OPLL && deviceOf(r->now.to[i]) != WAVE_);
       play(r, vm, r->now.to[i], r->source + i);
     }
+    if (r->targets[OPL_])
+      fmWrite(&(FMCHIP){r->opl, NULL, r->opl->reg}, 0xBD, depth[0]);
+    if (r->targets[MOON_])
+      fmWrite(&(FMCHIP){NULL, r->opl4, r->moonReg}, 0xBD, depth[1]);
   }
   r->count--;
 
