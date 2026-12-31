@@ -12,6 +12,8 @@ KSS-X plays the soundtracks of MSX games on macOS. Every voice is emulated, disp
 
 ![The KSS-X patchbay: cables between the voices, and the sound of the selected track](docs/patchbay.webp)
 
+![The KSS-X score: one staff per voice, and the measure that is playing](docs/score.webp)
+
 ## Features
 
 - **Sound chips:** PSG, SCC and SCC+, OPLL (FM-PAC, MSX-MUSIC), OPL (MSX-AUDIO), OPL4 (MoonSound), SN76489.

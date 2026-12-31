@@ -63,6 +63,7 @@ typedef struct Z {
   SOURCES last[VOICES];
   int last_on[VOICES];
   MARKS *out;
+  u8 hits; /* les derniers tambours frappés de l'OPLL. Des programmes ne relâchent pas les autres, qui se taisent pourtant */
   u8 struck[VOICES]; /* pendant cette image, la touche a été enfoncée. Même relâchée juste avant, dans la même image */
   u8 *volumes; /* VOICES par image, de 0 à 15. Avec STRUCK si la touche a été enfoncée */
   u8 *tones;   /* l'instrument des neuf voies de l'OPLL, image par image */
@@ -265,8 +266,13 @@ static void output(Z *z, u8 port, BYTE8 b) {
   case 0x7D: case 0xF1:
     if (z->opll_at >= 0x20 && z->opll_at <= 0x28)
       key(z, VoiceOPLL + z->opll_at - 0x20, z->opll[z->opll_at].v, b.v, 0x10);
-    if (z->opll_at == 0x0E && b.v & 0x20 && b.v & 0x1F & ~z->opll[0x0E].v)
-      z->struck[VoiceDrums] = 1;
+    if (z->opll_at == 0x0E && b.v & 0x20) {
+      const u8 fresh = b.v & 0x1F & ~(z->opll[0x0E].v & 0x20 ? z->opll[0x0E].v : 0);
+      if (fresh) {
+        z->hits = z->struck[VoiceDrums] ? z->hits | fresh : fresh;
+        z->struck[VoiceDrums] = 1;
+      }
+    }
     set_chip(&z->opll[z->opll_at], &b);
     break;
   case 0xC0: z->opl_at = b.v; break;
@@ -909,7 +915,7 @@ static void look_at_volumes(const Z *z, u8 *to) {
   }
   to[VoiceDrums] = 0;
   for (i = 0; i < 5; i++)
-    if (z->opll[0x0E].v >> i & 1 && drums[i] > to[VoiceDrums])
+    if (z->hits >> i & 1 && drums[i] > to[VoiceDrums])
       to[VoiceDrums] = drums[i];
   for (i = 0; i < 18; i++)
     to[VoiceMoon + i] = (63 - (z->moon[carrier[i % 9] + (i >= 9 ? 0x100 : 0)].v & 63)) * 15 / 63;
@@ -941,7 +947,7 @@ static void look_at_chips(Z *z) {
     look(z, VoiceOPLL + i, (z->opll[0x10 + i].v | (key & 1) << 8) * (double)(1 << (key >> 1 & 7)) * fm,
          (key >> 4 & 1) && !(rhythm && i >= 6), 0, &z->opll[0x10 + i], &z->opll[0x20 + i]);
   }
-  look(z, VoiceDrums, 0, rhythm ? z->opll[0x0E].v & 0x1F : 0, z->opll[0x0E].v & 0x1F, &z->opll[0x0E], NULL);
+  look(z, VoiceDrums, 0, rhythm ? z->opll[0x0E].v & 0x1F : 0, z->hits, &z->opll[0x0E], NULL);
   for (i = 0; i < 9; i++) {
     const int key = z->opl[0xB0 + i].v;
     look(z, VoiceOPL + i, (z->opl[0xA0 + i].v | (key & 3) << 8) * (double)(1 << (key >> 2 & 7)) * fm / 2, key >> 5 & 1, 0,
@@ -1000,6 +1006,7 @@ static Z *Z_new(const KSS *kss, int song) {
   z->ram_mode = kss->ram_mode;
   z->sega = kss->sn76489 != 0;
   z->no_scc = z->sega || kss->type == MBMDATA || (kss->type == KSSDATA && !z->bank8k && kss->ram_mode); /* comme KSSPLAY_set_data */
+  z->scc[0x8F].v = 0x1F; /* la SCC s'allume avec ses voix ouvertes, et des programmes comptent là-dessus */
   z->r[A].v = song;
   z->frame = -1;
   return z;
