@@ -2,6 +2,7 @@
 #import "KSSArchive.h"
 #import "mixingDesk.h"
 #import "waveDrag.h"
+#import "trackerWindow.h"
 #import "soundSpectrum.h"
 #import "darkAlert.h"
 #import "localized.h"
@@ -659,6 +660,7 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
 // ---------------------------------------------------------------------------
 @interface kssPlayer (Dragging)
 - (void)dragRows:(NSIndexSet *)rows from:(NSPoint)where event:(NSEvent *)event;
+- (NSMenu *)menuOfRow:(NSInteger)row;
 @end
 
 @interface kssPlayerTable : NSTableView
@@ -782,6 +784,15 @@ static void triangle(CGFloat x, CGFloat y, CGFloat w, CGFloat h) // w négatif :
         [(kssPlayer *)[self target] dragRows:[self selectedRowIndexes] from:start event:event];
         return;
     }
+}
+
+// Clic droit : le menu de la ligne qui est sous la souris
+- (NSMenu *)menuForEvent:(NSEvent *)event
+{
+    NSInteger row = [self rowAtPoint:[self convertPoint:[event locationInWindow] fromView:nil]];
+    if (row < 0 || row >= (NSInteger)[tracks count]) return nil;
+    if (![self isRowSelected:row]) [self selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
+    return [(kssPlayer *)[self target] menuOfRow:row];
 }
 
 // Entrée joue la ligne choisie (la première, s'il y en a plusieurs)
@@ -1240,6 +1251,43 @@ static BOOL titleMatches(NSString *title, NSArray *words)
     return context == NSDraggingContextOutsideApplication ? NSDragOperationCopy : NSDragOperationNone;
 }
 
+- (NSMenu *)menuOfRow:(NSInteger)row
+{
+    NSMenu *menu = [[[NSMenu alloc] initWithTitle:@""] autorelease];
+    [menu setAutoenablesItems:NO];
+    NSDictionary *track = [shownTracks objectAtIndex:row];
+    for (int score = 0; score < 2; score++)
+    {
+        NSMenuItem *item = [[[NSMenuItem alloc] initWithTitle:score ? L(@"Show Score") : L(@"Show Tracker") action:@selector(showTracker:) keyEquivalent:@""] autorelease];
+        [item setTarget:self];
+        [item setTag:score];
+        [item setRepresentedObject:track];
+        [item setEnabled:[trackerWindow canShow:track]];
+        [menu addItem:item];
+    }
+    [menu addItem:[NSMenuItem separatorItem]];
+    NSMutableArray *chosen = [NSMutableArray array]; // toute la sélection
+    NSIndexSet *rows = [table selectedRowIndexes];
+    for (NSUInteger i = [rows firstIndex]; i != NSNotFound && i < [shownTracks count]; i = [rows indexGreaterThanIndex:i])
+        if ([trackerWindow canShow:[shownTracks objectAtIndex:i]]) [chosen addObject:[shownTracks objectAtIndex:i]];
+    NSMenuItem *midi = [[[NSMenuItem alloc] initWithTitle:L(@"Export as MIDI…") action:@selector(exportMidi:) keyEquivalent:@""] autorelease];
+    [midi setTarget:self];
+    [midi setRepresentedObject:chosen];
+    [midi setEnabled:[chosen count] > 0];
+    [menu addItem:midi];
+    return menu;
+}
+
+- (void)showTracker:(id)sender
+{
+    [trackerWindow show:[sender representedObject] of:m3uArray asScore:[sender tag] == 1];
+}
+
+- (void)exportMidi:(id)sender
+{
+    [trackerWindow exportMidi:[sender representedObject] of:m3uArray];
+}
+
 #pragma mark Lecture
 
 - (int)aleatoire:(int)max
@@ -1283,6 +1331,7 @@ static BOOL titleMatches(NSString *title, NSArray *words)
     [display showTitle:shownTitle(title)
                   file:[NSString stringWithFormat:L(@"%@  -  track %@"), [file lastPathComponent], number]];
     [self showState];
+    [trackerWindow songStarted:track of:m3uArray];
 }
 
 - (IBAction)onDoubleClick:(id)sender

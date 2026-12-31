@@ -83,6 +83,8 @@ struct tagVM {
   uint8_t wave_used[512]; /* KSS-X : samples MoonSound deja joues */
   uint32_t wave_sign[128]; /* ceux de la RAM : signature et note mesuree */
   float wave_hz[128];
+
+  uint32_t play_count; /* KSS-X : combien de fois PLAY a ete appelee depuis VM_reset. Le tracker s'y repere */
 };
 
 #define MSX_CLK (3579545)

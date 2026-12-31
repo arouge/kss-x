@@ -17,6 +17,9 @@ KSS-X plays the soundtracks of MSX games on macOS. Every voice is emulated, disp
 - **Sound chips:** PSG, SCC and SCC+, OPLL (FM-PAC, MSX-MUSIC), OPL (MSX-AUDIO), OPL4 (MoonSound), SN76489.
 - **Patchbay:** plug one voice into another, and its notes play with a new sound. Draw SCC waves, build FM instruments, or load your own samples.
 - **MIDI:** send the notes to your synthesizers, to Logic or to GarageBand. Load the list of sounds of your instrument, and they follow the instruments of the song. The drums of the OPLL and the noise of the PSG go to a real drum kit.
+- **Tracker:** see the notes of a song, one column per voice, with their place in the file. KSS-X finds them in the program of the game, without playing the song.
+- **Score:** the same music on staves. It scrolls with the song, and you can adjust the tempo and the time signature.
+- **MIDI files:** export one song or a whole selection, with one track per voice, the tempo and the loop points.
 - **Progress bar:** click it or drag it to move within a song.
 - **Mixing desk:** volume, pan, mute, solo and peak meter for every voice. Drag a tab out to give it its own window.
 - **Live display:** waveforms, oscilloscopes and note names, voice by voice, and the spectrum of the final sound.
@@ -53,6 +56,8 @@ The windows are drawn in code, in the same style: `kssPlayer`, `mixingDesk`, `pa
 
 `libkss/effectChain` runs the effects, one after the other, for playback and for WAV files. `libkss/vstRack` is the window of the rack, and `libkss/pluginWindow` shows the window of a plugin. `libkss/vsthost` loads the VST3 plugins, in plain C: the Steinberg SDK is not needed.
 
+`libkss/tracker` finds the score of a song: a small Z80 runs the program of the game, and keeps track of where every byte sent to the sound chips came from. `libkss/scoreSheet` finds the tempo and the measures, and writes the notes. `libkss/midiFile` turns them into a MIDI file. `libkss/trackerWindow` and `libkss/scoreView` draw them.
+
 `kss.entitlements` lets the signed version load plugins made by others.
 
 `parametricEQ` computes the equalizer. The texts are translated in `Localizable.xcstrings`.
@@ -78,6 +83,7 @@ Without it, the FM part plays normally, and the patchbay can still use your own 
 | Table of the MoonSound instruments, from the Linux kernel | Clemens Ladisch | BSD 2-Clause |
 | [NEZplug](http://nezplug.sourceforge.net/), KMZ80, MBM2KSS | Mamiya | |
 | [VST 3 interface](https://github.com/steinbergmedia/vst3sdk) | Steinberg Media Technologies GmbH | MIT |
+| Music symbols, from the [Bravura](https://github.com/steinbergmedia/bravura) font | Steinberg Media Technologies GmbH | SIL Open Font License 1.1 |
 | MGSDRV | GIGAMIX / Ain | belongs to its author |
 | KINROU5 | Keiichi Kuroda | belongs to its author |
 | MPK | K-KAZ | belongs to its author |

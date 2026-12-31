@@ -1,5 +1,5 @@
 ============================================================
-KSS-X 1.5 | The music of the MSX, on your Mac
+KSS-X 1.6 | The music of the MSX, on your Mac
 ============================================================
 
 Thank you for downloading KSS-X!
@@ -70,6 +70,32 @@ The Export window turns a whole playlist into WAV files. It
 ignores the volumes of the mixing desk.
 
 
+THE TRACKER AND THE SCORE
+------------------------------------------------------------
+Right-click a song in the playlist to see its music:
+
+  Show Tracker      the notes, one column per voice
+  Show Score        the same music as sheet music
+  Export as MIDI    a MIDI file, with one track per voice
+
+KSS-X reads the notes in the program of the game. The song does
+not have to play. When it does, both views follow it.
+
+In the tracker, DETAILS shows how long each note lasts and where
+it is in the file. Drag the edge of a column to resize it.
+
+In the score, click the tempo to type another one, and click the
+time signature or the smallest note to change them. Right-click
+a note to start a measure on it. AUTO goes back to what KSS-X
+found. Your changes also go into the MIDI file.
+
+Select several songs to export them all at once. The loop is
+marked with loopStart and loopEnd.
+
+Sound effects often have no score, and vgm files never do: they
+are recordings of the sound chips.
+
+
 THE PATCHBAY
 ------------------------------------------------------------
 Play the notes of one voice with the sound of another. Drag a
@@ -127,6 +153,7 @@ Patchbay      Plays each voice with the sound of another one, or
 Equalizer     Up to 12 points over the live spectrum, reverb and
               main volume. Double-click adds or removes a point.
 Effects Rack  The order of the effects, and your plugins.
+Tracker       The notes of a song, in columns or as a score.
 Export        Turns a whole playlist into WAV files.
 Studio Mode   A dark background on every screen, with your
               windows neatly arranged. Press Esc to leave.
@@ -180,6 +207,7 @@ KSS-X is free, and its code is released under the MIT license.
 It is built on the work of Mitsutaka Okazaki (libkss and the
 sound chip emulators), Aaron Giles (ymfm) and Mamiya (NEZplug).
 The table of MoonSound instruments is by Clemens Ladisch.
+The music symbols come from Bravura, a font by Steinberg.
 VST is a trademark of Steinberg Media Technologies GmbH.
 The complete credits and licenses are in KSS-X > About KSS-X.
 

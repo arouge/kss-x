@@ -8,6 +8,7 @@
 #import "studioMode.h"
 #import "patchBay.h"
 #import "vstRack.h"
+#import "trackerWindow.h"
 #import "waveDrag.h"
 #import "soundSpectrum.h"
 #import "darkAlert.h"
@@ -51,6 +52,7 @@
     [mixingDesk installWithEngine:myKSS];
     [patchBay installWithEngine:myKSS];
     [vstRack installWithEngine:myKSS];
+    [trackerWindow installWithEngine:myKSS];
     [studioMode install];
     [waveDrag installWithEngine:myKSS];
     [soundSpectrum installWithEngine:myKSS];

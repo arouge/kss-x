@@ -256,8 +256,10 @@ static inline void adjust_vsync_cycles(VM *vm) {
 /* Handler for KMEVENT */
 static void vsync(KMEVENT *event, KMEVENT_ITEM_ID curid, VM *vm) {
   adjust_vsync_cycles(vm);
-  if (vm->context.regs8[REGID_HALTED])
+  if (vm->context.regs8[REGID_HALTED]) {
     exec_setup(vm, vm->vsync_adr);
+    vm->play_count++;
+  }
 }
 
 /* Interfaces for class VM  */
@@ -404,6 +406,7 @@ void VM_reset(VM *vm, uint32_t clock, uint32_t init_adr, uint32_t vsync_adr, uin
   memset(vm->WIOPROC, 0, sizeof(vm->IO));
   vm->DA1 = 0;
   vm->DA8_enable = DA8;
+  vm->play_count = 0;
 
   vm->context.user = vm;
   vm->context.memread = (void *)memread;

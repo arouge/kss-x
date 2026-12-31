@@ -145,6 +145,9 @@ static inline float kssFadeGain(long long frame, int songTime, int fadeTime)
 // Va à cet instant du morceau. Rend la main tout de suite ; le coordinateur reçoit songMoved: à l'arrivée.
 - (void)seekTo:(int)seconds;
 
+// L'image du morceau (l'appel de PLAY, à partir de 0) qu'on entend en ce moment. -1 : aucune
+- (int)heardFrame;
+
 - (NSString *)kssFile;
 - (BOOL)setKssFile:(NSString *)kssFile;
 

@@ -1,5 +1,23 @@
 KSS-X V1.x.x Change log
 
+Version 1.6.0
+=============
+
+KSS-X can now show you the music it plays: in a tracker, as sheet music, or in a MIDI file.
+
+NEW
+- The tracker: right-click a song and choose Show Tracker. KSS-X reads the notes in the program of the game, even without playing the song. DETAILS shows where they are in the file.
+- The score: the same music on staves, one per voice. It scrolls while the song plays.
+- Adjust the score: change the tempo, the time signature and the smallest note, or right-click a note to start a measure on it. KSS-X remembers your changes for each song.
+- Export as MIDI: one track per voice, with the tempo, the drums and the loop points. Select several songs to export them all at once.
+
+GOOD TO KNOW
+- Tempo changes inside a song are followed, in the score and in the MIDI file.
+- VGM files have no score: they are recordings of the sound chips.
+
+This version needs macOS 14 or later.
+
+
 Version 1.5.0
 =============
 

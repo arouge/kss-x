@@ -27,6 +27,19 @@ static BOOL moonInBuffer[2];
 // L'instant où commencera à s'entendre le buffer qu'on calcule, pour dater les notes MIDI
 static volatile uint64_t nextBufferTime;
 
+// Pour le tracker : ce que contiennent les derniers buffers, et quand on les entend
+typedef struct { uint64_t start, length; uint32_t from, to; } HEARD;
+static HEARD heard[4]; // length 0 : rien
+static int heardPlace;
+static pthread_mutex_t heardLock = PTHREAD_MUTEX_INITIALIZER;
+
+static void forgetHeard(void)
+{
+    pthread_mutex_lock(&heardLock);
+    memset(heard, 0, sizeof(heard));
+    pthread_mutex_unlock(&heardLock);
+}
+
 // Se déplacer dans un morceau : le calcul se fait à la place du son, sur la même file, pendant que la sortie se tait
 static volatile int  seekTicket;   // chaque demande, ou chaque changement de morceau, annule celle d'avant
 static volatile BOOL seeking;
@@ -316,8 +329,27 @@ static float hushFrom = 1.0f, hushTo = 1.0f; // pendant l'appel en cours, du pre
         change();
         m_framesDone = 0;
         framePlayed = 0;
+        forgetHeard();
     });
     seeking = NO;
+}
+
+- (int)heardFrame
+{
+    const uint64_t now = kssHostNow();
+    const HEARD *best = NULL;
+    int frame = -1;
+    pthread_mutex_lock(&heardLock);
+    for (int i = 0; i < 4; i++)
+        if (heard[i].length && heard[i].start <= now && (best == NULL || heard[i].start > best->start)) best = &heard[i];
+    if (best)
+    {
+        // En pause, plus aucun buffer n'arrive : on reste à la fin du dernier
+        const double part = MIN(1.0, (double)(now - best->start) / (double)best->length);
+        frame = (int)(best->from + (best->to - best->from) * part) - 1;
+    }
+    pthread_mutex_unlock(&heardLock);
+    return frame;
 }
 
 - (void)seekTo:(int)seconds
@@ -366,6 +398,7 @@ static float hushFrom = 1.0f, hushTo = 1.0f; // pendant l'appel en cours, du pre
         memset(ch_out_f, 0, sizeof(ch_out_f));
         moonInBuffer[0] = moonInBuffer[1] = NO;
         framePlayed = 0;
+        forgetHeard();
         [kssMidi silence]; // le dernier buffer d'avant en a peut-être encore joué
         dispatch_async(dispatch_get_main_queue(), ^{
             if (ticket == seekTicket) [_coordinator songMoved:seconds];
@@ -537,6 +570,7 @@ static float hushFrom = 1.0f, hushTo = 1.0f; // pendant l'appel en cours, du pre
     // Pré-calcul de l'inverse pour remplacer la division par une multiplication
     const float inv32768 = 1.0f / 32768.0f;
     BOOL moon = NO;
+    const uint32_t firstCall = kssplay->vm->play_count;
     
     for (int n = 0; n < bSize; n++) {
         // Un échantillon à la fois : pas de gros tableau sur la pile
@@ -585,6 +619,11 @@ static float hushFrom = 1.0f, hushTo = 1.0f; // pendant l'appel en cours, du pre
     uint64_t start = nextBufferTime;
     if (count > 0) [kssMidi playEvents:events count:count from:start];
     [kssMidi fade:kssFadeGain(m_framesDone + bSize, m_songTime, fadeOutTime) at:start];
+    
+    pthread_mutex_lock(&heardLock);
+    heard[heardPlace] = (HEARD){ start, kssHostTicks((double)bSize / m_frameRate), firstCall, kssplay->vm->play_count };
+    heardPlace = (heardPlace + 1) % 4;
+    pthread_mutex_unlock(&heardLock);
     
     m_framesDone += bSize;
     
