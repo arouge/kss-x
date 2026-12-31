@@ -7,6 +7,7 @@
 
 #import "equalizer.h"
 #import "soundSpectrum.h"
+#import "vstRack.h"
 #import "darkAlert.h"
 #import "localized.h"
 #include <math.h>
@@ -129,6 +130,7 @@ static NSRect graphRect(void) { return NSMakeRect(kGraphX, kGraphY, kGraphW, kGr
 }
 - (id)initWithOwner:(equalizer *)anOwner;
 - (void)refreshSpectrum;
+- (void)toggleBypass;
 @end
 
 @implementation equalizerView
@@ -368,6 +370,13 @@ static NSRect graphRect(void) { return NSMakeRect(kGraphX, kGraphY, kGraphW, kGr
 
 #pragma mark Souris et clavier
 
+- (void)toggleBypass
+{
+    bypass = !bypass;
+    [owner applyBypass:bypass];
+    [self setNeedsDisplay:YES];
+}
+
 - (void)mouseDown:(NSEvent *)event
 {
     NSPoint p = [self convertPoint:[event locationInWindow] fromView:nil];
@@ -375,13 +384,7 @@ static NSRect graphRect(void) { return NSMakeRect(kGraphX, kGraphY, kGraphW, kGr
     draggingPoint = draggingWidth = NO;
     [[self window] makeFirstResponder:self];
     
-    if (NSPointInRect(p, [self bypassRect]))
-    {
-        bypass = !bypass;
-        [owner applyBypass:bypass];
-        [self setNeedsDisplay:YES];
-        return;
-    }
+    if (NSPointInRect(p, [self bypassRect])) { [self toggleBypass]; return; }
     
     int fader = [self faderAt:p];
     if (fader >= 0)
@@ -616,6 +619,13 @@ static NSRect graphRect(void) { return NSMakeRect(kGraphX, kGraphY, kGraphW, kGr
     
     for (int i = 0; i < count; i++) if (i != selected) [self drawPoint:i];
     if (selected >= 0) [self drawPoint:selected];
+    if (![vstRack works:ChainEQ])
+    {
+        // Retiré du rack : ce qu'on règle ici ne s'entend pas
+        [rgb(0x12151a, 0.72) set];
+        NSRectFillUsingOperation(graphRect(), NSCompositingOperationSourceOver);
+        drawText(L(@"The equalizer is not in the effects rack."), NSMidX(graphRect()), kGraphY + 28, 0.5, 13, YES, 0xffc83d);
+    }
     [NSGraphicsContext restoreGraphicsState];
 }
 
@@ -670,7 +680,7 @@ static NSRect graphRect(void) { return NSMakeRect(kGraphX, kGraphY, kGraphW, kGr
     [rgb(0x5a626e, 1) set];
     for (int m = 0; m <= 4; m++) NSRectFill(NSMakeRect(x - 11, round(kFaderY + kFaderH * m / 4), 22, 1));
     fillRound(NSMakeRect(x - 2.5, kFaderY - 4, 5, kFaderH + 8), 2, rgb(0x0d0f12, 1));
-    fillRound(NSMakeRect(x - 1.5, y, 3, kFaderY + kFaderH + 2 - y), 1.5, rgb(fader == FaderReverb ? 0x5fe0d0 : 0x3ddc84, 1));
+    fillRound(NSMakeRect(x - 1.5, y, 3, kFaderY + kFaderH + 2 - y), 1.5, rgb(fader != FaderReverb ? 0x3ddc84 : [vstRack works:ChainReverb] ? 0x5fe0d0 : 0x5a626e, 1)); // grise : la réverbération est contournée ou absente
     fillRound(NSMakeRect(x - 13, y - 9, 26, 19), 3, rgb(0x0d0f12, 1));
     fillRound(NSMakeRect(x - 12, y - 8, 24, 16), 2.5, rgb(0xd6dae0, 1));
     [rgb(0x15181c, 1) set];
@@ -741,6 +751,7 @@ static NSRect graphRect(void) { return NSMakeRect(kGraphX, kGraphY, kGraphW, kGr
         [window setTitlebarAppearsTransparent:YES];
 #endif
         [window center];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(rackChanged:) name:rackChanged object:nil];
         [window setFrameAutosaveName:@"effectsParametric"]; // plus large que l'ancienne : elle a sa propre place
     }
     return self;
@@ -798,6 +809,11 @@ static NSRect graphRect(void) { return NSMakeRect(kGraphX, kGraphY, kGraphW, kGr
     
     // Malgré son nom, le moteur attend 1 pour contourner l'égaliseur
     [_coordinator setEqualizerEnabled:[NSNumber numberWithInt:bypass ? 1 : 0]];
+    [[NSNotificationCenter defaultCenter] postNotificationName:rackChanged object:nil];
 }
+
+- (void)toggleBypass { [view toggleBypass]; }
+
+- (void)rackChanged:(NSNotification *)notification { [view setNeedsDisplay:YES]; }
 
 @end

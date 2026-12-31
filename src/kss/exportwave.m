@@ -6,6 +6,7 @@
 #import "darkAlert.h"
 #import "patchBay.h"
 #import "localized.h"
+#import "vstRack.h"
 
 // ---------------------------------------------------------------------------
 // Une erreur audio arrête l'export, pas l'application
@@ -400,35 +401,12 @@ static const CGFloat kViewW = 560, kViewH = 236, kMargin = 14, kBottomY = 138;
     
     // Le fil d'export travaille sur ses propres copies
     NSDictionary *job = [NSDictionary dictionaryWithObjectsAndKeys:
-                         [NSArray arrayWithArray:m3uArray], @"tracks", [NSString stringWithString:folder], @"folder", nil];
+                         [NSArray arrayWithArray:m3uArray], @"tracks", [NSString stringWithString:folder], @"folder",
+                         [vstRack snapshot], @"effects", nil];
     [NSThread detachNewThreadSelector:@selector(exportThread:) toTarget:self withObject:job];
 }
 
 #pragma mark Graph audio
-
-static OSStatus renderFromUnit(void *inRefCon,
-                               AudioUnitRenderActionFlags *ioActionFlags,
-                               const AudioTimeStamp *inTimeStamp,
-                               UInt32 inBusNumber,
-                               UInt32 inNumberFrames,
-                               AudioBufferList *ioData)
-{
-    exportwave *self = (__bridge exportwave *)inRefCon;
-    return AudioUnitRender(self->m_MixerUnit, ioActionFlags, inTimeStamp,
-                           inBusNumber, inNumberFrames, ioData);
-}
-
-static OSStatus renderFromEQ(void *inRefCon,
-                             AudioUnitRenderActionFlags *ioActionFlags,
-                             const AudioTimeStamp *inTimeStamp,
-                             UInt32 inBusNumber,
-                             UInt32 inNumberFrames,
-                             AudioBufferList *ioData)
-{
-    exportwave *self = (__bridge exportwave *)inRefCon;
-    return AudioUnitRender(self->m_EQUnit, ioActionFlags, inTimeStamp,
-                           inBusNumber, inNumberFrames, ioData);
-}
 
 static OSStatus exportRenderCallback(void *inRefCon,
                                      AudioUnitRenderActionFlags *ioActionFlags,
@@ -452,16 +430,10 @@ static OSStatus exportRenderCallback(void *inRefCon,
     BOOL ok = YES;
 
     AudioComponentDescription mixerDesc  = {kAudioUnitType_Mixer,  kAudioUnitSubType_MultiChannelMixer, kAudioUnitManufacturer_Apple, 0, 0};
-    AudioComponentDescription eqDesc     = eqDescription();
-    AudioComponentDescription reverbDesc = {kAudioUnitType_Effect, kAudioUnitSubType_Reverb2,           kAudioUnitManufacturer_Apple, 0, 0};
 
     AudioComponent mixerComp  = AudioComponentFindNext(NULL, &mixerDesc);
-    AudioComponent eqComp     = AudioComponentFindNext(NULL, &eqDesc);
-    AudioComponent reverbComp = AudioComponentFindNext(NULL, &reverbDesc);
 
     ok &= succeeded(AudioComponentInstanceNew(mixerComp,  &m_MixerUnit),  "Create MixerUnit failed");
-    ok &= succeeded(AudioComponentInstanceNew(eqComp,     &m_EQUnit),     "Create EQUnit failed");
-    ok &= succeeded(AudioComponentInstanceNew(reverbComp, &m_ReverbUnit), "Create ReverbUnit failed");
 
     if (!ok) return NO;
 
@@ -515,67 +487,24 @@ static OSStatus exportRenderCallback(void *inRefCon,
     AudioUnitSetParameter(m_MixerUnit, kMultiChannelMixerParam_Volume,
                           kAudioUnitScope_Output, 0, 0.5f, 0);
 
-    // CORRECTION 3 : Définition des formats de flux pour l'ensemble des inter-connexions manuelles
-    // 1. Sortie Mixer vers Entrée EQ
+    // Sortie du mixer : la chaîne d'effets travaille dessus (writeFrames)
     ok &= succeeded(AudioUnitSetProperty(m_MixerUnit, kAudioUnitProperty_StreamFormat,
                                     kAudioUnitScope_Output, 0, &asbd, sizeof(asbd)),
                "Set Mixer Output Format failed");
-    ok &= succeeded(AudioUnitSetProperty(m_EQUnit, kAudioUnitProperty_StreamFormat,
-                                    kAudioUnitScope_Input, 0, &asbd, sizeof(asbd)),
-               "Set EQ Input Format failed");
-
-    // 2. Sortie EQ vers Entrée Reverb
-    ok &= succeeded(AudioUnitSetProperty(m_EQUnit, kAudioUnitProperty_StreamFormat,
-                                    kAudioUnitScope_Output, 0, &asbd, sizeof(asbd)),
-               "Set EQ Output Format failed");
-    ok &= succeeded(AudioUnitSetProperty(m_ReverbUnit, kAudioUnitProperty_StreamFormat,
-                                    kAudioUnitScope_Input, 0, &asbd, sizeof(asbd)),
-               "Set Reverb Input Format failed");
-
-    // 3. Sortie Reverb (le point de rendu final)
-    ok &= succeeded(AudioUnitSetProperty(m_ReverbUnit, kAudioUnitProperty_StreamFormat,
-                                    kAudioUnitScope_Output, 0, &asbd, sizeof(asbd)),
-               "Set Reverb Output Format failed");
 
     UInt32 maxFrames = EXPORT_CHUNK_SIZE;
     succeeded(AudioUnitSetProperty(m_MixerUnit, kAudioUnitProperty_MaximumFramesPerSlice, kAudioUnitScope_Global, 0, &maxFrames, sizeof(maxFrames)), "Set MaxFrames Mixer failed"); // sans gravité
 
-    succeeded(AudioUnitSetProperty(m_EQUnit, kAudioUnitProperty_MaximumFramesPerSlice, kAudioUnitScope_Global, 0, &maxFrames, sizeof(maxFrames)), "Set MaxFrames EQ failed"); // sans gravité
-
-    succeeded(AudioUnitSetProperty(m_ReverbUnit, kAudioUnitProperty_MaximumFramesPerSlice, kAudioUnitScope_Global, 0, &maxFrames, sizeof(maxFrames)), "Set MaxFrames Reverb failed"); // sans gravité
-  
-    // Câblage manuel : sortie mixer → entrée EQ → entrée reverb
-    AURenderCallbackStruct mixerToEQ;
-    mixerToEQ.inputProc       = renderFromUnit;
-    mixerToEQ.inputProcRefCon = (__bridge void *)(self);
-    AudioUnitSetProperty(m_EQUnit, kAudioUnitProperty_SetRenderCallback,
-                         kAudioUnitScope_Input, 0, &mixerToEQ, sizeof(mixerToEQ));
-
-    AURenderCallbackStruct eqToReverb;
-    eqToReverb.inputProc       = renderFromEQ;
-    eqToReverb.inputProcRefCon = (__bridge void *)(self);
-    AudioUnitSetProperty(m_ReverbUnit, kAudioUnitProperty_SetRenderCallback,
-                         kAudioUnitScope_Input, 0, &eqToReverb, sizeof(eqToReverb));
-
-    ok &= succeeded(eqPrepare(m_EQUnit), "Set EQ Points failed");
-
-    // Initialiser les trois unités
-    ok &= succeeded(AudioUnitInitialize(m_MixerUnit),  "Initialize MixerUnit failed");
-    ok &= succeeded(AudioUnitInitialize(m_EQUnit),     "Initialize EQUnit failed");
-    ok &= succeeded(AudioUnitInitialize(m_ReverbUnit), "Initialize ReverbUnit failed");
+    ok &= succeeded(AudioUnitInitialize(m_MixerUnit), "Initialize MixerUnit failed");
     return ok;
 }
 
 - (void)closeGraph
 {
-    AudioUnit *units[3] = { &m_ReverbUnit, &m_EQUnit, &m_MixerUnit };
-    for (int i = 0; i < 3; i++)
-    {
-        if (*units[i] == NULL) continue;
-        AudioUnitUninitialize(*units[i]);
-        AudioComponentInstanceDispose(*units[i]);
-        *units[i] = NULL;
-    }
+    if (m_MixerUnit == NULL) return;
+    AudioUnitUninitialize(m_MixerUnit);
+    AudioComponentInstanceDispose(m_MixerUnit);
+    m_MixerUnit = NULL;
 }
 
 // ---------------------------------------------------------------------------
@@ -599,21 +528,19 @@ static OSStatus exportRenderCallback(void *inRefCon,
                               kAudioUnitScope_Input, bus, pan, 0);
     }
 
-    // --- EQ ---
-    // Les mêmes points que dans la fenêtre Effects
-    EqPoint points[kEqMaxPoints];
-    int count = eqLoad(points);
-    eqApply(m_EQUnit, points, count);
-
-    // Contourné dans Effects : contourné ici aussi
-    UInt32 bypass = [defaults boolForKey:@"EQ_Bypass"] ? 1 : 0;
-    succeeded(AudioUnitSetProperty(m_EQUnit, kAudioUnitProperty_BypassEffect, kAudioUnitScope_Global, 0,
-                                   &bypass, sizeof(bypass)), "Set EQ Bypass failed"); // sans gravité
-
-    // --- Reverb ---
-    float reverbWetness = [defaults objectForKey:@"reverbWetness"] ? [defaults floatForKey:@"reverbWetness"] : 0.0f;
-    AudioUnitSetParameter(m_ReverbUnit, kReverb2Param_DryWetMix,
-                          kAudioUnitScope_Global, 0, reverbWetness, 0);
+    // --- EQ et réverbération, s'ils sont dans le rack ---
+    AudioUnit eq = [vstRack unitOf:ChainEQ in:chain], reverb = [vstRack unitOf:ChainReverb in:chain];
+    if (eq)
+    {
+        // Les mêmes points que dans la fenêtre Effects. Contourné là-bas : contourné ici aussi.
+        EqPoint points[kEqMaxPoints];
+        int count = eqLoad(points);
+        eqApply(eq, points, count);
+        UInt32 bypass = [defaults boolForKey:@"EQ_Bypass"] ? 1 : 0;
+        succeeded(AudioUnitSetProperty(eq, kAudioUnitProperty_BypassEffect, kAudioUnitScope_Global, 0,
+                                       &bypass, sizeof(bypass)), "Set EQ Bypass failed"); // sans gravité
+    }
+    if (reverb) AudioUnitSetParameter(reverb, kReverb2Param_DryWetMix, kAudioUnitScope_Global, 0, [defaults floatForKey:@"reverbWetness"], 0);
 }
 
 #pragma mark Export
@@ -639,9 +566,14 @@ static OSStatus exportRenderCallback(void *inRefCon,
     timeStamp.mFlags = kAudioTimeStampSampleTimeValid;
     timeStamp.mSampleTime = *position / (2 * sizeof(int16_t));
     
-    // On tire les échantillons depuis la réverbération, au bout de la chaîne
     AudioUnitRenderActionFlags flags = 0;
-    if (!succeeded(AudioUnitRender(m_ReverbUnit, &flags, &timeStamp, 0, numFrames, buffers), "AudioUnitRender failed")) return NO;
+    if (!succeeded(AudioUnitRender(m_MixerUnit, &flags, &timeStamp, 0, numFrames, buffers), "AudioUnitRender failed")) return NO;
+    
+    // Les effets. L'export mixe deux fois moins fort (buildGraph) : ils doivent recevoir le niveau qu'on entend, un compresseur en dépend
+    float *sides[2] = { (float *)side[0].mData, (float *)side[1].mData };
+    for (int i = 0; i < 2; i++) for (UInt32 f = 0; f < numFrames; f++) sides[i][f] *= 2.0f;
+    CHAIN_process(chain, sides[0], sides[1], 1, (int)numFrames);
+    for (int i = 0; i < 2; i++) for (UInt32 f = 0; f < numFrames; f++) sides[i][f] *= 0.5f;
     
     const Float32 *in[2] = { (const Float32 *)side[0].mData, (const Float32 *)side[1].mData };
     for (UInt32 f = 0; f < numFrames; f++)
@@ -711,9 +643,7 @@ static OSStatus exportRenderCallback(void *inRefCon,
     [patchBay readRoutes:&routes];
     KSSPLAY_set_routes(kssplay, &routes);
     
-    if (![self buildGraph]) return NO;
-    [self loadSettings];
-    return YES;
+    return [self buildGraph];
 }
 
 - (void)report:(NSString *)text fraction:(double)value
@@ -734,6 +664,9 @@ static OSStatus exportRenderCallback(void *inRefCon,
     Float32 *left = malloc(EXPORT_CHUNK_SIZE * sizeof(Float32)), *right = malloc(EXPORT_CHUNK_SIZE * sizeof(Float32));
     int16_t *output = malloc(EXPORT_CHUNK_SIZE * 2 * sizeof(int16_t));
     if (!raw || !left || !right || !output || ![self openEngine]) problem = L(@"The audio engine could not start");
+    chain = problem ? NULL : [vstRack chainForSnapshot:[job objectForKey:@"effects"] rate:frequency];
+    if (chain) [self loadSettings];
+    else if (!problem) problem = L(@"An effect of the rack could not start.");
     
     // WAV 16 bits stéréo
     AudioStreamBasicDescription asbd;
@@ -777,9 +710,8 @@ static OSStatus exportRenderCallback(void *inRefCon,
             KSSPLAY_reset(kssplay, [[track objectForKey:@"trackNumber"] intValue], 0);
             
             // La réverbération du morceau précédent ne doit pas déborder sur celui-ci
-            AudioUnitReset(m_MixerUnit,  kAudioUnitScope_Global, 0);
-            AudioUnitReset(m_EQUnit,     kAudioUnitScope_Global, 0);
-            AudioUnitReset(m_ReverbUnit, kAudioUnitScope_Global, 0);
+            AudioUnitReset(m_MixerUnit, kAudioUnitScope_Global, 0);
+            CHAIN_reset(chain);
             
             NSString *text = [NSString stringWithFormat:@"%d / %d   %@", i + 1, count, title];
             SInt64 position = 0, framesTotal = (SInt64)length * frequency, framesDone = 0;
@@ -813,6 +745,8 @@ static OSStatus exportRenderCallback(void *inRefCon,
     
     if (kssplay) KSSPLAY_delete(kssplay);
     kssplay = NULL;
+    [vstRack giveBack:chain];
+    chain = NULL;
     [self closeGraph];
     free(raw);
     free(left);

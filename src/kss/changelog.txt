@@ -1,5 +1,22 @@
 KSS-X V1.x.x Change log
 
+Version 1.5.0
+=============
+
+The effects rack: your own Audio Units and VST3 plugins, in the order you want.
+
+NEW
+- The effects rack (Cmd-4): the equalizer, the reverb and your plugins, one after the other. Drag them to change their order.
+- Plugins: use the Audio Units and the VST3 effects of your Mac, up to 12 effects in all. Each one opens its own window, and KSS-X remembers its settings.
+- Every effect has its own BYPASS, and you can hear your changes while the music plays.
+- Your WAV files sound the same: the effects are there, in the same order. Only the separate voices do without the plugins.
+
+IMPROVED
+- If a plugin makes KSS-X quit while it starts, it is set aside until you ask for it again.
+
+This version needs macOS 14 or later.
+
+
 Version 1.4.0
 =============
 

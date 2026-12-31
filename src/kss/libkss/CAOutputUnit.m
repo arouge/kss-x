@@ -103,6 +103,8 @@ static void CheckError(OSStatus error, const char *operation)
         DisposeAUGraph(m_Graph);
         m_Graph = NULL;
     }
+    CHAIN_delete_unit(m_EQ);
+    CHAIN_delete_unit(m_Reverb);
     [super dealloc];
 }
 
@@ -123,13 +125,9 @@ static void CheckError(OSStatus error, const char *operation)
         
         // 1. Décrire les nœuds
         AudioComponentDescription mixerDesc  = {kAudioUnitType_Mixer,  kAudioUnitSubType_MultiChannelMixer, kAudioUnitManufacturer_Apple, 0, 0};
-        AudioComponentDescription eqDesc     = eqDescription();
-        AudioComponentDescription reverbDesc = {kAudioUnitType_Effect, kAudioUnitSubType_Reverb2,           kAudioUnitManufacturer_Apple, 0, 0};
         AudioComponentDescription outputDesc = {kAudioUnitType_Output, kAudioUnitSubType_HALOutput,         kAudioUnitManufacturer_Apple, 0, 0};
         
         CheckError(AUGraphAddNode(m_Graph, &outputDesc, &m_OutputNode), "Add OutputNode failed");
-        CheckError(AUGraphAddNode(m_Graph, &reverbDesc, &m_ReverbNode), "Add ReverbNode failed");
-        CheckError(AUGraphAddNode(m_Graph, &eqDesc,     &m_EQNode),     "Add EQNode failed");
         CheckError(AUGraphAddNode(m_Graph, &mixerDesc,  &m_MixerNode),  "Add MixerNode failed");
         
         // 2. Ouvrir le graph (instancie les AUs)
@@ -137,12 +135,7 @@ static void CheckError(OSStatus error, const char *operation)
         
         // 3. Récupérer les instances
         CheckError(AUGraphNodeInfo(m_Graph, m_OutputNode, NULL, &m_OutputUnit), "Get OutputUnit failed");
-        CheckError(AUGraphNodeInfo(m_Graph, m_EQNode,     NULL, &m_EQUnit),     "Get EQUnit failed");
-        CheckError(AUGraphNodeInfo(m_Graph, m_ReverbNode, NULL, &m_ReverbUnit), "Get ReverbUnit failed");
         CheckError(AUGraphNodeInfo(m_Graph, m_MixerNode,  NULL, &m_MixerUnit),  "Get MixerUnit failed");
-        
-        // Le nombre de points de l'égaliseur se choisit avant l'initialisation
-        CheckError(eqPrepare(m_EQUnit), "Set EQ Points failed");
         
         // 4. Périphérique de sortie par défaut
         AudioDeviceID defaultDevice = kAudioObjectUnknown;
@@ -170,6 +163,7 @@ static void CheckError(OSStatus error, const char *operation)
                    "Set Mixer Bus Count failed");
         
         AudioStreamBasicDescription asbd = [self desiredFormat];
+        asbd.mSampleRate = 44100; // la cadence du moteur MSX ; la sortie s'adapte à celle de la carte son
         
         AudioStreamBasicDescription monoInFormat = asbd;
         monoInFormat.mChannelsPerFrame = 1;
@@ -235,14 +229,17 @@ static void CheckError(OSStatus error, const char *operation)
         // Volume de sortie du mixer
         AudioUnitSetParameter(m_MixerUnit, kMultiChannelMixerParam_Volume, kAudioUnitScope_Output, 0, 0.8f, 0);
         
-        // Format stéréo sur les sorties EQ et Reverb
-        CheckError(AudioUnitSetProperty(m_EQUnit,     kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 0, &asbd, sizeof(asbd)), "Set EQ Output Format failed");
-        CheckError(AudioUnitSetProperty(m_ReverbUnit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 0, &asbd, sizeof(asbd)), "Set Reverb Output Format failed");
+        // Format stéréo à la sortie du mixer
+        CheckError(AudioUnitSetProperty(m_MixerUnit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 0, &asbd, sizeof(asbd)), "Set Mixer Output Format failed");
         
-        // 6. Câblage : Mixer -> EQ -> Reverb -> Output
-        CheckError(AUGraphConnectNodeInput(m_Graph, m_MixerNode,  0, m_EQNode,     0), "Connect Mixer→EQ failed");
-        CheckError(AUGraphConnectNodeInput(m_Graph, m_EQNode,     0, m_ReverbNode, 0), "Connect EQ→Reverb failed");
-        CheckError(AUGraphConnectNodeInput(m_Graph, m_ReverbNode, 0, m_OutputNode, 0), "Connect Reverb→Output failed");
+        // 6. Câblage : Mixer -> Output. La chaîne d'effets agit sur le son au passage, à la sortie du mixer (soundSpectrum.m)
+        CheckError(AUGraphConnectNodeInput(m_Graph, m_MixerNode, 0, m_OutputNode, 0), "Connect Mixer→Output failed");
+        
+        m_EQ     = CHAIN_new_unit(ChainEQ, NULL, asbd.mSampleRate, NO);
+        m_Reverb = CHAIN_new_unit(ChainReverb, NULL, asbd.mSampleRate, NO);
+        CheckError(m_EQ && m_Reverb ? noErr : kAudioUnitErr_FailedInitialization, "Create EQ and Reverb failed");
+        m_EQUnit     = m_EQ->unit;
+        m_ReverbUnit = m_Reverb->unit;
         
         // 7. Initialisation
         CheckError(AUGraphInitialize(m_Graph), "AUGraphInitialize failed");
@@ -326,19 +323,13 @@ static void CheckError(OSStatus error, const char *operation)
         return;
     }
     
-    // — Synchroniser le format à travers tout le graph
-    //   Le nouveau device peut avoir une sample rate différente (ex: 44100 → 48000)
+    // — Le graph reste à 44100 : c'est la sortie qui s'adapte à la cadence du nouveau device (ex: 48000)
     AudioStreamBasicDescription deviceFormat;
     UInt32 asbdSize = sizeof(deviceFormat);
     AudioUnitGetProperty(m_OutputUnit,
                          kAudioUnitProperty_StreamFormat,
                          kAudioUnitScope_Output, 0,
                          &deviceFormat, &asbdSize);
-    
-    // Propager vers l'amont (sorties uniquement — les entrées du mixer restent mono)
-    AudioUnitSetProperty(m_ReverbUnit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 0, &deviceFormat, sizeof(deviceFormat));
-    AudioUnitSetProperty(m_EQUnit,     kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 0, &deviceFormat, sizeof(deviceFormat));
-    AudioUnitSetProperty(m_MixerUnit,  kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 0, &deviceFormat, sizeof(deviceFormat));
     
     // — Redémarrer si nécessaire
     if (wasRunning) {

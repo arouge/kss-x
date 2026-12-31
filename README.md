@@ -21,10 +21,11 @@ KSS-X plays the soundtracks of MSX games on macOS. Every voice is emulated, disp
 - **Mixing desk:** volume, pan, mute, solo and peak meter for every voice. Drag a tab out to give it its own window.
 - **Live display:** waveforms, oscilloscopes and note names, voice by voice, and the spectrum of the final sound.
 - **Drag songs out:** drop them in the Finder to get WAV files that sound like your mix.
-- **One WAV per voice:** hold Option while dragging. Choose in the Preferences what the voices keep: volume, pan, equalizer, reverb, fade out.
+- **One WAV per voice:** hold Option while dragging. Choose in the Preferences what the voices keep: volume, pan, equalizer, reverb, fade out. They do without your plugins.
 - **Playlist:** search by title, multiple selection, and fade out at the end of songs.
 - **Studio Mode:** a dark background on every screen, with the windows neatly arranged.
-- **Effects:** parametric equalizer, with up to 12 points and six shapes over the live spectrum, and reverb.
+- **Effects rack:** the equalizer, the reverb and your own plugins, Audio Units or VST3, in the order you want. Up to 12 effects.
+- **Equalizer:** parametric, with up to 12 points and six shapes over the live spectrum.
 - **Seven languages:** English, French, Italian, Spanish, Portuguese, Japanese and Korean.
 - **Export:** a whole playlist to WAV files.
 - **Drop files in:** on the player, on the Dock icon, or with a double-click in the Finder.
@@ -50,6 +51,10 @@ The windows are drawn in code, in the same style: `kssPlayer`, `mixingDesk`, `pa
 
 `libkss/vgm` plays the VGM files: it writes to the chips in place of the MSX processor.
 
+`libkss/effectChain` runs the effects, one after the other, for playback and for WAV files. `libkss/vstRack` is the window of the rack, and `libkss/pluginWindow` shows the window of a plugin. `libkss/vsthost` loads the VST3 plugins, in plain C: the Steinberg SDK is not needed.
+
+`kss.entitlements` lets the signed version load plugins made by others.
+
 `parametricEQ` computes the equalizer. The texts are translated in `Localizable.xcstrings`.
 
 `waveDrag` turns dragged songs into WAV files, and `soundSpectrum` analyzes the sound at the end of the audio chain.
@@ -72,12 +77,15 @@ Without it, the FM part plays normally, and the patchbay can still use your own 
 | [ymfm](https://github.com/aaronsgiles/ymfm) (modified for KSS-X) | Aaron Giles | BSD 3-Clause |
 | Table of the MoonSound instruments, from the Linux kernel | Clemens Ladisch | BSD 2-Clause |
 | [NEZplug](http://nezplug.sourceforge.net/), KMZ80, MBM2KSS | Mamiya | |
+| [VST 3 interface](https://github.com/steinbergmedia/vst3sdk) | Steinberg Media Technologies GmbH | MIT |
 | MGSDRV | GIGAMIX / Ain | belongs to its author |
 | KINROU5 | Keiichi Kuroda | belongs to its author |
 | MPK | K-KAZ | belongs to its author |
 | OPX4KSS, with OPLLDriver | Mikasen, Ring | belongs to its authors |
 
 MoonSound envelopes, vibrato and LFO were checked against the OPL4 emulation of openMSX and libvgm, which Valley Bell matched to recordings of a real chip. Parts of KSS-X were written with the help of Claude (Anthropic).
+
+VST is a trademark of Steinberg Media Technologies GmbH.
 
 The complete license texts are in `credits.rtf`.
 

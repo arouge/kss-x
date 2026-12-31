@@ -2,6 +2,7 @@
 #include <AudioUnit/AudioUnit.h>
 #include <AudioToolbox/AudioToolbox.h>
 #import "parametricEQ.h"
+#import "effectChain.h"
 
 @interface CAOutputUnit : NSObject {
 
@@ -15,9 +16,10 @@
     AUGraph   m_Graph;
     
     AUNode m_OutputNode;
-    AUNode m_EQNode;
-    AUNode m_ReverbNode;
     AudioUnit m_ReverbUnit;
+    
+    // L'égaliseur et la réverbération sont hors du graph : vstRack.m les range dans la chaîne d'effets
+    CHAIN_UNIT *m_EQ, *m_Reverb;
     
     AUNode m_MixerNode;
     AudioUnit m_MixerUnit;

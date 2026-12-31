@@ -1,5 +1,5 @@
 ============================================================
-KSS-X 1.4 | The music of the MSX, on your Mac
+KSS-X 1.5 | The music of the MSX, on your Mac
 ============================================================
 
 Thank you for downloading KSS-X!
@@ -55,8 +55,8 @@ and publishers.
 MAKING WAV FILES
 ------------------------------------------------------------
 Drag songs from the playlist to the Finder. You get what you
-hear, with the patchbay, the mixing desk, the equalizer and the
-reverb. Only the main volume is left out.
+hear, with the patchbay, the mixing desk and the effects rack.
+Only the main volume is left out.
 
   08-Title.wav       one song, numbered as in the playlist
   Option + drag      a folder with one WAV per voice
@@ -64,7 +64,7 @@ reverb. Only the main volume is left out.
 Only the voices that play something get a file. Preferences >
 Separate voices sets what they keep: volume, pan, equalizer,
 reverb and fade out. Without pan and reverb, they are centered
-and in mono, ready to remix.
+and in mono, ready to remix. They do without your plugins.
 
 The Export window turns a whole playlist into WAV files. It
 ignores the volumes of the mixing desk.
@@ -95,6 +95,27 @@ The cables stay from one song to the next. BYPASS plays the song
 as it was written, and CLEAR unplugs everything.
 
 
+THE EFFECTS RACK
+------------------------------------------------------------
+The music goes through the effects from top to bottom: the
+equalizer, the reverb, and your own plugins. Drag a line to
+change the order.
+
+"Add an effect" shows the Audio Units and the VST3 effects of
+your Mac. Click a line to open the window of the effect. BYPASS
+turns it off, and the cross removes it. You can use up to 12
+effects, and KSS-X remembers their settings.
+
+KSS-X looks for VST3 plugins in these folders:
+
+  /Library/Audio/Plug-Ins/VST3
+  Library/Audio/Plug-Ins/VST3, in your home
+
+Instruments and older VST2 plugins do not work. If a plugin
+makes KSS-X quit while it starts, KSS-X sets it aside the next
+time. Click its line to try it again.
+
+
 THE WINDOWS
 ------------------------------------------------------------
 Player        The current song, its waveform and spectrum, and
@@ -105,6 +126,7 @@ Patchbay      Plays each voice with the sound of another one, or
               on your MIDI instruments.
 Equalizer     Up to 12 points over the live spectrum, reverb and
               main volume. Double-click adds or removes a point.
+Effects Rack  The order of the effects, and your plugins.
 Export        Turns a whole playlist into WAV files.
 Studio Mode   A dark background on every screen, with your
               windows neatly arranged. Press Esc to leave.
@@ -119,6 +141,7 @@ Cmd A          Select all the songs
 Cmd 1          Player
 Cmd 2          Mixing Desk
 Cmd 3          Patchbay
+Cmd 4          Effects Rack
 Cmd 7          Equalizer
 Cmd 8          Export
 Shift Cmd F    Studio Mode
@@ -157,6 +180,7 @@ KSS-X is free, and its code is released under the MIT license.
 It is built on the work of Mitsutaka Okazaki (libkss and the
 sound chip emulators), Aaron Giles (ymfm) and Mamiya (NEZplug).
 The table of MoonSound instruments is by Clemens Ladisch.
+VST is a trademark of Steinberg Media Technologies GmbH.
 The complete credits and licenses are in KSS-X > About KSS-X.
 
 ------------------------------------------------------------

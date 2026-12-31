@@ -5,6 +5,7 @@
 #import "localized.h"
 #import <AudioToolbox/AudioToolbox.h>
 #import <AudioUnit/AudioUnit.h>
+#import "vstRack.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -103,10 +104,10 @@ typedef struct {
 @end
 
 // ---------------------------------------------------------------------------
-// La même chaîne que CAOutputUnit.m, mais sans carte son : mixeur -> égaliseur -> réverbération
+// La même chose que CAOutputUnit.m, mais sans carte son : le mixeur. La chaîne d'effets vient après, comme à l'écoute.
 // ---------------------------------------------------------------------------
 typedef struct {
-    AudioUnit mixer, eq, reverb;
+    AudioUnit mixer;
     const DragSettings *settings;
     float (*sound)[DRAG_CHUNK]; // un canal après l'autre
 } DragGraph;
@@ -142,18 +143,6 @@ static OSStatus feedMixer(void *context, AudioUnitRenderActionFlags *flags, cons
     return noErr;
 }
 
-static OSStatus feedEq(void *context, AudioUnitRenderActionFlags *flags, const AudioTimeStamp *time,
-                       UInt32 bus, UInt32 frames, AudioBufferList *data)
-{
-    return AudioUnitRender(((DragGraph *)context)->mixer, flags, time, 0, frames, data);
-}
-
-static OSStatus feedReverb(void *context, AudioUnitRenderActionFlags *flags, const AudioTimeStamp *time,
-                           UInt32 bus, UInt32 frames, AudioBufferList *data)
-{
-    return AudioUnitRender(((DragGraph *)context)->eq, flags, time, 0, frames, data);
-}
-
 static BOOL newUnit(AudioUnit *unit, OSType type, OSType subType)
 {
     AudioComponentDescription description = { type, subType, kAudioUnitManufacturer_Apple, 0, 0 };
@@ -184,10 +173,7 @@ static BOOL setInput(AudioUnit unit, UInt32 bus, AURenderCallback function, void
 
 static BOOL openGraph(DragGraph *graph)
 {
-    if (!newUnit(&graph->mixer,  kAudioUnitType_Mixer,  kAudioUnitSubType_MultiChannelMixer) ||
-        !newUnit(&graph->eq,     kAudioUnitType_Effect, eqDescription().componentSubType) ||
-        !succeeded(eqPrepare(graph->eq), "points de l'égaliseur") ||
-        !newUnit(&graph->reverb, kAudioUnitType_Effect, kAudioUnitSubType_Reverb2)) return NO;
+    if (!newUnit(&graph->mixer, kAudioUnitType_Mixer, kAudioUnitSubType_MultiChannelMixer)) return NO;
     
     UInt32 buses = DRAG_BUSES, frames = DRAG_CHUNK;
     if (!succeeded(AudioUnitSetProperty(graph->mixer, kAudioUnitProperty_ElementCount, kAudioUnitScope_Input, 0,
@@ -196,16 +182,10 @@ static BOOL openGraph(DragGraph *graph)
         if (!setFormat(graph->mixer, kAudioUnitScope_Input, bus, bus < DRAG_MONO ? 1 : 2) ||
             !setInput(graph->mixer, bus, feedMixer, graph)) return NO;
     
-    if (!setFormat(graph->mixer,  kAudioUnitScope_Output, 0, 2) ||
-        !setFormat(graph->eq,     kAudioUnitScope_Input,  0, 2) || !setFormat(graph->eq,     kAudioUnitScope_Output, 0, 2) ||
-        !setFormat(graph->reverb, kAudioUnitScope_Input,  0, 2) || !setFormat(graph->reverb, kAudioUnitScope_Output, 0, 2) ||
-        !setInput(graph->eq, 0, feedEq, graph) || !setInput(graph->reverb, 0, feedReverb, graph)) return NO;
-    
-    AudioUnit units[3] = { graph->mixer, graph->eq, graph->reverb };
-    for (int i = 0; i < 3; i++)
-        if (!succeeded(AudioUnitSetProperty(units[i], kAudioUnitProperty_MaximumFramesPerSlice, kAudioUnitScope_Global, 0,
-                                            &frames, sizeof(frames)), "taille des tranches") ||
-            !succeeded(AudioUnitInitialize(units[i]), "initialisation")) return NO;
+    if (!setFormat(graph->mixer, kAudioUnitScope_Output, 0, 2) ||
+        !succeeded(AudioUnitSetProperty(graph->mixer, kAudioUnitProperty_MaximumFramesPerSlice, kAudioUnitScope_Global, 0,
+                                        &frames, sizeof(frames)), "taille des tranches") ||
+        !succeeded(AudioUnitInitialize(graph->mixer), "initialisation")) return NO;
     
     // La sortie d'abord, comme CAOutputUnit.m, puis chaque bus
     const DragSettings *s = graph->settings;
@@ -216,22 +196,14 @@ static BOOL openGraph(DragGraph *graph)
         if (bus < DRAG_MONO)
             AudioUnitSetParameter(graph->mixer, kMultiChannelMixerParam_Pan, kAudioUnitScope_Input, bus, s->pan[bus], 0);
     }
-    eqApply(graph->eq, s->points, s->pointCount);
-    AudioUnitSetProperty(graph->eq, kAudioUnitProperty_BypassEffect, kAudioUnitScope_Global, 0, &s->bypass, sizeof(s->bypass));
-    AudioUnitSetParameter(graph->reverb, kReverb2Param_RandomizeReflections, kAudioUnitScope_Global, 0, s->randomize, 0);
-    AudioUnitSetParameter(graph->reverb, kReverb2Param_DryWetMix, kAudioUnitScope_Global, 0, s->wet, 0);
     return YES;
 }
 
 static void closeGraph(DragGraph *graph)
 {
-    AudioUnit units[3] = { graph->reverb, graph->eq, graph->mixer };
-    for (int i = 0; i < 3; i++)
-    {
-        if (units[i] == NULL) continue;
-        AudioUnitUninitialize(units[i]);
-        AudioComponentInstanceDispose(units[i]);
-    }
+    if (graph->mixer == NULL) return;
+    AudioUnitUninitialize(graph->mixer);
+    AudioComponentInstanceDispose(graph->mixer);
 }
 
 // ---------------------------------------------------------------------------
@@ -355,6 +327,7 @@ static BOOL convertSound(FILE *sound, FILE *file, uint32_t frames, float peak)
     double        progress; // fil principal seulement
     NSTimeInterval taken;   // l'instant où on l'a pris
     DragSettings  settings;
+    NSArray      *effects;  // le rack et ses réglages
 }
 - (NSString *)writeToFile:(NSString *)path; // nil si tout va bien, sinon ce qui a échoué
 @end
@@ -367,6 +340,7 @@ static NSMutableArray *running;  // exports en cours, fil principal seulement
 {
     [track release];
     [name release];
+    [effects release];
     [super dealloc];
 }
 
@@ -392,6 +366,19 @@ static NSMutableArray *running;  // exports en cours, fil principal seulement
     graph.sound = calloc(DRAG_CHANNELS, sizeof(*graph.sound));
     float *mix = malloc(DRAG_CHUNK * 4 * sizeof(float)); // gauche, droite, puis les deux entrelacées
     if (!graph.sound || !mix || !openGraph(&graph)) problem = L(@"The audio engine could not start.");
+    CHAIN *chain = problem ? NULL : [vstRack chainForSnapshot:effects rate:DRAG_RATE];
+    if (!chain && !problem) problem = L(@"An effect of the rack could not start.");
+    AudioUnit eq = [vstRack unitOf:ChainEQ in:chain], reverb = [vstRack unitOf:ChainReverb in:chain];
+    if (eq)
+    {
+        eqApply(eq, settings.points, settings.pointCount);
+        AudioUnitSetProperty(eq, kAudioUnitProperty_BypassEffect, kAudioUnitScope_Global, 0, &settings.bypass, sizeof(settings.bypass));
+    }
+    if (reverb)
+    {
+        AudioUnitSetParameter(reverb, kReverb2Param_RandomizeReflections, kAudioUnitScope_Global, 0, settings.randomize, 0);
+        AudioUnitSetParameter(reverb, kReverb2Param_DryWetMix, kAudioUnitScope_Global, 0, settings.wet, 0);
+    }
     
     while (done < total && !problem)
     {
@@ -422,11 +409,12 @@ static NSMutableArray *running;  // exports en cours, fil principal seulement
         time.mFlags = kAudioTimeStampSampleTimeValid;
         time.mSampleTime = done;
         AudioUnitRenderActionFlags flags = 0;
-        if (!succeeded(AudioUnitRender(graph.reverb, &flags, &time, 0, frames, buffers), "calcul"))
+        if (!succeeded(AudioUnitRender(graph.mixer, &flags, &time, 0, frames, buffers), "calcul"))
         {
             problem = L(@"The audio engine stopped.");
             break;
         }
+        CHAIN_process(chain, side[0].mData, side[1].mData, 1, (int)frames);
         
         const float *left = side[0].mData, *right = side[1].mData;
         float *both = mix + DRAG_CHUNK * 2;
@@ -443,6 +431,7 @@ static NSMutableArray *running;  // exports en cours, fil principal seulement
         if (percent != shown) [self report:(shown = percent) / 100.0];
     }
     
+    [vstRack giveBack:chain];
     closeGraph(&graph);
     free(graph.sound);
     free(mix);
@@ -618,6 +607,7 @@ static BOOL renderUnit(AudioUnit unit, double sample, UInt32 frames, float *left
     
     // Un égaliseur contourné ou une réverbération à zéro ne changent rien : autant s'en passer
     BOOL pan = keeps[VoicePan], eq = keeps[VoiceEQ] && !settings.bypass, reverb = keeps[VoiceReverb] && settings.wet > 0.0f;
+    // Les plugins VST3 du rack n'y passent pas : la somme des voix ne redonnerait pas le mélange
     int fadeTime = keeps[VoiceFade] ? fade : 0; // sans fondu, la longueur reste la même et la musique continue
     VoiceEffects *effects[DRAG_BUSES] = { NULL };
     
@@ -850,6 +840,9 @@ static waveDrag  *shared;
     job->fade = MAX(0, fade);
     job->taken = [NSDate timeIntervalSinceReferenceDate];
     [dragEngine dragRead:&job->settings];
+    if (![vstRack works:ChainEQ]) job->settings.bypass = 1;
+    if (![vstRack works:ChainReverb]) job->settings.wet = 0.0f;
+    if (!voices) job->effects = [[vstRack snapshot] retain];
     
     // Un fichier promis : il n'est calculé que si on le lâche quelque part
     NSString *type = voices ? @"public.folder" : @"com.microsoft.waveform-audio";

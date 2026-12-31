@@ -61,6 +61,8 @@
 - (IBAction)displayPreferencesWindow:(id)sender;
 - (IBAction)displayExport:(id)sender;
 - (IBAction)displayEqualizer:(id)sender;
+- (void)showEffects;            // du rack : devant, qu'elle soit ouverte ou non
+- (void)toggleEqualizerBypass;
 - (IBAction)displayMixer:(id)sender;
 
 - (IBAction)miniPlayerOpenKSS:(id)sender;

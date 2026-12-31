@@ -5,6 +5,7 @@
 #import <AudioToolbox/AudioToolbox.h>
 #import <AudioUnit/AudioUnit.h>
 #import "kssplay.h"
+#import "effectChain.h"
 
 #define TOTAL_CHANNELS 45 // 4 PSG/SNG + 5 SCC + 15 OPLL + 15 OPL + 2 DAC + 4 MoonSound
 #define EXPORT_CHUNK_SIZE 4096
@@ -29,8 +30,7 @@
     
     // --- Graph Audio ---
     AudioUnit       m_MixerUnit;
-    AudioUnit       m_EQUnit;
-    AudioUnit       m_ReverbUnit;
+    CHAIN           *chain;         // les effets du rack
     
     // --- Buffer de render ---
     float           m_ChunkBuffer[EXPORT_CHUNK_SIZE][TOTAL_CHANNELS];

@@ -7,6 +7,7 @@
 #import "mixingDesk.h"
 #import "studioMode.h"
 #import "patchBay.h"
+#import "vstRack.h"
 #import "waveDrag.h"
 #import "soundSpectrum.h"
 #import "darkAlert.h"
@@ -49,6 +50,7 @@
     
     [mixingDesk installWithEngine:myKSS];
     [patchBay installWithEngine:myKSS];
+    [vstRack installWithEngine:myKSS];
     [studioMode install];
     [waveDrag installWithEngine:myKSS];
     [soundSpectrum installWithEngine:myKSS];
@@ -125,6 +127,7 @@
     NSArray *names = [defaults arrayForKey:@"openWindows"];
     [mixingDesk reopen:names];
     [patchBay reopen:names];
+    [vstRack reopen:names];
     if ([names containsObject:@"effectsParametric"]) [_equalizer showWindow:self];
     [[_playerController window] makeKeyAndOrderFront:nil];
     
@@ -322,6 +325,14 @@
         }
     });
 }
+
+- (void)showEffects
+{
+    [_equalizer showWindow:self];
+    [[_equalizer window] makeKeyAndOrderFront:nil];
+}
+
+- (void)toggleEqualizerBypass { [_equalizer toggleBypass]; }
 
 - (void)setfile:(NSString *)fileName
 {

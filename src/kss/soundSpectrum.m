@@ -1,4 +1,5 @@
 #import "soundSpectrum.h"
+#import "vstRack.h"
 #import <AudioToolbox/AudioToolbox.h>
 #import <AudioUnit/AudioUnit.h>
 #include <math.h>
@@ -22,6 +23,7 @@ static OSStatus recordSound(void *context, AudioUnitRenderActionFlags *flags, co
 {
     if (!(*flags & kAudioUnitRenderAction_PostRender) || (*flags & kAudioUnitRenderAction_PostRenderError)) return noErr;
     if (bus != 0 || data == NULL || data->mNumberBuffers == 0) return noErr;
+    vstRackSound(flags, frames, data); // les effets d'abord : le spectre montre ce qu'on entend
     
     // Un tampon par côté, ou les deux côtés entrelacés dans un seul
     const AudioBuffer *buffers = data->mBuffers;
@@ -43,7 +45,7 @@ static OSStatus recordSound(void *context, AudioUnitRenderActionFlags *flags, co
 @end
 
 @implementation CAOutputUnit (SoundSpectrum)
-- (AudioUnit)spectrumUnit { return m_ReverbUnit; } // la dernière avant la sortie
+- (AudioUnit)spectrumUnit { return m_MixerUnit; } // la chaîne d'effets agit à sa sortie, juste avant le spectre
 @end
 
 @interface kssObject (SoundSpectrum)

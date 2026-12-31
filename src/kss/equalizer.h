@@ -30,4 +30,6 @@
 - (void)applyVolume:(float)value;
 - (void)applyBypass:(BOOL)bypass;
 
+- (void)toggleBypass; // du rack d'effets
+
 @end
