@@ -675,6 +675,12 @@ int ROUTE_program_like(int instrument) {
   return program[instrument < 1 ? 0 : instrument > 15 ? 14 : instrument - 1];
 }
 
+float ROUTE_note_of_tone(int tone) {
+  if (tone < 0 || tone > 383 || kTuning[tone] == -32768)
+    return 60.0f;
+  return 60.0f + 12.0f * (8.0f - ((60 << 7) + kTuning[tone]) / 1536.0f);
+}
+
 int ROUTE_program_of_tone(int tone) {
   int program, z;
   if (tone < 0 || tone > 383)

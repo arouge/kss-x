@@ -12,7 +12,11 @@ KSS-X plays the soundtracks of MSX games on macOS. Every voice is emulated, disp
 
 ![The KSS-X patchbay: cables between the voices, and the sound of the selected track](docs/patchbay.webp)
 
-![The KSS-X score: one staff per voice, and the measure that is playing](docs/score.webp)
+![The KSS-X tracker and score, side by side, on the same line of the song](docs/score.webp)
+
+![Printing a score: the title, the names of the voices, and the first page](docs/print.webp)
+
+![The OPLL page of the mixing desk, with the drums on their own strip](docs/mixing-desk-opll.webp)
 
 ## Features
 
@@ -21,9 +25,11 @@ KSS-X plays the soundtracks of MSX games on macOS. Every voice is emulated, disp
 - **MIDI:** send the notes to your synthesizers, to Logic or to GarageBand. Load the list of sounds of your instrument, and they follow the instruments of the song. The drums of the OPLL and the noise of the PSG go to a real drum kit.
 - **Tracker:** see the notes of a song, one column per voice, with their place in the file. KSS-X finds them in the program of the game, without playing the song.
 - **Score:** the same music on staves. It scrolls with the song, and you can adjust the tempo and the time signature.
+- **Both at once:** the tracker and the score side by side, each with its own zoom.
+- **Printing:** give the score a title and names for its voices, then print it or save it as a PDF.
 - **MIDI files:** export one song or a whole selection, with one track per voice, the tempo and the loop points.
 - **Progress bar:** click it or drag it to move within a song.
-- **Mixing desk:** volume, pan, mute, solo and peak meter for every voice. Drag a tab out to give it its own window.
+- **Mixing desk:** volume, pan, mute, solo and peak meter for every voice, and for the OPLL drums. Drag a tab out to give it its own window.
 - **Live display:** waveforms, oscilloscopes and note names, voice by voice, and the spectrum of the final sound.
 - **Drag songs out:** drop them in the Finder to get WAV files that sound like your mix.
 - **One WAV per voice:** hold Option while dragging. Choose in the Preferences what the voices keep: volume, pan, equalizer, reverb, fade out. They do without your plugins.
@@ -58,7 +64,7 @@ The windows are drawn in code, in the same style: `kssPlayer`, `mixingDesk`, `pa
 
 `libkss/effectChain` runs the effects, one after the other, for playback and for WAV files. `libkss/vstRack` is the window of the rack, and `libkss/pluginWindow` shows the window of a plugin. `libkss/vsthost` loads the VST3 plugins, in plain C: the Steinberg SDK is not needed.
 
-`libkss/tracker` finds the score of a song: a small Z80 runs the program of the game, and keeps track of where every byte sent to the sound chips came from. `libkss/scoreSheet` finds the tempo and the measures, and writes the notes. `libkss/midiFile` turns them into a MIDI file. `libkss/trackerWindow` and `libkss/scoreView` draw them.
+`libkss/tracker` finds the score of a song: a small Z80 runs the program of the game, and keeps track of where every byte sent to the sound chips came from. `libkss/scoreSheet` finds the tempo and the measures, and writes the notes. `libkss/midiFile` turns them into a MIDI file. `libkss/trackerWindow` and `libkss/scoreView` draw them, and `libkss/scorePrint` lays the score out on paper.
 
 `kss.entitlements` lets the signed version load plugins made by others.
 

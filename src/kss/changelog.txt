@@ -1,5 +1,26 @@
 KSS-X V1.x.x Change log
 
+Version 1.7.0
+=============
+
+Print your scores, and follow the tracker and the score side by side.
+
+NEW
+- Print the score: choose a title, a subtitle and the name of each voice, then print it or save it as a PDF.
+- The tracker and the score side by side, in the same window. Drag the bar between them to share out the space.
+- Zoom: make the notes larger or smaller with the magnifying glass, a pinch on the trackpad, or Cmd + and Cmd -.
+- Mixing desk: the OPLL drums have their own strip, DRUM, with volume, pan and solo.
+
+IMPROVED
+- The score is easier to read: the drums of the PSG leave the melodies for a staff of their own, PERC. They also get their own track in MIDI files.
+- Toms and bass drums made with a note are no longer mistaken for melodies.
+- More songs are read correctly when a file plays the same music under several numbers.
+- The tracker shows the real pitch of the instruments of the MoonSound ROM.
+- The line that is playing stays in view when you switch between the tracker and the score.
+
+This version needs macOS 14 or later.
+
+
 Version 1.6.0
 =============
 

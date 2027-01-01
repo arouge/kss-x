@@ -1,5 +1,5 @@
 ============================================================
-KSS-X 1.6 | The music of the MSX, on your Mac
+KSS-X 1.7 | The music of the MSX, on your Mac
 ============================================================
 
 Thank you for downloading KSS-X!
@@ -88,6 +88,16 @@ In the score, click the tempo to type another one, and click the
 time signature or the smallest note to change them. Right-click
 a note to start a measure on it. AUTO goes back to what KSS-X
 found. Your changes also go into the MIDI file.
+
+The button between TRACKER and SCORE shows both side by side.
+Zoom with the magnifying glass, a pinch on the trackpad, or
+Cmd + and Cmd -.
+
+PRINT asks for a title, a subtitle and the names of the voices,
+then prints the score. macOS can also save it as a PDF.
+
+The PSG has no drums, only noise. KSS-X writes its hits on a
+staff of their own, PERC.
 
 Select several songs to export them all at once. The loop is
 marked with loopStart and loopEnd.

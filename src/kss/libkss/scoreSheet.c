@@ -343,7 +343,7 @@ static int find_fifths(const TRACK_SONG *song) {
     if (song->voices[v].chip != TRACK_DRUMS && song->voices[v].chip != TRACK_MOON_WAVE)
       for (i = 0; i < song->voices[v].count; i++) {
         const TRACK_NOTE *note = &song->notes[song->voices[v].first + i];
-        if (note->note >= 0 && note->note <= 103)
+        if (note->note >= 0 && !SHEET_hit(note, song->voices[v].chip))
           heard[note->note % 12] += fmin(note->held, 60);
       }
   for (i = 0; i < 12; i++)
@@ -405,7 +405,7 @@ static int find_clef(const TRACK_SONG *song, const TRACK_VOICE *voice, int fifth
     for (i = 0; i < voice->count; i++) {
       const TRACK_NOTE *note = &song->notes[voice->first + i];
       int sign, place;
-      if (note->note < 0 || note->note > 103)
+      if (note->note < 0 || SHEET_hit(note, voice->chip))
         continue;
       place = spell(note->note, fifths, &sign) - kBottom[clef];
       far += place > 10 ? place - 10 : place < -2 ? -2 - place : fabs(place - 4.0) * 0.05;
@@ -416,6 +416,18 @@ static int find_clef(const TRACK_SONG *song, const TRACK_VOICE *voice, int fifth
       top = far, best = clef;
   }
   return best;
+}
+
+int SHEET_hit(const TRACK_NOTE *note, int chip) {
+  if (chip == TRACK_DRUMS || note->note == -1)
+    return 0;
+  if (note->note < 0)
+    return HIT_SNARE;
+  if (note->note > 103)
+    return HIT_HAT;
+  if (note->falls) /* d'où il part dit lequel c'est */
+    return note->note < 50 ? HIT_KICK : note->note < 60 ? HIT_LOW_TOM : note->note < 62 ? HIT_MIDDLE_TOM : HIT_HIGH_TOM;
+  return 0;
 }
 
 /* ---------------------------------------------------------------- les durées écrites */
@@ -495,7 +507,7 @@ int SHEET_measure(const SHEET *s, int n) {
 int SHEET_measure_count(const SHEET *s) { return measure_of(s, s->end > 0 ? s->end - 1 : 0) + 1; }
 
 /* Une note, ou un silence si note vaut NULL, coupée aux barres de mesure et là où il faut */
-static void write_span(BUILDER *b, int at, int end, const TRACK_NOTE *note, int clef, int until) {
+static void write_span(BUILDER *b, int at, int end, const TRACK_NOTE *note, int clef, int hit, int until) {
   SHEET *s = b->sheet;
   while (at < end && !b->failed) {
     const int measure = measure_of(s, at), first = SHEET_measure(s, measure), next = SHEET_measure(s, measure + 1);
@@ -516,7 +528,12 @@ static void write_span(BUILDER *b, int at, int end, const TRACK_NOTE *note, int 
     if (note) {
       item->from = note->frame;
       item->until = until;
-      if (clef == CLEF_DRUMS) {
+      if (hit) { /* une croix : du bruit, ou plus haut un claquement comme un charleston. Les toms ont une vraie tête */
+        item->heads = 1;
+        item->place[0] = hit == HIT_SNARE ? 5 : hit == HIT_HAT ? 9 : hit == HIT_KICK ? 1 : hit == HIT_LOW_TOM ? 3 : hit == HIT_MIDDLE_TOM ? 6 : 7;
+        item->head[0] = hit == HIT_SNARE || hit == HIT_HAT ? HEAD_X : HEAD_NOTE;
+        item->sign[0] = SIGN_NONE;
+      } else if (clef == CLEF_DRUMS) {
         /* Grosse caisse en bas, caisse claire au milieu, cymbales en haut */
         static const int8_t places[5] = {9, 10, 6, 5, 1};
         int i;
@@ -528,11 +545,6 @@ static void write_span(BUILDER *b, int at, int end, const TRACK_NOTE *note, int 
           }
         if (item->heads == 0)
           item->heads = 1, item->place[0] = 5, item->sign[0] = SIGN_NONE;
-      } else if (note->note < 0 || note->note > 103) { /* du bruit, ou un claquement trop aigu pour être une note */
-        item->heads = 1;
-        item->place[0] = 4;
-        item->head[0] = HEAD_X;
-        item->sign[0] = SIGN_NONE;
       } else {
         int sign;
         item->heads = 1;
@@ -651,6 +663,81 @@ static int find_delay(const SHEET *s, const TRACK_SONG *song, const TRACK_VOICE 
 
 typedef struct { int at, end, until; const TRACK_NOTE *note; } SPAN;
 
+/* Dans l'ordre. Au même endroit : le bruit d'abord, puis le plus grave */
+static int by_place(const void *a, const void *b) {
+  const SPAN *x = a, *y = b;
+  if (x->at != y->at)
+    return x->at - y->at;
+  if (x->note->note != y->note->note)
+    return x->note->note - y->note->note;
+  if (x->note->volume != y->note->volume)
+    return y->note->volume - x->note->volume;
+  return x->note < y->note ? -1 : x->note > y->note;
+}
+
+/* Les notes d'une voix, ou ses percussions, posées sur la grille */
+static int find_spans(const SHEET *s, const TRACK_SONG *song, const TRACK_VOICE *from, int hits, int unit, int grid, SPAN *spans) {
+  const int delay = find_delay(s, song, from, unit, 0.7);
+  int i, n = 0;
+#define PLACE(frame) ((int)floor((SHEET_at(s, frame) - delay) / grid + 0.49) * grid) /* pile entre deux : la première */
+  for (i = 0; i < from->count; i++) {
+    const TRACK_NOTE *note = &song->notes[from->first + i];
+    int start = PLACE(note->frame);
+    if (start < 0)
+      start = 0;
+    if (!is_sound(note) || (SHEET_hit(note, from->chip) != 0) != hits) {
+      if (n && spans[n - 1].end > start)
+        spans[n - 1].end = start > spans[n - 1].at ? start : spans[n - 1].at + grid;
+      continue;
+    }
+    /* Deux notes sur le même pas : la plus longue compte, l'autre était un ornement */
+    if (n && spans[n - 1].at >= start) {
+      if (spans[n - 1].note->length >= note->length)
+        continue;
+      start = spans[n - 1].at, n--;
+    }
+    if (n && spans[n - 1].end > start)
+      spans[n - 1].end = start;
+    spans[n].at = start;
+    spans[n].note = note;
+    spans[n].until = note->frame + note->held;
+    /* Un son un peu court reste une note entière ; la moitié ou moins, et on écrit le silence */
+    spans[n].end = PLACE(note->frame + (note->held * 2 > note->length ? note->length : note->held));
+    if (spans[n].end <= start)
+      spans[n].end = start + grid;
+    n++;
+  }
+#undef PLACE
+  return n;
+}
+
+static void write_voice(BUILDER *b, const TRACK_VOICE *from, const SPAN *spans, int n, int number, int clef, int *beams) {
+  SHEET *s = b->sheet;
+  SHEET_VOICE *to = &s->voices[s->voice_count];
+  int i, at = 0;
+  if (n == 0)
+    return;
+  to->chip = from->chip;
+  to->number = number;
+  to->clef = clef;
+  to->first = s->item_count;
+  for (i = 0; i < n; i++) {
+    const int end = spans[i].end < s->end ? spans[i].end : s->end;
+    if (spans[i].at >= s->end)
+      break;
+    if (spans[i].at > at)
+      write_span(b, at, spans[i].at, NULL, clef, 0, 0);
+    write_span(b, spans[i].at, end, spans[i].note, clef, number == 0 ? SHEET_hit(spans[i].note, from->chip) : 0, spans[i].until);
+    at = end > spans[i].at ? end : spans[i].at;
+  }
+  if (at < s->end)
+    write_span(b, at, s->end, NULL, clef, 0, 0);
+  to->count = s->item_count - to->first;
+  if (!b->failed)
+    finish_voice(s, to, beams);
+  s->voice_count++;
+}
+
 /* guess : quelle façon de compter essayer. *score : ce qu'elle vaut, avant de l'avoir écrite. -1 : il n'y en a plus */
 /* Les attaques tombent-elles toutes sur une grille de ce pas, d'un bout à l'autre ? De 0 à 1 */
 static double on_grid(const TRACK_SONG *song, double step) {
@@ -689,7 +776,7 @@ static SHEET *write_sheet(const TRACK_SONG *song, int rate, const SHEET_CHOICE *
   double *accents = NULL, *snares = NULL, step, found;
   PACE pace = {0, NULL, 0};
   METER meter, meters[GUESSES];
-  int v, i, count, loop_steps = 0, loop_at = -1, beams = 0, unit, last_frame, first_frame;
+  int v, i, count, loop_steps = 0, loop_at = -1, beams = 0, hits = 0, after = -1, unit, last_frame, first_frame;
 
   if (song == NULL || song->note_count == 0 || (s = calloc(1, sizeof(*s))) == NULL)
     return NULL;
@@ -763,7 +850,7 @@ static SHEET *write_sheet(const TRACK_SONG *song, int rate, const SHEET_CHOICE *
       if (voice->chip == TRACK_DRUMS)
         weight += note->note & 0x10 ? 1.5 : note->note & 8 ? 0.7 : 0; /* la grosse caisse */
       else if (note->note > 0 && note->note < 48)
-        weight += 0.8; /* la basse */
+        weight += 0.8; /* la basse, ou une grosse caisse du PSG */
       accents[at] += weight;
       if (note->note == -2 || (voice->chip == TRACK_DRUMS && note->note & 8))
         snares[at] = 1;
@@ -836,62 +923,35 @@ static SHEET *write_sheet(const TRACK_SONG *song, int rate, const SHEET_CHOICE *
     s->loop = loop_at < 0 ? 0 : loop_at * unit;
   s->fifths = find_fifths(song);
 
-  /* 3. Chaque voix */
+  /* 3. Chaque voix. Les percussions que le PSG glisse entre les notes ont leur portée, juste après les siennes */
+  for (v = 0; v < song->voice_count; v++) {
+    if (song->voices[v].chip == TRACK_PSG)
+      after = v;
+    for (i = 0; i < song->voices[v].count; i++)
+      hits += SHEET_hit(&song->notes[song->voices[v].first + i], song->voices[v].chip) != 0;
+  }
   for (v = 0; v < song->voice_count && !b.failed; v++) {
     const TRACK_VOICE *from = &song->voices[v];
-    SHEET_VOICE *to = &s->voices[s->voice_count];
-    const int delay = find_delay(s, song, from, unit, 0.7);
-    int n = 0, at = 0;
-#define PLACE(frame) ((int)floor((SHEET_at(s, frame) - delay) / grid + 0.49) * grid) /* pile entre deux : la première */
-    for (i = 0; i < from->count; i++) {
-      const TRACK_NOTE *note = &song->notes[from->first + i];
-      int start = PLACE(note->frame);
-      if (start < 0)
-        start = 0;
-      if (!is_sound(note)) {
-        if (n && spans[n - 1].end > start)
-          spans[n - 1].end = start > spans[n - 1].at ? start : spans[n - 1].at + grid;
-        continue;
+    write_voice(&b, from, spans, find_spans(s, song, from, 0, unit, grid, spans), from->number, find_clef(song, from, s->fifths), &beams);
+    if (hits && v == (after < 0 ? song->voice_count - 1 : after)) {
+      const TRACK_VOICE drums = {TRACK_PSG, 0, 0, 0};
+      int n = 0, j;
+      for (i = 0; i < song->voice_count; i++)
+        n += find_spans(s, song, &song->voices[i], 1, unit, grid, spans + n);
+      qsort(spans, n, sizeof(SPAN), by_place);
+      for (i = j = 0; i < n; i++) /* ensemble : une seule croix */
+        if (j == 0 || spans[j - 1].at != spans[i].at)
+          spans[j++] = spans[i];
+      n = j;
+      /* Un coup n'a pas de durée : il va jusqu'au suivant ou au bout du temps, et on évite des silences inutiles */
+      for (i = 0; i < n; i++) {
+        const int first = SHEET_measure(s, measure_of(s, spans[i].at)), shift = s->start > 0 && first == 0 ? s->measure - s->start : 0;
+        spans[i].end = spans[i].at + s->beat - (spans[i].at - first + shift) % s->beat;
+        if (i + 1 < n && spans[i].end > spans[i + 1].at)
+          spans[i].end = spans[i + 1].at;
       }
-      /* Deux notes sur le même pas : la plus longue compte, l'autre était un ornement */
-      if (n && spans[n - 1].at >= start) {
-        if (spans[n - 1].note->length >= note->length)
-          continue;
-        start = spans[n - 1].at, n--;
-      }
-      if (n && spans[n - 1].end > start)
-        spans[n - 1].end = start;
-      spans[n].at = start;
-      spans[n].note = note;
-      spans[n].until = note->frame + note->held;
-      /* Un son un peu court reste une note entière ; la moitié ou moins, et on écrit le silence */
-      spans[n].end = PLACE(note->frame + (note->held * 2 > note->length ? note->length : note->held));
-      if (spans[n].end <= start)
-        spans[n].end = start + grid;
-      n++;
+      write_voice(&b, &drums, spans, n, 0, CLEF_DRUMS, &beams);
     }
-#undef PLACE
-    if (n == 0)
-      continue;
-    to->chip = from->chip;
-    to->number = from->number;
-    to->clef = find_clef(song, from, s->fifths);
-    to->first = s->item_count;
-    for (i = 0; i < n; i++) {
-      const int end = spans[i].end < s->end ? spans[i].end : s->end;
-      if (spans[i].at >= s->end)
-        break;
-      if (spans[i].at > at)
-        write_span(&b, at, spans[i].at, NULL, to->clef, 0);
-      write_span(&b, spans[i].at, end, spans[i].note, to->clef, spans[i].until);
-      at = end > spans[i].at ? end : spans[i].at;
-    }
-    if (at < s->end)
-      write_span(&b, at, s->end, NULL, to->clef, 0);
-    to->count = s->item_count - to->first;
-    if (!b.failed)
-      finish_voice(s, to, &beams);
-    s->voice_count++;
   }
   if (b.failed || s->voice_count == 0)
     goto failed;

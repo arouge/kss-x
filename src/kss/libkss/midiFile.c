@@ -189,12 +189,34 @@ static int same_music(const TRACK_SONG *song, const SHEET *sheet, int shift, int
   return 1;
 }
 
+/* Une voix sans aucune note, rien que des percussions : elle n'a pas besoin de sa piste */
+static int only_hits(const TRACK_SONG *song, const TRACK_VOICE *voice) {
+  int i, hits = 0;
+  for (i = 0; i < voice->count; i++) {
+    const TRACK_NOTE *note = &song->notes[voice->first + i];
+    if (SHEET_hit(note, voice->chip))
+      hits++;
+    else if (note->note != -1)
+      return 0;
+  }
+  return hits;
+}
+
+typedef struct { int from, to, hit, velocity; } HIT;
+
+static int by_moment(const void *a, const void *b) {
+  const HIT *x = a, *y = b;
+  return x->from != y->from ? x->from - y->from : x->hit != y->hit ? x->hit - y->hit : y->velocity - x->velocity;
+}
+
 uint8_t *MIDI_write(const TRACK_SONG *song, const SHEET *sheet, int rate, int most, const char *title, uint32_t *size) {
   static const uint8_t hits[5] = {42, 49, 45, 38, 36}; /* charleston, cymbale, tom, caisse claire, grosse caisse */
   static const double kTick = TICKS / (double)QUARTER;
   BYTES b = {NULL, 0, 0, 0};
   TRACK t = {NULL, 0, 0, 0};
   uint8_t data[8];
+  HIT *struck = NULL;
+  int struck_count = 0, tracks = 1;
   int v, i, end_frame, end, looped = -1, shift, channel = 0, measures, tempo = 0;
   double drift = 0;
   char name[32];
@@ -228,7 +250,22 @@ uint8_t *MIDI_write(const TRACK_SONG *song, const SHEET *sheet, int rate, int mo
   put_number(&b, 0x4D546864, 4); /* MThd */
   put_number(&b, 6, 4);
   put_number(&b, 1, 2);
-  put_number(&b, song->voice_count + 1, 2);
+  struck = malloc((song->note_count + 1) * sizeof(HIT));
+  if (struck == NULL)
+    return NULL;
+  for (v = 0; v < song->voice_count; v++) {
+    const TRACK_VOICE *voice = &song->voices[v];
+    tracks += !only_hits(song, voice);
+    for (i = 0; i < voice->count; i++) {
+      const TRACK_NOTE *note = &song->notes[voice->first + i];
+      const int from = TICK(note->frame);
+      if (note->frame >= end_frame || from >= end)
+        break;
+      if (note->volume && SHEET_hit(note, voice->chip))
+        struck[struck_count++] = (HIT){from, TICK(note->frame + note->held), SHEET_hit(note, voice->chip), velocity_of(note, voice->chip)};
+    }
+  }
+  put_number(&b, tracks + (struck_count > 0), 2);
   put_number(&b, TICKS, 2);
 
   /* 1. La piste du chef d'orchestre : le titre, la mesure, l'armure et le tempo */
@@ -266,6 +303,8 @@ uint8_t *MIDI_write(const TRACK_SONG *song, const SHEET *sheet, int rate, int mo
     const TRACK_VOICE *voice = &song->voices[v];
     const int drums = voice->chip == TRACK_DRUMS;
     int mine = 9, program = -1;
+    if (only_hits(song, voice))
+      continue;
     if (!drums) {
       if (channel % 16 == 9)
         channel++; /* le canal 10 est celui de la batterie */
@@ -283,7 +322,7 @@ uint8_t *MIDI_write(const TRACK_SONG *song, const SHEET *sheet, int rate, int mo
       int to = TICK(note->frame + note->held), h;
       if (note->frame >= end_frame || from >= end)
         break;
-      if (note->note == -1 || note->volume == 0)
+      if (note->note == -1 || note->volume == 0 || SHEET_hit(note, voice->chip))
         continue;
       if (to > end)
         to = end;
@@ -295,10 +334,6 @@ uint8_t *MIDI_write(const TRACK_SONG *song, const SHEET *sheet, int rate, int mo
             add_message(&t, from, RANK_ON, 0x99, hits[h], velocity);
             add_message(&t, to < from + TICKS / 4 ? to : from + TICKS / 4, RANK_OFF, 0x89, hits[h], 0);
           }
-      } else if (note->note < 0 || note->note > 103) { /* du bruit : une caisse claire ; un claquement aigu : un charleston */
-        const int hit = note->note < 0 ? 38 : 42;
-        add_message(&t, from, RANK_ON, 0x99, hit, velocity);
-        add_message(&t, to, RANK_OFF, 0x89, hit, 0);
       } else {
         const int wanted = program_of(note, voice->chip);
         if (wanted != program) {
@@ -314,6 +349,26 @@ uint8_t *MIDI_write(const TRACK_SONG *song, const SHEET *sheet, int rate, int mo
     put_track(&b, &t, end);
   }
 #undef TICK
+
+  /* 3. Les percussions glissées entre les notes, toutes voix réunies */
+  if (struck_count) {
+    qsort(struck, struck_count, sizeof(HIT), by_moment);
+    add_meta(&t, 0, 3, "PERC", 4);
+    for (i = 0; i < struck_count; i++) {
+      int to = struck[i].to < end ? struck[i].to : end, j;
+      if (i && struck[i - 1].from == struck[i].from && struck[i - 1].hit == struck[i].hit)
+        continue; /* deux voix ensemble : la plus forte */
+      for (j = i + 1; j < struck_count && struck[j].from < to; j++)
+        if (struck[j].hit == struck[i].hit && struck[j].from > struck[i].from)
+          to = struck[j].from;
+      if (to <= struck[i].from)
+        to = struck[i].from + 1;
+      add_message(&t, struck[i].from, RANK_ON, 0x99, struck[i].hit, struck[i].velocity);
+      add_message(&t, to, RANK_OFF, 0x89, struck[i].hit, 0);
+    }
+    put_track(&b, &t, end);
+  }
+  free(struck);
   if (b.failed) {
     free(b.data);
     return NULL;

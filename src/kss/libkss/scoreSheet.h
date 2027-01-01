@@ -36,7 +36,7 @@ typedef struct {
 } SHEET_ITEM;
 
 typedef struct {
-  int chip, number;   /* comme dans TRACK_VOICE */
+  int chip, number;   /* comme dans TRACK_VOICE. TRACK_PSG et 0 : les percussions, prises dans toutes les voix */
   int clef;
   int low, high;      /* la note la plus basse et la plus haute, en places */
   int first, count;   /* dans SHEET.items */
@@ -57,7 +57,7 @@ typedef struct {
   int finest;         /* la plus petite durée écrite */
   int fifths;         /* l'armure : 1 un dièse, -1 un bémol... */
   int voice_count;
-  SHEET_VOICE voices[80];
+  SHEET_VOICE voices[81];
   int item_count;
   SHEET_ITEM *items;
   int point_count;
@@ -72,6 +72,11 @@ typedef struct {
   int finest;         /* la plus petite durée écrite, en positions : 12 pour une double croche */
   int first;          /* une image où commence une mesure */
 } SHEET_CHOICE;
+
+/* Du bruit, un son qui dégringole ou un claquement trop aigu pour être une note : une percussion. Laquelle, en numéro
+ * General MIDI. 0 : c'est une vraie note, un silence, ou la rythmique FM */
+enum { HIT_KICK = 36, HIT_SNARE = 38, HIT_HAT = 42, HIT_LOW_TOM = 45, HIT_MIDDLE_TOM = 47, HIT_HIGH_TOM = 50 };
+int SHEET_hit(const TRACK_NOTE *note, int chip);
 
 SHEET *SHEET_new(const TRACK_SONG *song, int rate, const SHEET_CHOICE *choice); /* NULL : rien à écrire. rate : images par seconde */
 void SHEET_delete(SHEET *sheet);

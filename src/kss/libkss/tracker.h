@@ -24,6 +24,7 @@ typedef struct {
   short voice;            /* place dans TRACK_SONG.voices */
   short note;             /* numéro MIDI, -1 : silence, -2 : bruit. Pour la rythmique FM : les bits de 0EH */
   uint8_t volume;         /* de 0 à 15 comme sur le PSG, quelle que soit la puce. 16 : l'enveloppe du PSG */
+  uint8_t falls;          /* la hauteur s'effondre dès l'attaque : un tom ou une grosse caisse, pas une note */
   uint8_t tone;           /* OPLL : l'instrument, de 1 à 15 comme dans la puce. 0 : celui que le morceau a programmé */
   int bank;               /* -1 : hors des banques */
   uint16_t adr;           /* l'adresse de la note, vue du Z80 */

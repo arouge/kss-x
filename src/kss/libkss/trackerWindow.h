@@ -6,7 +6,7 @@
 #import "libKss.h"
 #import "scoreSheet.h"
 
-@class trackerHead, trackerNames, trackerTimes, trackerGrid, scorePaper, scoreSide;
+@class trackerHead, trackerNames, trackerTimes, trackerGrid, trackerSplit, scorePaper, scoreSide;
 
 @interface trackerWindow : NSWindowController <NSWindowDelegate>
 {
@@ -19,7 +19,10 @@
     scoreSide    *side;
     NSScrollView *sheetScroll;  // la partition
     NSTimer      *timer;
-    BOOL          asScore;      // les portées plutôt que le tracker
+    trackerSplit *split;        // la barre entre les deux
+    BOOL          withGrid, withSheet; // ce qu'on montre : l'un, l'autre, ou les deux côte à côte
+    CGFloat       gridZoom, sheetZoom; // 1 : la taille normale
+    BOOL          settling;     // c'est nous qui changeons la largeur, pas l'utilisateur
     
     NSDictionary *shown;        // le morceau affiché, une entrée de la liste du lecteur
     NSArray      *shownList;    // cette liste
@@ -30,6 +33,7 @@
     BOOL          moving;       // c'est nous qui faisons défiler, pas la souris
     NSTimeInterval advanced;    // la dernière fois que la musique a avancé
     NSTimeInterval touched;     // la dernière fois qu'on a fait défiler à la main
+    NSTimeInterval slidAt;      // et la partition
 }
 
 // À appeler une fois, juste après [myKSS createAudio]

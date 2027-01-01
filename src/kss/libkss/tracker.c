@@ -10,6 +10,7 @@
 #include <string.h>
 #include <math.h>
 #include "tracker.h"
+#include "kssroute.h"
 
 typedef uint8_t u8;
 typedef uint16_t u16;
@@ -65,6 +66,7 @@ typedef struct Z {
   MARKS *out;
   u8 hits; /* les derniers tambours frappés de l'OPLL. Des programmes ne relâchent pas les autres, qui se taisent pourtant */
   u8 struck[VOICES]; /* pendant cette image, la touche a été enfoncée. Même relâchée juste avant, dans la même image */
+  float *heights; /* la hauteur jouée par le PSG et la SCC, VoiceOPLL par image : là, tout compte, même un simple glissement */
   u8 *volumes; /* VOICES par image, de 0 à 15. Avec STRUCK si la touche a été enfoncée */
   u8 *tones;   /* l'instrument des neuf voies de l'OPLL, image par image */
   struct LOG { u32 where; u16 reader; } *log; /* toutes les lectures, dans l'ordre */
@@ -923,6 +925,16 @@ static void look_at_volumes(const Z *z, u8 *to) {
     to[VoiceWave + i] = (127 - (z->wave[0x50 + i].v >> 1)) * 15 / 127;
 }
 
+static void look_at_heights(const Z *z, float *to) {
+  int i;
+  for (i = 0; i < VoiceOPLL; i++) {
+    const int k = i - VoiceSCC;
+    const int p = k >= 0 ? (z->scc[0x80 + k * 2].v | (z->scc[0x81 + k * 2].v & 15) << 8) + 1 :
+                  z->sega ? (z->sn[i * 2].v & 15) | (z->psg[8 + i].v & 63) << 4 : z->psg[i * 2].v | (z->psg[i * 2 + 1].v & 15) << 8;
+    to[i] = p > 1 ? 69 + 12 * log2(111860.78 / p / 440) : 0;
+  }
+}
+
 static void look_at_chips(Z *z) {
   const double tone = 111860.78, fm = 49716.0 / 0x80000;
   const int rhythm = z->opll[0x0E].v & 0x20;
@@ -960,9 +972,9 @@ static void look_at_chips(Z *z) {
     look(z, VoiceMoon + i, (z->moon[0xA0 + at].v | (key & 3) << 8) * (double)(1 << (key >> 2 & 7)) * fm / 2, key >> 5 & 1, 0,
          &z->moon[0xA0 + at], &z->moon[0xB0 + at]);
   }
-  for (i = 0; i < 24; i++) { /* un échantillon n'a pas de hauteur connue : la note est celle qu'il aurait s'il était un do */
+  for (i = 0; i < 24; i++) { /* les samples de la ROM ont une hauteur connue. Les autres sont notés comme s'ils étaient un do */
     const int low = z->wave[0x20 + i].v, high = z->wave[0x38 + i].v, oct = (high >> 4 ^ 8) - 8;
-    const double hz = 261.6256 * (1024 + (low >> 1 | (high & 7) << 7)) / 1024 * pow(2, oct);
+    const double own = ROUTE_note_of_tone((low & 1) << 8 | z->wave[0x08 + i].v), hz = 440 * pow(2, (own - 69) / 12) * (1024 + (low >> 1 | (high & 7) << 7)) / 1024 * pow(2, oct);
     look(z, VoiceWave + i, hz, z->wave[0x68 + i].v >> 7, 0, &z->wave[0x20 + i], &z->wave[0x38 + i]);
   }
 }
@@ -1019,6 +1031,7 @@ static void Z_delete(Z *z) {
   for (i = 0; i < PAGES; i++)
     free(z->seen[i]);
   free(z->volumes);
+  free(z->heights);
   free(z->tones);
   free(z->log);
   free(z->log_at);
@@ -1053,9 +1066,10 @@ static Z *play(const KSS *kss, int song, int frames, MARKS *out, int *read, int 
   z->out = out;
   run(z, kss->init_adr, 30000000);
   z->volumes = calloc((size_t)frames + 1, VOICES);
+  z->heights = calloc((size_t)frames + 1, VoiceOPLL * sizeof(float));
   z->tones = calloc((size_t)frames + 1, 9);
   z->log_at = calloc((size_t)frames + 2, sizeof(u32));
-  for (i = 0; states && when && z->volumes && z->tones && z->log_at && i < frames && !out->failed && !(stop && *stop); i++) {
+  for (i = 0; states && when && z->volumes && z->heights && z->tones && z->log_at && i < frames && !out->failed && !(stop && *stop); i++) {
     u64 state = z->state ^ (u64)(z->page[0] + 1) << 32 ^ (u64)(z->page[1] + 1) << 48;
     if (state == 0)
       state = 1;
@@ -1073,6 +1087,7 @@ static Z *play(const KSS *kss, int song, int frames, MARKS *out, int *read, int 
       break;
     look_at_chips(z);
     look_at_volumes(z, z->volumes + (size_t)i * VOICES);
+    look_at_heights(z, z->heights + (size_t)i * VoiceOPLL);
     for (slot = 0; slot < VOICES; slot++)
       if (z->struck[slot])
         z->volumes[(size_t)i * VOICES + slot] |= STRUCK;
@@ -1245,6 +1260,43 @@ static void put_place(const Z *z, TRACK_NOTE *note, u32 where, u32 low, int size
 
 #define VOLUME(f) (z->volumes[(size_t)(f) * VOICES + voice] & 0x7F)
 #define HIT(f) (z->volumes[(size_t)(f) * VOICES + voice] & STRUCK)
+
+/* Un arpège se lit dans une table, hors de la partition. Le programme peut y passer une image après avoir lu la note : ce
+ * n'en est pas une autre, puisque la partition reprend ensuite là où elle en était. Rend ce qu'il reste de notes. */
+static int merge_detours(FOUND *notes, int count) {
+  int i, kept = 0;
+  u32 table = 0;
+  for (i = 0; i < count; i++) {
+    const FOUND *b = &notes[i], *a = kept ? &notes[kept - 1] : NULL, *c = i + 1 < count ? b + 1 : NULL;
+    if (a && (c || b->where == table) && b->n.frame - a->n.frame <= 2 && a->n.note >= 0 && b->where != a->where && !is_next(a->where, b->where) &&
+        (b->where == table || (is_next(a->where, c->where) && i + 2 < count && notes[i + 2].where == b->where))) {
+      table = b->where; /* la même table revient : ce n'est pas un hasard */
+      continue;
+    }
+    notes[kept++] = *b;
+  }
+  return kept;
+}
+
+/* Un tom ou une grosse caisse, fait avec une note : elle dégringole dès l'attaque, très vite et sans jamais remonter */
+static int is_falling(const Z *z, int voice, const LIFE *life, const TRACK_NOTE *note, int frames) {
+  const int from = note->frame, to = note->frame + note->held < frames ? note->frame + note->held : frames;
+#define HEIGHT(f) z->heights[(size_t)(f) * VoiceOPLL + voice]
+  int f, steps = 0;
+  if (voice >= VoiceOPLL || note->note < 0 || note->held < 3 || note->held > 16)
+    return 0;
+  for (f = from; f < to; f++) {
+    if (!life->on[f] || life->extra[f] & NOISE || HEIGHT(f) <= 0)
+      return 0;
+    if (f == from)
+      continue;
+    if (HEIGHT(f) > HEIGHT(f - 1) + 0.05f)
+      return 0;
+    steps += HEIGHT(f) < HEIGHT(f - 1) - 0.3f;
+  }
+  return steps >= 3 && HEIGHT(from) - HEIGHT(to - 1) >= 7 && HEIGHT(from) - HEIGHT(from + 2) >= 2;
+#undef HEIGHT
+}
 
 /* Certaines partitions contiennent le vibrato lui-même : la hauteur y est réécrite presque à chaque image. Ce n'est qu'une
  * seule note, tant que rien ne la relance. Rend ce qu'il en reste. */
@@ -1501,6 +1553,7 @@ static int follow(const Z *z, const MARKS *marks, int voice, const double *weigh
 
   /* 4. Les attaques que la hauteur ne montre pas */
   if (found) {
+    found = merge_detours(notes, found);
     found = merge_vibrato(z, voice, &life, notes, found, frames);
     all = add_attacks(z, voice, &life, frames, notes, found, &found);
     if (found < 0 || (result = malloc((found + 1) * sizeof(TRACK_NOTE))) == NULL)
@@ -1509,6 +1562,8 @@ static int follow(const Z *z, const MARKS *marks, int voice, const double *weigh
       result[i] = all[i].n;
     found = merge_effects(result, found);
   }
+  for (i = 0; voice != VoiceDrums && (int)i < found; i++)
+    result[i].falls = is_falling(z, voice, &life, &result[i], frames);
   /* Le volume : le plus fort au début de la note. Une attaque douce met quelques images à monter */
   for (i = 0; (int)i < found; i++) {
     const int last = result[i].frame + (result[i].held < 8 ? result[i].held : 8);
@@ -1555,28 +1610,55 @@ static void name_voice(int voice, TRACK_VOICE *to) {
   to->number = voice - chips[i].first + 1;
 }
 
+/* Une empreinte de ce que joue un morceau à son début */
+static uint32_t print_of(const MARKS *marks, int frames) {
+  uint32_t hash = 2166136261u;
+  u32 i;
+  for (i = 0; i < marks->count && marks->marks[i].frame < frames; i++) {
+    const MARK *m = &marks->marks[i];
+    const int all[5] = {m->frame, m->voice, m->on, m->extra, (int)lrintf(m->pitch * 100)};
+    int j;
+    for (j = 0; j < 5; j++)
+      hash = (hash ^ (uint32_t)all[j]) * 16777619u;
+  }
+  return hash;
+}
+
 TRACK_SONG *TRACK_read(const KSS *kss, int song, int frames, const int *others, int other_count, const volatile int *stop) {
   enum { HELP_FRAMES = 1200 }; /* vingt secondes des autres suffisent */
   MARKS marks;
   TRACK_SONG *result = NULL;
   VOTE *votes = calloc(0x10000, sizeof(VOTE));
   double *weights = calloc(0x10000, sizeof(double));
-  int read, loop, i, ok = votes && weights;
+  uint32_t prints[16];
+  int read, loop, i, known = 0, ok = votes && weights;
   Z *z = NULL;
 
-  for (i = 0; ok && i < other_count; i++) {
+  z = ok ? play(kss, song, frames, &marks, &read, &loop, stop) : NULL;
+  if (z)
+    prints[known++] = print_of(&marks, HELP_FRAMES - 60);
+  for (i = 0; z && !(stop && *stop) && i < other_count; i++) {
+    MARKS help;
+    int ignored, never, k;
+    Z *other;
     if (others[i] == song)
       continue;
-    z = play(kss, others[i], HELP_FRAMES, &marks, &read, &loop, stop);
-    if (z)
-      vote(&marks, votes);
-    Z_delete(z);
-    MARKS_free(&marks);
-    if (stop && *stop)
-      ok = 0;
+    other = play(kss, others[i], HELP_FRAMES, &help, &ignored, &never, stop);
+    if (other) {
+      /* Bien des fichiers jouent le même morceau à tous les numéros : l'écouter dix fois n'apprend rien, et fausse le vote */
+      const uint32_t print = print_of(&help, HELP_FRAMES - 60);
+      for (k = 0; k < known && prints[k] != print; k++)
+        ;
+      if (k == known) {
+        vote(&help, votes);
+        if (known < 16)
+          prints[known++] = print;
+      }
+    }
+    Z_delete(other);
+    MARKS_free(&help);
   }
-  z = ok ? play(kss, song, frames, &marks, &read, &loop, stop) : NULL;
-  if (z && vote(&marks, votes) && (result = calloc(1, sizeof(*result)))) {
+  if (z && !(stop && *stop) && vote(&marks, votes) && (result = calloc(1, sizeof(*result)))) {
     result->frames = read;
     result->loop = loop;
     result->reader = -1;

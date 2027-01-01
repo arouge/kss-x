@@ -13,6 +13,9 @@
 extern float ch_out_f[2][DESK_CHANNELS][DESK_FRAMES];
 extern float opl4_balance[DESK_MOON];
 #define DESK_BUSES (DESK_MONO + DESK_MOON)
+#define DESK_DRUMS 18                           // les cinq percussions de l'OPLL, chacune sur son bus
+#define DESK_DRUM_BUSES 5
+#define DESK_ALL_DRUMS (-1)                     // pour écouter : leurs cinq bus ensemble
 extern BOOL bus_silenced[DESK_BUSES]; // bus que les solos font taire
 
 // ---------------------------------------------------------------------------
@@ -204,6 +207,12 @@ static float fmPitch(float base, int mod, int car)
 - (void)deskOpllState:(DeskFmState *)state voice:(int)voice
 {
     const OPLL *opll = kssplay->vm->opll;
+    if (voice == 9) // la batterie : pas de note à montrer
+    {
+        memset(state, 0, sizeof(*state));
+        state->instrument = opll->rhythm_mode ? 16 : -1;
+        return;
+    }
     int high = opll->reg[0x20 + voice], fnum = opll->reg[0x10 + voice] | (high & 1) << 8;
     if ([self deskPatched:ROUTE_OPLL + voice state:state]) return;
     state->instrument = opll->patch_number[voice];
@@ -293,6 +302,18 @@ static float fmPitch(float base, int mod, int car)
     int start = position;
     if (start > size - length) start = size - length;
     if (start < 0) start = 0;
+
+    if (bus == DESK_ALL_DRUMS)
+    {
+        float one[DESK_FRAMES];
+        memset(out, 0, sizeof(float) * length);
+        for (int b = 0; b < DESK_DRUM_BUSES; b++)
+        {
+            if (![self deskCopy:one length:length ofBus:DESK_DRUMS + b]) return NO;
+            for (int i = 0; i < length; i++) out[i] += one[i];
+        }
+        return YES;
+    }
 
     BOOL stereo = bus >= DESK_MONO;
     int buffer = whichBuffer ? 0 : 1, channel = stereo ? DESK_MONO + (bus - DESK_MONO) * 2 : bus;
@@ -480,6 +501,19 @@ static float likeness(const float *x, int length, int lag)
     if (size <= 0 || !m_OutputUnit || ![m_OutputUnit isRunning]) return;
 
     int length = size < 1470 ? size : 1470;
+    if (bus == DESK_ALL_DRUMS)
+    {
+        float in[1470];
+        if (![self deskCopy:in length:length ofBus:bus]) return;
+        float low = in[0], high = low;
+        for (int n = 1; n < length; n++)
+        {
+            if (in[n] < low) low = in[n];
+            if (in[n] > high) high = in[n];
+        }
+        levels[0] = levels[1] = (high - low) * 0.5f;
+        return;
+    }
     int start = position;
     if (start > size - length) start = size - length;
     if (start < 0) start = 0;
@@ -526,13 +560,13 @@ typedef struct {
 static const DeskGroupInfo kGroups[DeskGroupCount] = {
     { "PSG",  "PSG",  PagePSGSCC, 0,  3,  0,  NO },
     { "SCC",  "SCC",  PagePSGSCC, 3,  5,  4,  NO },
-    { "OPLL", "OPLL", PageOPLL,   8,  9,  9,  NO },
-    { "OPL",  "OPL",  PageOPL,    17, 10, 24, NO }, // la dixième tranche est l'ADPCM : voir kOplAdpcm
-    { "MOONSOUND FM",   "FM", PageMoonFM,   27, 18, 41, YES },
-    { "MOONSOUND WAVE", "W",  PageMoonWave, 45, 24, 59, YES },
+    { "OPLL", "OPLL", PageOPLL,   8,  10, 9,  NO }, // la dixième tranche est la batterie : voir kOpllDrums
+    { "OPL",  "OPL",  PageOPL,    18, 10, 24, NO }, // la dixième tranche est l'ADPCM : voir kOplAdpcm
+    { "MOONSOUND FM",   "FM", PageMoonFM,   28, 18, 41, YES },
+    { "MOONSOUND WAVE", "W",  PageMoonWave, 46, 24, 59, YES },
 };
 
-#define DESK_STRIPS 69
+#define DESK_STRIPS 70
 
 // La MoonSound ne sait pas quelle note joue un échantillon. On la mesure dans le son, et on retient
 // la hauteur qui revient le plus souvent : la note s'affiche ensuite tout de suite, même en plein accord.
@@ -542,16 +576,17 @@ typedef struct {
     int   votes[GUESSES];
 } DeskTuning;
 #define PSG_VOICES  3
-#define SCOPES      61 // les tranches qui se suivent : OPLL (9), OPL (9 et l'ADPCM), MoonSound FM (18) et ondes (24)
+#define SCOPES      62 // les tranches qui se suivent : OPLL (9 et la batterie), OPL (9 et l'ADPCM), MoonSound FM (18) et ondes (24)
 #define SAMPLES     512
 #define SCC_VOICES  5
 // Le moteur calcule 0,1 à 0,2 s en avance sur ce qu'on entend : on retient les formes d'onde
 // pendant quelques rafraîchissements pour qu'elles changent en même temps que le son
 #define WAVE_DELAY  4
+static const int kOpllDrums = 9; // sur l'OPLL, tranche 9 = les cinq percussions : bus 18 à 22, bits 9 à 13
 static const int kOplAdpcm = 9; // sur l'OPL, tranche 9 = ADPCM : bus 38 (24 + 14), bit 14
 
 // ---------------------------------------------------------------------------
-// Le carré de la batterie : actif ou muet, avec un voyant, mais sans volume
+// Le carré de la batterie : actif ou muet, avec un voyant, mais sans volume (sur l'OPLL, c'est la tranche DRUM)
 // ---------------------------------------------------------------------------
 typedef enum { PadsDrums = 0, PadsOplDrums, DeskPadSetCount } DeskPadSet;
 
@@ -1145,7 +1180,7 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
         {
             NSRect r = [self rectOfPart:PartSolo strip:kGroups[DeskOPLL].firstStrip + v];
             scopes[v] = [[mixingDeskScope alloc] initWithFrame:NSMakeRect(r.origin.x, kWaveY, r.size.width, kWaveH)
-                                                         color:(v < 9 ? 0xb48cff : v < 19 ? 0xff7eb0 : v < 37 ? 0x5fe0d0 : 0xa8dc5a)
+                                                         color:(v < 10 ? 0xb48cff : v < 20 ? 0xff7eb0 : v < 38 ? 0x5fe0d0 : 0xa8dc5a)
                                                         titled:YES];
             [self addSubview:scopes[v]];
         }
@@ -1226,6 +1261,10 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
     DeskGroup g = [self groupOfStrip:strip voice:&voice];
     return (UInt32)[self busOfVoice:voice group:g];
 }
+
+- (BOOL)isDrums:(int)strip { return strip == kGroups[DeskOPLL].firstStrip + kOpllDrums; }
+- (int)busesOfStrip:(int)strip { return [self isDrums:strip] ? DESK_DRUM_BUSES : 1; } // ils se suivent à partir de busOfStrip
+- (int)soundOfStrip:(int)strip { return [self isDrums:strip] ? DESK_ALL_DRUMS : (int)[self busOfStrip:strip]; } // ce qu'on y entend
 
 // Les onglets restants se resserrent quand on en détache un
 - (BOOL)hasTab:(int)tab
@@ -1357,6 +1396,7 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
 - (NSInteger)bitsOfVoice:(int)voice group:(DeskGroup)group
 {
     if (group == DeskOPL && voice == kOplAdpcm) return 1 << 14;
+    if (group == DeskOPLL && voice == kOpllDrums) return 31 << 9;
     NSInteger bits = 1 << voice;
     // PSG : un masque pour le carré, un autre pour le bruit. Le emu2149 d'origine ignore le second
     // et coupe toute la voie avec le premier : ceci convient donc aux deux versions.
@@ -1400,7 +1440,7 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
     BOOL any = anySolo();
     for (int b = 0; b < DESK_BUSES; b++) bus_silenced[b] = any;
     for (int i = 0; i < DESK_STRIPS; i++)
-        if (soloOn[i]) bus_silenced[[self busOfStrip:i]] = NO;
+        for (int b = 0; soloOn[i] && b < [self busesOfStrip:i]; b++) bus_silenced[[self busOfStrip:i] + b] = NO;
     [self refreshSolo];
 }
 
@@ -1444,6 +1484,7 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
     for (int v = 0; v < kGroups[group].voices; v++)
     {
         NSInteger bits = [self bitsOfVoice:v group:group];
+        if (group == DeskOPLL && v == kOpllDrums) { mask ^= bits; continue; } // chaque percussion de son côté, comme sur son carré
         mask = (mask & bits) == bits ? mask & ~bits : mask | bits;
     }
     [self setMask:mask ofGroup:group];
@@ -1455,9 +1496,12 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
 {
     UInt32 bus = [self busOfStrip:strip];
     volume = volume < 0.0f ? 0.0f : volume > 1.0f ? 1.0f : volume;
-    [[engine deskOutput] deskSetParameter:kMultiChannelMixerParam_Volume bus:bus value:volume];
-    [[NSUserDefaults standardUserDefaults] setFloat:volume forKey:(bus < DESK_MONO ? [NSString stringWithFormat:@"vol-%u", (unsigned int)bus]
-                                                                                             : [NSString stringWithFormat:@"moonVol-%u", (unsigned int)(bus - DESK_MONO)])];
+    for (UInt32 last = bus + [self busesOfStrip:strip]; bus < last; bus++)
+    {
+        [[engine deskOutput] deskSetParameter:kMultiChannelMixerParam_Volume bus:bus value:volume];
+        [[NSUserDefaults standardUserDefaults] setFloat:volume forKey:(bus < DESK_MONO ? [NSString stringWithFormat:@"vol-%u", (unsigned int)bus]
+                                                                                                 : [NSString stringWithFormat:@"moonVol-%u", (unsigned int)(bus - DESK_MONO)])];
+    }
 }
 
 - (void)setPan:(float)pan strip:(int)strip
@@ -1472,8 +1516,11 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
         [[NSUserDefaults standardUserDefaults] setFloat:pan forKey:[NSString stringWithFormat:@"moonPan-%u", (unsigned int)(bus - DESK_MONO)]];
         return;
     }
-    [[engine deskOutput] deskSetParameter:kMultiChannelMixerParam_Pan bus:bus value:pan];
-    [[NSUserDefaults standardUserDefaults] setFloat:pan forKey:[NSString stringWithFormat:@"pan-%u", (unsigned int)bus]];
+    for (UInt32 last = bus + [self busesOfStrip:strip]; bus < last; bus++)
+    {
+        [[engine deskOutput] deskSetParameter:kMultiChannelMixerParam_Pan bus:bus value:pan];
+        [[NSUserDefaults standardUserDefaults] setFloat:pan forKey:[NSString stringWithFormat:@"pan-%u", (unsigned int)bus]];
+    }
 }
 
 - (float)pitchOfSample:(const DeskFmState *)state
@@ -1561,7 +1608,7 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
 
             // Montée immédiate, puis chute : voir kFallDb et kHoldTime
             float levels[2];
-            [engine deskLevels:levels ofBus:(int)bus];
+            [engine deskLevels:levels ofBus:[self soundOfStrip:strip]];
             for (int b = 0; b < (moon ? 2 : 1); b++)
             {
                 float db = gainToDb((s->silenced ? 0.0f : levels[b]) * s->volume * (moon ? kMoonScale : kFullScale));
@@ -1636,7 +1683,7 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
             if (g == DeskMoonWave && !shown.patched) shown.hz = [self pitchOfSample:&shown];
 
             const DeskStrip *s = &strips[strip];
-            [scopes[v] showBus:(int)[self busOfStrip:strip] state:&shown engine:engine dim:(!s->on || s->silenced)];
+            [scopes[v] showBus:[self soundOfStrip:strip] state:&shown engine:engine dim:(!s->on || s->silenced)];
         }
         waveTick = oldest;
         if (page == kGroups[DeskMoonWave].page) [self learnTunings];
@@ -1962,7 +2009,7 @@ static CGFloat stripWidth(int group) { return kGroups[group].narrow ? kNarrowW :
             [rgb(0x15181c, 1) set];
             NSRectFill(NSMakeRect(x, kTop + kHeaderH + 2, 1, kViewH - kTop - kMargin - kHeaderH - 10));
         }
-        NSString *name = g == DeskOPL && voice == kOplAdpcm ? @"ADPCM" : [NSString stringWithFormat:@"%s%d", kGroups[g].name, voice];
+        NSString *name = g == DeskOPL && voice == kOplAdpcm ? @"ADPCM" : [self isDrums:i] ? @"DRUM" : [NSString stringWithFormat:@"%s%d", kGroups[g].name, voice];
         [self drawText:name
                 center:NSMakePoint(x + w / 2, kTop + kHeaderH + 12) size:11 bold:YES
                  color:strips[i].on && !strips[i].silenced ? rgb(0xf2f4f7, 1) : rgb(0x8d95a0, 1)];

@@ -113,6 +113,9 @@ int ROUTE_program_like(int instrument);
 /* L'instrument General MIDI (1-128) auquel sert un sample de la ROM d'ondes (0-383), -1 pour une percussion, 0 si on ne sait pas */
 int ROUTE_program_of_tone(int tone);
 
+/* La note qu'un sample de la ROM joue à la vitesse 1 (octave 0, fnum 0), en numéro MIDI. 60 : elle n'est pas connue */
+float ROUTE_note_of_tone(int tone);
+
 /* L'onde que joue une voie du SCC quand le morceau ne lui en donne pas */
 void ROUTE_default_wave(int channel, int8_t wave[32]);
 

@@ -1,4 +1,5 @@
 #import "trackerWindow.h"
+#import "scorePrint.h"
 #import "scoreView.h"
 #import "midiFile.h"
 #import "m3uParser.h"
@@ -221,6 +222,10 @@ static void keepChoice(NSDictionary *track, const SHEET_CHOICE *c)
 // ---------------------------------------------------------------------------
 // La partition, prête à dessiner : une ligne par instant où une voix fait quelque chose
 // ---------------------------------------------------------------------------
+@interface NSObject (trackerZoomWindow)
+- (void)pinch:(NSView *)view by:(CGFloat)factor;
+@end
+
 @interface trackerGrid : NSView
 {
     @public
@@ -246,6 +251,10 @@ static void keepChoice(NSDictionary *track, const SHEET_CHOICE *c)
 - (BOOL)isFlipped { return YES; }
 - (BOOL)isOpaque { return YES; }
 - (BOOL)acceptsFirstResponder { return YES; }
+- (void)print:(id)sender { [NSApp sendAction:@selector(printScore) to:[[self window] delegate] from:self]; }
+#ifdef __APPLE__
+- (void)magnifyWithEvent:(NSEvent *)event { [(id)[[self window] delegate] pinch:self by:1 + [event magnification]]; }
+#endif
 
 - (void)dealloc
 {
@@ -607,11 +616,15 @@ static void draw(NSString *text, CGFloat x, CGFloat y, BOOL bold, int color)
 // ---------------------------------------------------------------------------
 // En haut : le morceau, ce que dit l'en-tête de son fichier, et les boutons
 // ---------------------------------------------------------------------------
-enum { ButtonTracker, ButtonScore, ButtonDetails, ButtonMidi, ButtonSlower, ButtonTempo, ButtonFaster, ButtonMeter, ButtonFinest, ButtonAuto, ButtonCount };
+enum { ButtonTracker, ButtonScore, ButtonDetails, ButtonMidi, ButtonBoth, ButtonPrint, ButtonZoom, ButtonSlower, ButtonTempo, ButtonFaster, ButtonMeter, ButtonFinest, ButtonAuto, ButtonCount };
 
 @interface NSObject (trackerHeadWindow)
 - (NSMenu *)meterMenu;
 - (NSMenu *)finestMenu;
+- (NSMenu *)zoomMenu;
+- (void)zoomIn;
+- (void)zoomOut;
+- (void)zoomNone;
 - (void)writeTempo:(double)tempo;
 - (void)addTempo:(int)more;
 @end
@@ -623,6 +636,7 @@ enum { ButtonTracker, ButtonScore, ButtonDetails, ButtonMidi, ButtonSlower, Butt
     NSString *tempo, *meter, *finest;   // ce que disent les réglages de la partition. meter vide : pas de partition, tempo dit pourquoi
     NSTextField *field;                 // le tempo, pendant qu'on l'écrit
     BOOL lit[ButtonCount];
+    BOOL withGrid, withSheet; // ce que la fenêtre montre : le tracker, la partition, ou les deux
     int  down;              // le bouton enfoncé, plus un
     CGFloat turned;         // la molette, entre deux crans
 }
@@ -659,6 +673,8 @@ enum { ButtonTracker, ButtonScore, ButtonDetails, ButtonMidi, ButtonSlower, Butt
         case ButtonScore:   return L(@"SCORE");
         case ButtonDetails: return L(@"DETAILS");
         case ButtonMidi:    return @"MIDI…";
+        case ButtonPrint:   return [L(@"Print…") uppercaseString];
+        case ButtonBoth: case ButtonZoom: return @""; // des dessins
         case ButtonSlower:  return @"\u2212";
         case ButtonFaster:  return @"+";
         case ButtonTempo:   return tempo ? tempo : @"";
@@ -675,7 +691,7 @@ enum { ButtonTracker, ButtonScore, ButtonDetails, ButtonMidi, ButtonSlower, Butt
 {
     if (button >= ButtonSlower)
     {
-        if (!lit[ButtonScore] || [meter length] == 0) return NSZeroRect;
+        if (!withSheet || [meter length] == 0) return NSZeroRect;
         CGFloat x = 14;
         for (int i = ButtonSlower; i < ButtonCount; i++)
         {
@@ -685,23 +701,51 @@ enum { ButtonTracker, ButtonScore, ButtonDetails, ButtonMidi, ButtonSlower, Butt
         }
         return NSZeroRect;
     }
-    static const int order[] = { ButtonMidi, ButtonScore, ButtonTracker, ButtonDetails };
+    if (button == ButtonZoom) return NSMakeRect(NSWidth([self bounds]) - 14 - 28, 7, 28, 20); // en haut, à côté du fichier
+    static const int order[] = { ButtonMidi, ButtonPrint, ButtonScore, ButtonBoth, ButtonTracker, ButtonDetails };
     CGFloat x = NSWidth([self bounds]) - 14;
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < 6; i++)
     {
-        const CGFloat width = ceil([[self buttonTitle:order[i]] sizeWithAttributes:textStyle([self buttonFont:order[i]], kText)].width) + 20;
+        if ((order[i] == ButtonPrint && !withSheet) || (order[i] == ButtonDetails && !withGrid))
+        {
+            if (order[i] == button) return NSZeroRect;
+            continue;
+        }
+        const CGFloat width = order[i] == ButtonBoth ? 28 : ceil([[self buttonTitle:order[i]] sizeWithAttributes:textStyle([self buttonFont:order[i]], kText)].width) + 20;
         x -= width;
-        if (order[i] == button) return button == ButtonDetails && lit[ButtonScore] ? NSZeroRect : NSMakeRect(x, 33, width, 22);
-        x -= i == 1 ? 1 : 14;
+        if (order[i] == button) return NSMakeRect(x, 33, width, 22);
+        x -= order[i] == ButtonScore || order[i] == ButtonBoth ? 1 : order[i] == ButtonMidi && withSheet ? 6 : 14;
     }
     return NSZeroRect;
+}
+
+// Une fenêtre en deux moitiés : le tracker et la partition côte à côte
+- (void)drawZoom:(NSRect)r
+{
+    [rgb(kSoft, 1) set];
+    NSBezierPath *path = [NSBezierPath bezierPathWithOvalInRect:NSMakeRect(NSMidX(r) - 6, NSMidY(r) - 6, 8.5, 8.5)];
+    [path moveToPoint:NSMakePoint(NSMidX(r) + 1.6, NSMidY(r) + 1.6)];
+    [path lineToPoint:NSMakePoint(NSMidX(r) + 5.8, NSMidY(r) + 5.8)];
+    [path setLineWidth:1.6];
+    [path setLineCapStyle:NSLineCapStyleRound];
+    [path stroke];
+}
+
+- (void)drawBoth:(NSRect)r
+{
+    [(lit[ButtonBoth] ? rgb(kGreen, 1) : rgb(kSoft, 1)) set];
+    const NSRect box = NSMakeRect(round(NSMidX(r)) - 7.25, round(NSMidY(r)) - 5.25, 14.5, 10.5);
+    NSBezierPath *path = [NSBezierPath bezierPathWithRoundedRect:box xRadius:2 yRadius:2];
+    [path setLineWidth:1.5];
+    [path stroke];
+    NSRectFill(NSMakeRect(NSMinX(box), NSMinY(box), 6, NSHeight(box)));
 }
 
 - (void)drawRect:(NSRect)dirty
 {
     [rgb(kBack, 1) set];
     NSRectFill([self bounds]);
-    const CGFloat width = NSWidth([self bounds]) - 28;
+    const CGFloat width = NSWidth([self bounds]) - 28 - 38;
     NSDictionary *soft = textStyle([NSFont systemFontOfSize:11], kSoft);
     NSMutableDictionary *bold = [NSMutableDictionary dictionaryWithDictionary:textStyle([NSFont boldSystemFontOfSize:14], kText)];
     NSMutableParagraphStyle *middle = [[[NSMutableParagraphStyle alloc] init] autorelease];
@@ -717,7 +761,7 @@ enum { ButtonTracker, ButtonScore, ButtonDetails, ButtonMidi, ButtonSlower, Butt
     {
         const NSRect r = [self buttonRect:i];
         if (NSIsEmptyRect(r)) continue;
-        if (i < ButtonSlower) limit = MIN(limit, NSMinX(r));
+        if (i < ButtonZoom) limit = MIN(limit, NSMinX(r));
         if (field && i == ButtonTempo) continue;
         [(down == i + 1 ? rgb(0x4a525e, 1) : lit[i] ? rgb(kGreen, 0.22) : i == ButtonTempo ? rgb(kDark, 1) : rgb(0x31363e, 1)) set];
         [[NSBezierPath bezierPathWithRoundedRect:r xRadius:5 yRadius:5] fill];
@@ -727,18 +771,21 @@ enum { ButtonTracker, ButtonScore, ButtonDetails, ButtonMidi, ButtonSlower, Butt
             [[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(r, 0.5, 0.5) xRadius:4.5 yRadius:4.5] stroke];
         }
         NSDictionary *style = textStyle([self buttonFont:i], lit[i] || (i >= ButtonTempo && i < ButtonAuto) ? kGreen : kSoft);
+        if (i == ButtonBoth) { [self drawBoth:r]; continue; }
+        if (i == ButtonZoom) { [self drawZoom:r]; continue; }
         const NSSize size = [[self buttonTitle:i] sizeWithAttributes:style];
         [[self buttonTitle:i] drawAtPoint:NSMakePoint(NSMidX(r) - size.width / 2, NSMidY(r) - size.height / 2) withAttributes:style];
     }
     const NSRect line = NSMakeRect(14, 36, limit - 28, 18);
-    if (lit[ButtonScore] && [meter length] == 0) [tempo drawInRect:line withAttributes:textStyle([NSFont systemFontOfSize:12], kGreen)];
-    else if (lit[ButtonDetails] && !lit[ButtonScore]) [facts drawInRect:line withAttributes:textStyle(fixedFont(NO), kGreen)];
+    if (withSheet && [meter length] == 0) [tempo drawInRect:line withAttributes:textStyle([NSFont systemFontOfSize:12], kGreen)];
+    else if (lit[ButtonDetails] && !withSheet) [facts drawInRect:line withAttributes:textStyle(fixedFont(NO), kGreen)];
 }
 
 // La largeur qu'il faut aux boutons, et à l'adresse des données quand elle s'affiche. Le titre, lui, peut être coupé
 - (CGFloat)wanted
 {
-    const CGFloat buttons = NSWidth([self bounds]) - NSMinX([self buttonRect:lit[ButtonScore] ? ButtonTracker : ButtonDetails]);
+    const CGFloat buttons = NSWidth([self bounds]) - NSMinX([self buttonRect:withGrid ? ButtonDetails : ButtonTracker]);
+    if (withSheet) return ceil(MAX(700, buttons + ([meter length] ? NSMaxX([self buttonRect:ButtonAuto]) : 330) + 20));
     return ceil(lit[ButtonDetails] ? buttons + [facts sizeWithAttributes:textStyle(fixedFont(NO), kGreen)].width + 46 : buttons + 14);
 }
 
@@ -747,11 +794,13 @@ enum { ButtonTracker, ButtonScore, ButtonDetails, ButtonMidi, ButtonSlower, Butt
 {
     [super setFrameSize:size];
     [self removeAllToolTips];
-    [self addToolTipRect:NSMakeRect(0, 0, size.width, 32) owner:self userData:NULL];
+    [self addToolTipRect:NSMakeRect(0, 0, size.width - 46, 32) owner:self userData:NULL];
+    [self addToolTipRect:NSMakeRect(0, 33, size.width, 22) owner:self userData:NULL];
 }
 
 - (NSString *)view:(NSView *)view stringForToolTip:(NSToolTipTag)tag point:(NSPoint)where userData:(void *)userData
 {
+    if (where.y > 32) return NSPointInRect(where, [self buttonRect:ButtonBoth]) ? L(@"Tracker and score") : nil;
     return title ? [NSString stringWithFormat:@"%@\n%@", title, file ? file : @""] : nil;
 }
 
@@ -782,14 +831,29 @@ enum { ButtonTracker, ButtonScore, ButtonDetails, ButtonMidi, ButtonSlower, Butt
     if (button < 0 || button != [self buttonAt:event]) return;
     id window = [[self window] delegate];
     if (button == ButtonTempo) { [self editTempo]; return; }
-    if (button == ButtonMeter || button == ButtonFinest)
+    if (button == ButtonMeter || button == ButtonFinest || button == ButtonZoom)
     {
-        NSMenu *menu = button == ButtonMeter ? [window meterMenu] : [window finestMenu];
+        NSMenu *menu = button == ButtonMeter ? [window meterMenu] : button == ButtonZoom ? [window zoomMenu] : [window finestMenu];
         [NSMenu popUpContextMenu:menu withEvent:event forView:self];
         return;
     }
-    SEL actions[ButtonCount] = { @selector(showTracker), @selector(showScore), @selector(toggleDetails), @selector(saveMidi), @selector(slower), NULL, @selector(faster), NULL, NULL, @selector(guessAgain) };
+    SEL actions[ButtonCount] = { @selector(showTracker), @selector(showScore), @selector(toggleDetails), @selector(saveMidi), @selector(showBoth), @selector(printScore), NULL, @selector(slower), NULL, @selector(faster), NULL, NULL, @selector(guessAgain) };
     [NSApp sendAction:actions[button] to:window from:self];
+}
+
+// Cmd +, Cmd - et Cmd 0
+- (BOOL)performKeyEquivalent:(NSEvent *)event
+{
+    const NSUInteger flags = [event modifierFlags] & (NSEventModifierFlagCommand | NSEventModifierFlagControl | NSEventModifierFlagOption);
+    NSString *keys = [event charactersIgnoringModifiers];
+    const unichar key = [keys length] ? [keys characterAtIndex:0] : 0;
+    id window = [[self window] delegate];
+    if (flags != NSEventModifierFlagCommand) return [super performKeyEquivalent:event];
+    if (key == '+' || key == '=') [window zoomIn]; // = : la même touche que + sur beaucoup de claviers
+    else if (key == '-') [window zoomOut];
+    else if (key == '0') [window zoomNone];
+    else return [super performKeyEquivalent:event];
+    return YES;
 }
 
 // Un clic sur le tempo : on l'écrit à la place. Entrée valide, Échap renonce
@@ -858,6 +922,44 @@ enum { ButtonTracker, ButtonScore, ButtonDetails, ButtonMidi, ButtonSlower, Butt
 @end
 
 // ---------------------------------------------------------------------------
+// Entre le tracker et la partition : une barre à tirer. Un double-clic redonne au tracker la place de ses colonnes
+// ---------------------------------------------------------------------------
+static const CGFloat kSplitW = 7;
+
+@interface trackerSplit : NSView
+@end
+
+@interface NSObject (trackerSplitWindow)
+- (void)splitAt:(CGFloat)x;
+@end
+
+@implementation trackerSplit
+
+- (BOOL)isOpaque { return YES; }
+- (BOOL)acceptsFirstMouse:(NSEvent *)event { return YES; }
+- (BOOL)mouseDownCanMoveWindow { return NO; }
+- (void)resetCursorRects { [self addCursorRect:[self bounds] cursor:[NSCursor resizeLeftRightCursor]]; }
+
+- (void)drawRect:(NSRect)dirty
+{
+    [rgb(kDark, 1) set];
+    NSRectFill([self bounds]);
+    [rgb(0x4a525e, 1) set];
+    [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect(2, round(NSMidY([self bounds])) - 18, 3, 36) xRadius:1.5 yRadius:1.5] fill];
+}
+
+- (void)mouseDown:(NSEvent *)event
+{
+    id window = [[self window] delegate];
+    if ([event clickCount] == 2) { [window splitAt:0]; return; }
+    const CGFloat grip = [self convertPoint:[event locationInWindow] fromView:nil].x;
+    while ([(event = [[self window] nextEventMatchingMask:NSEventMaskLeftMouseDragged | NSEventMaskLeftMouseUp]) type] != NSEventTypeLeftMouseUp)
+        [window splitAt:MAX(1, [[self superview] convertPoint:[event locationInWindow] fromView:nil].x - grip)];
+}
+
+@end
+
+// ---------------------------------------------------------------------------
 // Une recherche à la fois
 static dispatch_queue_t workQueue(void)
 {
@@ -868,6 +970,10 @@ static dispatch_queue_t workQueue(void)
 
 static kssObject *trackerEngine;
 static trackerWindow *shared;
+
+@interface trackerWindow (menus)
+- (NSMenuItem *)add:(NSString *)title to:(NSMenu *)menu action:(SEL)action tag:(int)tag on:(BOOL)on;
+@end
 
 @implementation trackerWindow
 
@@ -910,7 +1016,7 @@ static BOOL isSame(NSDictionary *a, NSDictionary *b)
     [self setShouldCascadeWindows:NO];
     [window setTitle:L(@"Tracker")];
     [window setReleasedWhenClosed:NO];
-    [window setMinSize:NSMakeSize(700, 260)];
+    [window setMinSize:NSMakeSize(280, 260)];
     [window setBackgroundColor:rgb(kBack, 1)];
     [window setDelegate:self];
 #ifdef __APPLE__
@@ -954,10 +1060,12 @@ static BOOL isSame(NSDictionary *a, NSDictionary *b)
     side = [[[scoreSide alloc] initWithFrame:NSMakeRect(0, 0, kTimesW, size.height - kHeadH)] autorelease];
     [side setAutoresizingMask:NSViewHeightSizable];
     side->paper = paper;
+    split = [[[trackerSplit alloc] initWithFrame:NSMakeRect(0, 0, kSplitW, size.height - kHeadH)] autorelease];
+    [split setAutoresizingMask:NSViewHeightSizable];
     
 #ifdef __APPLE__
     // Depuis macOS 14, une vue peut dessiner hors de son cadre : la première ligne, à moitié cachée, déborderait
-    for (NSView *one in [NSArray arrayWithObjects:head, names, times, grid, paper, side, nil]) [one setClipsToBounds:YES];
+    for (NSView *one in [NSArray arrayWithObjects:head, names, times, grid, paper, side, split, nil]) [one setClipsToBounds:YES];
 #endif
     [back addSubview:head];
     [back addSubview:names];
@@ -965,9 +1073,13 @@ static BOOL isSame(NSDictionary *a, NSDictionary *b)
     [back addSubview:scroll];
     [back addSubview:sheetScroll];
     [back addSubview:side];
+    [back addSubview:split];
     
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
     grid->details = [defaults boolForKey:@"trackerDetails"];
+    gridZoom = [defaults doubleForKey:@"trackerZoom"], sheetZoom = [defaults doubleForKey:@"scoreZoom"];
+    if (!(gridZoom >= 0.5 && gridZoom <= 3)) gridZoom = 1;
+    if (!(sheetZoom >= 0.5 && sheetZoom <= 3)) sheetZoom = 1;
     head->lit[ButtonDetails] = grid->details;
     [self setAsScore:NO];
     [window setInitialFirstResponder:grid];
@@ -982,15 +1094,36 @@ static BOOL isSame(NSDictionary *a, NSDictionary *b)
     [sheetScroll setPostsFrameChangedNotifications:YES];
     [center addObserver:self selector:@selector(fit) name:NSViewFrameDidChangeNotification object:sheetScroll];
     
+#ifdef __APPLE__
+    for (NSScrollView *one in [NSArray arrayWithObjects:scroll, sheetScroll, nil])
+    {
+        [center addObserver:self selector:@selector(liveScrolled:) name:NSScrollViewWillStartLiveScrollNotification object:one];
+        [center addObserver:self selector:@selector(liveScrolled:) name:NSScrollViewDidLiveScrollNotification object:one];
+    }
+#endif
+    
     [window center];
     [window setFrameAutosaveName:@"trackerWindow"];
     return self;
 }
 
+// L'utilisateur fait défiler : on le laisse regarder, et la musique reprend la main trois secondes plus tard.
+// Une vue bouge aussi quand la fenêtre change de taille ou de contenu : ça, ça ne compte pas
+- (void)touchedByHand:(NSScrollView *)view
+{
+    if (view == sheetScroll) slidAt = [NSDate timeIntervalSinceReferenceDate];
+    else touched = [NSDate timeIntervalSinceReferenceDate];
+}
+
+- (void)liveScrolled:(NSNotification *)notification { [self touchedByHand:[notification object]]; }
+
 - (void)scrolled:(NSNotification *)notification
 {
-    if (!moving) touched = [NSDate timeIntervalSinceReferenceDate];
-    if (asScore) { [side setNeedsDisplay:YES]; return; }
+    const BOOL page = [notification object] == [sheetScroll contentView];
+#ifndef __APPLE__
+    if (!moving) [self touchedByHand:page ? sheetScroll : scroll];
+#endif
+    if (page) { [side setNeedsDisplay:YES]; return; }
     [names setNeedsDisplay:YES];
     [times setNeedsDisplay:YES];
     if (!moving) [[self window] invalidateCursorRectsForView:names];
@@ -1032,65 +1165,195 @@ static BOOL isSame(NSDictionary *a, NSDictionary *b)
     [window setFrame:frame display:YES];
 }
 
-// Le tracker prend juste la place de ses colonnes. La partition retrouve la largeur qu'on lui avait donnée
-- (void)fitWindow
+// Le tracker seul prend juste la place de ses colonnes. Avec la partition, la fenêtre retrouve la largeur qu'on lui avait donnée
+- (CGFloat)gridWidth
 {
-    if (asScore)
-    {
-        const CGFloat kept = [[NSUserDefaults standardUserDefaults] doubleForKey:@"scoreWidth"];
-        [self setContentWidth:kept > 0 ? kept : 980];
-        return;
-    }
-    if (grid->rows == 0) return;
     CGFloat bar = 0;
 #ifdef __APPLE__
     if ([NSScroller preferredScrollerStyle] == NSScrollerStyleLegacy) bar = [NSScroller scrollerWidthForControlSize:NSControlSizeRegular scrollerStyle:NSScrollerStyleLegacy];
 #else
     bar = [NSScroller scrollerWidth] + 2;
 #endif
-    [self setContentWidth:MAX(kTimesW + grid->total + bar, [head wanted])];
+    return ceil((kTimesW + MAX(grid->total, 160)) * gridZoom) + bar;
+}
+
+- (NSString *)widthKey { return withGrid ? @"bothWidth" : @"scoreWidth"; }
+
+- (void)fitWindow
+{
+    [[self window] setMinSize:NSMakeSize(withSheet ? [head wanted] : 280, 260)]; // les réglages de la partition prennent de la place
+    if (withSheet)
+    {
+        const CGFloat kept = [[NSUserDefaults standardUserDefaults] doubleForKey:[self widthKey]];
+        [self setContentWidth:kept > 0 ? kept : withGrid ? 1240 : 980];
+    }
+    else if (grid->rows) [self setContentWidth:MAX([self gridWidth], [head wanted])];
 }
 
 - (void)windowDidResize:(NSNotification *)notification
 {
-    if (!asScore) return;
+    [self arrange];
+    if (!withSheet || settling) return;
 #ifdef __APPLE__
     if ([[self window] styleMask] & NSWindowStyleMaskFullScreen) return;
 #endif
-    [[NSUserDefaults standardUserDefaults] setDouble:NSWidth([[[self window] contentView] frame]) forKey:@"scoreWidth"];
+    [[NSUserDefaults standardUserDefaults] setDouble:NSWidth([[[self window] contentView] frame]) forKey:[self widthKey]];
 }
 
-// Les portées demandent une place à gauche qui dépend de l'armure
-- (void)placeSide
+#pragma mark Le zoom
+
+// Les bords fixes dessinent à la même échelle que ce qui défile à côté
+static void place(NSView *view, NSRect frame, CGFloat zoom)
 {
-    const NSRect all = [[[self window] contentView] bounds];
-    const CGFloat width = [scoreSide widthFor:paper->sheet], height = NSHeight(all) - kHeadH;
-    [side setFrame:NSMakeRect(0, 0, width, height)];
-    [sheetScroll setFrame:NSMakeRect(width, 0, NSWidth(all) - width, height)];
+    [view setFrame:frame];
+    [view setBoundsSize:NSMakeSize(NSWidth(frame) / zoom, NSHeight(frame) / zoom)];
+    [view setNeedsDisplay:YES];
 }
 
-- (void)setAsScore:(BOOL)yes
+static void magnify(NSScrollView *view, CGFloat zoom)
 {
-    const BOOL other = asScore != yes;
-    asScore = yes;
-    [[self window] setMinSize:NSMakeSize(yes ? 700 : 280, 260)]; // les réglages de la partition prennent de la place
-    head->lit[ButtonTracker] = !yes;
-    head->lit[ButtonScore] = yes;
-    [names setHidden:yes];
-    [times setHidden:yes];
-    [scroll setHidden:yes];
-    [side setHidden:!yes];
-    [sheetScroll setHidden:!yes];
-    touched = 0;
-    grid->playing = -1; // la vue qui arrive rejoint la musique tout de suite
-    if (other) [self fitWindow];
-    [self fit];
+#ifdef __APPLE__
+    if (fabs([view magnification] - zoom) < 0.001) return;
+    const NSRect seen = [[view contentView] bounds];
+    [view setMagnification:zoom centeredAtPoint:NSMakePoint(NSMinX(seen), NSMidY(seen))];
+#else
+    NSClipView *clip = [view contentView];
+    const NSRect seen = [clip bounds], frame = [clip frame];
+    [clip setBoundsSize:NSMakeSize(NSWidth(frame) / zoom, NSHeight(frame) / zoom)];
+    [clip setBoundsOrigin:seen.origin];
+#endif
+}
+
+- (void)zoomGrid:(CGFloat)a sheet:(CGFloat)b
+{
+    gridZoom = MAX(0.5, MIN(3, a));
+    sheetZoom = MAX(0.5, MIN(3, b));
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    [defaults setDouble:gridZoom forKey:@"trackerZoom"];
+    [defaults setDouble:sheetZoom forKey:@"scoreZoom"];
+    const BOOL before = moving;
+    moving = YES;
+    if (!withSheet) [self fitWindow]; // le tracker seul garde la largeur de ses colonnes
+    [self arrange];
+    moving = before;
+    touched = slidAt = 0;
+    grid->playing = -1;
     [self redraw];
-    [[self window] makeFirstResponder:yes ? (NSView *)paper : (NSView *)grid];
+    [[self window] invalidateCursorRectsForView:names];
+}
+
+// Le cran suivant, dans un sens ou dans l'autre
+static CGFloat nextZoom(CGFloat zoom, BOOL more)
+{
+    static const CGFloat steps[] = { 0.5, 0.6, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3 };
+    if (more) { for (int i = 0; i < 12; i++) if (steps[i] > zoom + 0.01) return steps[i]; return 3; }
+    for (int i = 11; i >= 0; i--) if (steps[i] < zoom - 0.01) return steps[i];
+    return 0.5;
+}
+
+// Le menu et le clavier agissent sur ce qu'on voit
+- (void)zoomIn { [self zoomGrid:withGrid ? nextZoom(gridZoom, YES) : gridZoom sheet:withSheet ? nextZoom(sheetZoom, YES) : sheetZoom]; }
+- (void)zoomOut { [self zoomGrid:withGrid ? nextZoom(gridZoom, NO) : gridZoom sheet:withSheet ? nextZoom(sheetZoom, NO) : sheetZoom]; }
+- (void)zoomNone { [self zoomGrid:withGrid ? 1 : gridZoom sheet:withSheet ? 1 : sheetZoom]; }
+- (void)pickZoom:(id)sender { const CGFloat zoom = [sender tag] / 100.0; [self zoomGrid:withGrid ? zoom : gridZoom sheet:withSheet ? zoom : sheetZoom]; }
+
+// Deux doigts sur le trackpad : seulement la vue qui est dessous
+- (void)pinch:(NSView *)view by:(CGFloat)factor
+{
+    [self zoomGrid:view == grid ? gridZoom * factor : gridZoom sheet:view == paper ? sheetZoom * factor : sheetZoom];
+}
+
+- (NSMenu *)zoomMenu
+{
+    static const int levels[] = { 50, 75, 100, 125, 150, 200 };
+    NSMenu *menu = [[[NSMenu alloc] initWithTitle:@""] autorelease];
+    NSString *titles[] = { L(@"Zoom In"), L(@"Zoom Out"), L(@"Actual Size") }, *keys[] = { @"+", @"-", @"0" };
+    SEL actions[] = { @selector(zoomIn), @selector(zoomOut), @selector(zoomNone) };
+    for (int i = 0; i < 3; i++) [[self add:titles[i] to:menu action:actions[i] tag:0 on:NO] setKeyEquivalent:keys[i]];
+    [menu addItem:[NSMenuItem separatorItem]];
+    for (int i = 0; i < 6; i++)
+        [self add:[NSString stringWithFormat:@"%d %%", levels[i]] to:menu action:@selector(pickZoom:) tag:levels[i]
+               on:(!withGrid || lrint(gridZoom * 100) == levels[i]) && (!withSheet || lrint(sheetZoom * 100) == levels[i])];
+    return menu;
+}
+
+// Où va chaque chose : le tracker à gauche, la partition à droite, ou l'un des deux partout
+- (void)arrange
+{
+    const BOOL before = moving;
+    moving = YES;
+    const NSSize all = [[[self window] contentView] bounds].size;
+    const CGFloat height = all.height - kHeadH, wide = [[NSUserDefaults standardUserDefaults] doubleForKey:@"trackerSplit"];
+    // Sans choix de l'utilisateur, le tracker montre ses colonnes, tant que la partition garde la moitié
+    CGFloat x = !withGrid ? 0 : !withSheet ? all.width : wide > 0 ? wide : MIN([self gridWidth], all.width / 2);
+    if (withGrid && withSheet) x = round(MAX(kTimesW * gridZoom + 60, MIN(x, all.width - kSplitW - 320)));
+    if (withGrid)
+    {
+        const CGFloat top = round(kNamesH * gridZoom), edge = round(kTimesW * gridZoom);
+        place(names, NSMakeRect(0, height - top, x, top), gridZoom);
+        place(times, NSMakeRect(0, 0, edge, height - top), gridZoom);
+        [scroll setFrame:NSMakeRect(edge, 0, x - edge, height - top)];
+        magnify(scroll, gridZoom);
+    }
+    if (withGrid && withSheet)
+    {
+        [split setFrame:NSMakeRect(x, 0, kSplitW, height)];
+        x += kSplitW;
+    }
+    if (withSheet)
+    {
+        const CGFloat width = round([scoreSide widthFor:paper->sheet] * sheetZoom);
+        place(side, NSMakeRect(x, 0, width, height), sheetZoom);
+        [sheetScroll setFrame:NSMakeRect(x + width, 0, all.width - x - width, height)];
+        magnify(sheetScroll, sheetZoom);
+    }
+    [self fit];
+    moving = before;
+    [[self window] invalidateCursorRectsForView:split];
+}
+
+- (void)splitAt:(CGFloat)x
+{
+    [[NSUserDefaults standardUserDefaults] setDouble:x forKey:@"trackerSplit"];
+    [self arrange];
+    [self redraw];
+}
+
+- (void)showGrid:(BOOL)tracker sheet:(BOOL)score
+{
+    const BOOL other = withGrid != tracker || withSheet != score;
+    withGrid = head->withGrid = tracker;
+    withSheet = head->withSheet = score;
+    head->lit[ButtonTracker] = tracker && !score;
+    head->lit[ButtonScore] = score && !tracker;
+    head->lit[ButtonBoth] = tracker && score;
+    [names setHidden:!tracker];
+    [times setHidden:!tracker];
+    [scroll setHidden:!tracker];
+    [side setHidden:!score];
+    [sheetScroll setHidden:!score];
+    [split setHidden:!(tracker && score)];
+    [head endTempo:NO];
+    const BOOL before = moving;
+    moving = YES;
+    if (other)
+    {
+        settling = YES;
+        [self fitWindow];
+        settling = NO;
+    }
+    [self arrange];
+    moving = before;
+    touched = slidAt = 0; // la vue qui arrive rejoint la musique tout de suite
+    grid->playing = -1;
+    [self redraw];
+    [[self window] makeFirstResponder:tracker ? (NSView *)grid : (NSView *)paper];
     [[self window] invalidateCursorRectsForView:names];
     [[self window] invalidateCursorRectsForView:head];
 }
 
+- (void)setAsScore:(BOOL)yes { [self showGrid:!yes sheet:yes]; }
+- (void)showBoth { [self showGrid:YES sheet:YES]; }
 - (void)showTracker { [self setAsScore:NO]; }
 - (void)showScore { [self setAsScore:YES]; }
 
@@ -1099,7 +1362,8 @@ static BOOL isSame(NSDictionary *a, NSDictionary *b)
     grid->details = head->lit[ButtonDetails] = !grid->details;
     [[NSUserDefaults standardUserDefaults] setBool:grid->details forKey:@"trackerDetails"];
     [grid measure];
-    [self fitWindow];
+    if (!withSheet) [self fitWindow];
+    [self arrange];
     [self columnsChanged];
     [self redraw];
 }
@@ -1141,7 +1405,7 @@ static void change(NSString **text, NSString *fresh)
     [shownList release];
     shownList = list;
     row = -1;
-    touched = 0;
+    touched = slidAt = 0;
     
     NSString *file = [track objectForKey:@"fileLocation"];
     change(&head->title, shownTitle([track objectForKey:@"trackTitle"]));
@@ -1153,7 +1417,6 @@ static void change(NSString **text, NSString *fresh)
     change(&head->tempo, L(@"Reading the score…"));
     [paper showSheet:NULL];
     [grid show:nil];
-    [self placeSide];
     [grid say:L(@"Reading the score…")];
     [self fit];
     [self redraw];
@@ -1175,21 +1438,21 @@ static void change(NSString **text, NSString *fresh)
     const TRACK_SONG *song = mine->song;
     [paper showSheet:mine->sheet]; // la grille garde la recherche, et la partition avec elle
     [grid show:mine];
-    [self placeSide];
     [self forgetJob];
     if (grid->rows)
         change(&head->facts, [NSString stringWithFormat:L(@"Loaded at %04X-%04X   INIT %04X   PLAY %04X   Score read by %04X"),
                               mine->load, mine->end & 0xFFFF, mine->init, mine->play, song->reader]);
     [grid say:L(@"KSS-X could not find the score of this song.")];
     [self describe];
-    if (!asScore) [self fitWindow];
-    [self fit];
+    if (withSheet) [[self window] setMinSize:NSMakeSize([head wanted], 260)];
+    else [self fitWindow];
+    [self arrange];
     moving = YES;
     [grid scrollPoint:NSZeroPoint];
     [paper scrollPoint:NSZeroPoint];
     [[self window] invalidateCursorRectsForView:names];
     moving = NO;
-    touched = 0;
+    touched = slidAt = 0;
     [self redraw];
 }
 
@@ -1239,7 +1502,6 @@ static NSString *finestName(int finest)
     mine->sheet = fresh;
     SHEET_delete(old);
     keepChoice(shown, &choice);
-    [self placeSide];
     [self fit];
     moving = YES;
     const CGFloat most = MAX(0, NSWidth([paper frame]) - NSWidth([clip bounds]));
@@ -1366,6 +1628,15 @@ static NSString *finestName(int finest)
     [self rewrite];
 }
 
+#pragma mark Imprimer
+
+- (void)printScore
+{
+    if (shown == nil || paper->sheet == NULL) { NSBeep(); return; }
+    [head endTempo:YES];
+    [scorePrint printSheet:paper->sheet title:shownTitle([shown objectForKey:@"trackTitle"]) key:choiceKey(shown)];
+}
+
 #pragma mark Fichiers MIDI
 
 static void alertMidi(NSString *title, NSString *message)
@@ -1482,8 +1753,8 @@ static void alertMidi(NSString *title, NSString *message)
         now = [trackerEngine heardFrame];
     row = now < 0 ? -1 : MAX(0, [grid rowAtFrame:TRACK_fold(grid->data->song, now)]);
     if (row >= 0) following = YES;
-    if (asScore) { [self followSheet:now]; return; }
-    if (row == grid->playing) return;
+    if (withSheet) [self followSheet:now];
+    if (!withGrid || row == grid->playing) return;
     
     grid->playing = row;
     [grid setNeedsDisplayInRect:[grid visibleRect]]; // les notes tenues changent aussi de couleur, plus haut
@@ -1517,7 +1788,7 @@ static void alertMidi(NSString *title, NSString *message)
     NSClipView *clip = [sheetScroll contentView];
     const NSRect seen = [clip bounds];
     BOOL slid = NO;
-    if (frame >= 0 && clock - touched >= 3 && clock - advanced < 1) // en pause, la page reste où on l'a mise
+    if (frame >= 0 && clock - slidAt >= 3 && clock - advanced < 1) // en pause, la page reste où on l'a mise
     {
         const CGFloat most = MAX(0, NSWidth([paper frame]) - NSWidth(seen));
         const CGFloat aim = MIN(most, MAX(0, [paper xOf:paper->now] - NSWidth(seen) * 0.33)), gap = aim - NSMinX(seen);

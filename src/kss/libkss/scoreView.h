@@ -32,6 +32,25 @@
 + (CGFloat)widthFor:(const SHEET *)sheet;
 @end
 
+// La même partition mise en pages, pour l'imprimer : des systèmes qui remplissent la largeur, le titre en haut, les pages numérotées
+@interface scorePages : scorePaper
+{
+    @public
+    SHEET    *own;          // sa copie de la partition
+    NSString *title, *subtitle;
+    NSArray  *names;        // un par portée
+    struct SCORE_LAYOUT *plan;
+    void     *currentSystem;
+    CGFloat   scale;        // de l'écran à la page
+    CGFloat   nameW, left;  // la place des noms ; où commence la musique
+    NSSize    laid;         // la page de cette mise en page
+    int       pageCount;
+}
+- (id)initWithSheet:(const SHEET *)original; // nil : plus de mémoire
+- (void)setTitle:(NSString *)aTitle subtitle:(NSString *)aSubtitle names:(NSArray *)someNames;
+- (void)layOut:(NSSize)size;
+@end
+
 // La couleur d'une puce sur du papier : plus foncée que dans la table de mixage
 extern int scoreInk(int chip);
 extern NSString *scoreVoiceName(int chip, int number);
